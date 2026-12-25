@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kingdom Restore</title>
+<meta name="theme-color" content="#4aa3df">
+<meta name="description" content="Kingdom Restore: reconstruye el camino del reino y rescata a la princesa.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="src/styles.css">
+</head>
+<body>
+<canvas id="escena" aria-hidden="true"></canvas>
+<main id="menu">
+  <h1 class="titulo"><span>Kingdom</span><span>Restore</span></h1>
+  <p class="lema">Reconstruye el camino. Rescata a la princesa.</p>
+  <div class="botones">
+    <button class="btn btn-principal" id="btn-jugar" disabled>Jugar <small>(próximamente)</small></button>
+    <button class="btn" id="btn-instalar" hidden>Instalar en este dispositivo</button>
+  </div>
+  <p class="version" id="version"></p>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
