@@ -16,25 +16,28 @@ Serie de juegos de **gestión de tiempo/recursos** (Absolutist/Alawar, 2009–20
 
 > Limitación: la web no ofrece mapas ni tablas de balance exactas de los niveles. Los **niveles los diseñaremos nosotros** con las mismas reglas. No hay información reciente (2025–26) de las versiones móviles; para ver cómo se ve hoy, lo ideal es que me pases capturas/video.
 
-## 2. Decisiones técnicas
+## 2. Decisiones técnicas (100 % compatible con GitHub Pages)
+
+Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin servidor propio.** El repo se publica tal cual en GitHub Pages.
 
 | Tema | Decisión |
 |---|---|
-| Stack | TypeScript + **Vite**, render con **PixiJS** (Canvas/WebGL) para 60 fps en móvil; UI en HTML/CSS |
-| PWA | Manifest, Service Worker (Workbox), instalable, offline-first, orientación horizontal, pantalla completa |
-| Entrada | Pointer Events (táctil + ratón), pinch-zoom/pan, teclado opcional |
-| Datos de nivel | JSON (mapa en cuadrícula, obstáculos, recursos, objetivos, tiempos, bonus) → fácil de extender |
-| Editor | Editor de niveles en el navegador (para que tú puedas crear niveles) |
-| Guardado | IndexedDB local; luego cuenta opcional en nube (**Online**) |
-| Online | Backend (Node/Fastify o similar) + Postgres: cuentas, sincronizar progreso, ranking por nivel, niveles de la comunidad |
-| Pruebas | Vitest (lógica), Playwright (E2E), Lighthouse PWA |
-| Hosting | Static + API (p.ej. Render / Cloudflare Pages) |
-| Arte/Audio | **Originales** (no se copian assets del juego de Alawar/Absolutist). Nombre propio para evitar problemas de marca |
+| Lenguaje | **JavaScript moderno (ES modules)** + JSDoc para tipos; sin TypeScript, sin Vite, sin PixiJS |
+| Render | **Canvas 2D** nativo (suficiente para un juego de cuadrícula 2D a 60 fps en móvil); UI en HTML/CSS |
+| Estructura | `index.html`, `/src/*.js`, `/levels/*.json`, `/assets`; rutas **relativas** (Pages sirve en `/nombre-repo/`) |
+| PWA | `manifest.webmanifest` + `service-worker.js` (cache offline), instalable en tablet/teléfono; HTTPS lo da Pages |
+| Despliegue | GitHub Pages desde la rama principal (o GitHub Actions si luego quieres compilar algo) |
+| Entrada | Pointer Events (táctil + ratón), pinch-zoom/pan |
+| Niveles | JSON editable + editor de niveles en el navegador |
+| Guardado | `localStorage`/IndexedDB; exportar/importar progreso como archivo |
+| Online | Como Pages no tiene backend: **Firebase** o **Supabase** (plan gratuito) llamados desde el navegador para cuentas, sincronización y rankings. Fase opcional; el juego funciona 100 % offline sin esto |
+| Pruebas | Pruebas de lógica con Node (`node --test`), Playwright para E2E, Lighthouse PWA |
+| Arte/Audio | **Originales** (no se copian assets del original). Nombre propio |
 
 ## 3. Fases
 
 ### Fase 0 — Fundamentos (1 semana)
-- Repo, Vite+TS, lint, CI, despliegue automático.
+- Repo con estructura estática, lint, despliegue en GitHub Pages.
 - PWA vacía instalable en tablet/teléfono (verificar instalación real).
 - Documento de diseño (GDD) con reglas fijadas.
 - **Hecho cuando**: una página "hola mundo" se instala y abre offline.
@@ -73,7 +76,7 @@ Serie de juegos de **gestión de tiempo/recursos** (Absolutist/Alawar, 2009–20
 - **Hecho cuando**: ≈60 niveles jugables de principio a fin.
 
 ### Fase 6 — Online (3 semanas)
-- Cuentas (email/Google), sincronización de progreso entre dispositivos.
+- Cuentas (Firebase/Supabase, sin servidor propio), sincronización de progreso entre dispositivos.
 - Rankings y tiempos por nivel, logros en nube.
 - Editor de niveles + compartir niveles de la comunidad.
 - **Hecho cuando**: empiezo en el teléfono y continúo en la tablet.
@@ -99,7 +102,7 @@ Serie de juegos de **gestión de tiempo/recursos** (Absolutist/Alawar, 2009–20
 3. ¿Qué entrega del original te gusta más (1, 2, 3 o 4)? Tomo esa como base de mecánicas.
 4. **Online** significa para ti: ¿solo sincronizar progreso/ranking, o también multijugador/niveles compartidos?
 5. ¿Tienes capturas o recuerdos concretos del original (edificios, bonus, personajes) que quieras conservar?
-6. ¿Dónde alojarlo (ya tienes Render/Cloudflare) y presupuesto?
+6. ¿Te sirve Firebase/Supabase (gratis) para la parte online?
 
 ## Fuentes
 - [Gamezebo – reseña](https://www.gamezebo.com/reviews/my-kingdom-for-the-princess-review/) · [reseña de la 3.ª](https://www.gamezebo.com/reviews/my-kingdom-for-the-princess-iii-review/)
