@@ -1,4 +1,6 @@
-# Roadmap — Reino por la Princesa (clon moderno PWA de *My Kingdom for the Princess*)
+# Roadmap — Kingdom Restore (versión moderna PWA inspirada en *My Kingdom for the Princess*)
+
+**Decisiones del proyecto**: nombre *Kingdom Restore* · estilo cartoon colorido · solo español · un jugador, sin online · alojado en GitHub Pages (sin presupuesto) · mecánicas = lo mejor de las 4 entregas.
 
 ## 1. Qué es el juego original (resumen de la investigación)
 
@@ -30,9 +32,10 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 | Entrada | Pointer Events (táctil + ratón), pinch-zoom/pan |
 | Niveles | JSON editable + editor de niveles en el navegador |
 | Guardado | `localStorage`/IndexedDB; exportar/importar progreso como archivo |
-| Online | Como Pages no tiene backend: **Firebase** o **Supabase** (plan gratuito) llamados desde el navegador para cuentas, sincronización y rankings. Fase opcional; el juego funciona 100 % offline sin esto |
+| Online | **Descartado.** Juego 100 % offline y de un jugador |
 | Pruebas | Pruebas de lógica con Node (`node --test`), Playwright para E2E, Lighthouse PWA |
-| Arte/Audio | **Originales** (no se copian assets del original). Nombre propio |
+| Arte/Audio | **Originales**, estilo cartoon colorido (no se copian assets del original) |
+| Idioma | Solo español (textos en un archivo aparte para poder traducir luego) |
 
 ## 3. Fases
 
@@ -71,23 +74,25 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 
 ### Fase 5 — Contenido completo (6–8 semanas)
 - Regiones 2–5 (≈50 niveles) con mecánicas nuevas por región (animales, hielo, cielo, etc.).
-- Niveles bonus/minijuegos, logros, modos extra (contrarreloj, "sin límite").
+- Niveles bonus/minijuegos, logros, (los modos de juego van en la Fase 8).
 - Balance con datos de partidas de prueba.
 - **Hecho cuando**: ≈60 niveles jugables de principio a fin.
 
-### Fase 6 — Online (3 semanas)
-- Cuentas (Firebase/Supabase, sin servidor propio), sincronización de progreso entre dispositivos.
-- Rankings y tiempos por nivel, logros en nube.
-- Editor de niveles + compartir niveles de la comunidad.
-- **Hecho cuando**: empiezo en el teléfono y continúo en la tablet.
+### Fase 6 — Progresión y extras de un jugador (2–3 semanas)
+- Tablas de récords locales por nivel (mejor tiempo, estrellas), logros y misiones.
+- Tienda/mejoras con monedas ganadas, estadísticas del jugador.
+- Exportar/importar partida (archivo) como respaldo.
+- Editor de niveles en el navegador para crear niveles propios.
+- **Hecho cuando**: hay metas a largo plazo y puedo respaldar mi progreso.
 
 ### Fase 7 — Pulido, calidad y lanzamiento (2 semanas)
-- Rendimiento (gama baja), accesibilidad (daltonismo, tamaño, sonido), i18n (ES/EN).
+- Rendimiento (gama baja), accesibilidad (daltonismo, tamaño de texto, sonido).
 - Pruebas E2E, Lighthouse PWA ≥ 90, pruebas en iOS Safari y Android Chrome.
-- Analítica ligera opcional, página de instalación, versión 1.0.
+- Página de instalación, versión 1.0 en GitHub Pages.
 
-### Fase 8 — Extensión continua
-- Nuevos paquetes de niveles/regiones, eventos semanales, temas visuales, mod/editor ampliado.
+### Fase 8 (futura) — Modos de juego
+- Modos inspirados en el original y sus entregas: contrarreloj, sin límite de tiempo/relajado, desafíos diarios locales, minijuegos, modo supervivencia.
+- Nuevos paquetes de niveles/regiones, temas visuales.
 
 **Total estimado**: ~5–6 meses a ritmo de una persona; con Claude Code, el MVP jugable (Fases 0–3 + región 1) es razonable en pocas semanas.
 
@@ -96,13 +101,9 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 - **Balance de niveles**: requiere muchas pruebas; el editor y las métricas ayudan.
 - **iOS PWA**: limitaciones de audio/almacenamiento en Safari; se prueba pronto (Fase 0).
 
-## 5. Preguntas para ti
-1. **Nombre** del juego y ¿tono/estilo gráfico? (cartoon colorido como el original, pixel art, otro)
-2. **Idioma**: ¿Español, Inglés o ambos?
-3. ¿Qué entrega del original te gusta más (1, 2, 3 o 4)? Tomo esa como base de mecánicas.
-4. **Online** significa para ti: ¿solo sincronizar progreso/ranking, o también multijugador/niveles compartidos?
-5. ¿Tienes capturas o recuerdos concretos del original (edificios, bonus, personajes) que quieras conservar?
-6. ¿Te sirve Firebase/Supabase (gratis) para la parte online?
+## 5. Pendiente
+- Referencias visuales: las busco en internet (capturas y videos del original) para guiar el estilo; si hace falta algo concreto te aviso.
+- Qué mecánicas de cada entrega entran: lo definimos en el documento de diseño de la Fase 0.
 
 ## Fuentes
 - [Gamezebo – reseña](https://www.gamezebo.com/reviews/my-kingdom-for-the-princess-review/) · [reseña de la 3.ª](https://www.gamezebo.com/reviews/my-kingdom-for-the-princess-iii-review/)
