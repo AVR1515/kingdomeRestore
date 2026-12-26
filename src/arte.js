@@ -432,10 +432,13 @@ export function dibujarEdificio(c, tipo, d) { ({ casa, granja, aserradero, cante
 export function obrero(c, x, y, dir, fase, trabajando, t, camisa = '#3b6fd4') {
   c.save(); c.translate(x, y); c.scale(dir < 0 ? -1.9 : 1.9, 1.9);
   suave(c, 0, 0.02, 0.2, 0.08, 0.5);
+  const vh = [...camisa].reduce((a, ch) => a + ch.charCodeAt(0), 0), pelo = ['#4a2a12', '#1d1409', '#c28a2c', '#a8461e'][vh % 4], gorro = vh % 3, pant = ['#5b3d22', '#3f4a5a', '#4a5a3a'][vh % 3];
   const sw = trabajando ? 0 : Math.sin(fase * 11) * 0.06, bob = trabajando ? Math.abs(Math.sin(t * 11)) * 0.015 : Math.abs(Math.sin(fase * 11)) * 0.022;
   const borde = 'rgba(30,18,8,.75)';
   // piernas
-  [[-0.06 + sw, '#5b3d22'], [0.02 - sw, '#6a482a']].forEach(([lx, col]) => { rr(c, lx, -0.16, 0.06, 0.17, 0.02); c.fillStyle = col; c.fill(); rr(c, lx - 0.008, -0.025, 0.08, 0.04, 0.015); c.fillStyle = '#2f1d0e'; c.fill(); });
+  [[-0.06 + sw, pant], [0.02 - sw, shade(pant)]].forEach(([lx, col]) => { rr(c, lx, -0.16, 0.06, 0.17, 0.02); c.fillStyle = col; c.fill(); rr(c, lx - 0.008, -0.025, 0.08, 0.04, 0.015); c.fillStyle = '#2f1d0e'; c.fill(); });
+  // brazo trasero que se balancea al caminar
+  if (!trabajando) { c.save(); c.translate(-0.09, -0.35 - bob); c.rotate(-0.25 - sw * 3); rr(c, -0.024, 0, 0.048, 0.13, 0.02); c.fillStyle = shade(camisa); c.fill(); c.fillStyle = '#f4cba0'; c.beginPath(); c.arc(0, 0.14, 0.028, 0, 7); c.fill(); c.restore(); }
   // mochila
   rr(c, -0.17, -0.37 - bob, 0.09, 0.15, 0.03); c.fillStyle = '#8a5a2b'; c.fill(); c.strokeStyle = borde; c.lineWidth = 0.008; c.stroke();
   // torso
@@ -449,8 +452,11 @@ export function obrero(c, x, y, dir, fase, trabajando, t, camisa = '#3b6fd4') {
   c.restore();
   // cabeza
   c.beginPath(); c.arc(0, -0.47 - bob, 0.088, 0, 7); c.fillStyle = lg(c, -0.09, 0, 0.09, 0, [[0, '#ffdcb5'], [1, '#e9b48a']]); c.fill(); c.strokeStyle = borde; c.lineWidth = 0.008; c.stroke();
-  c.beginPath(); c.ellipse(0, -0.53 - bob, 0.135, 0.04, 0, 0, 7); c.fillStyle = '#d6a73a'; c.fill(); c.strokeStyle = borde; c.stroke();
-  c.beginPath(); c.arc(0, -0.54 - bob, 0.08, Math.PI, 0); c.fillStyle = '#e8bc4a'; c.fill(); c.stroke();
+  c.beginPath(); c.arc(0, -0.485 - bob, 0.092, Math.PI * 0.95, Math.PI * 2.05); c.fillStyle = pelo; c.fill();
+  if (gorro === 0) { c.beginPath(); c.ellipse(0, -0.53 - bob, 0.135, 0.04, 0, 0, 7); c.fillStyle = '#d6a73a'; c.fill(); c.strokeStyle = borde; c.stroke(); c.beginPath(); c.arc(0, -0.54 - bob, 0.08, Math.PI, 0); c.fillStyle = '#e8bc4a'; c.fill(); c.stroke(); c.fillStyle = '#a0301e'; c.fillRect(-0.08, -0.545 - bob, 0.16, 0.014); }
+  else if (gorro === 1) { c.beginPath(); c.arc(0, -0.52 - bob, 0.098, Math.PI, 0); c.fillStyle = '#4a8a3a'; c.fill(); c.strokeStyle = borde; c.stroke(); c.beginPath(); c.ellipse(0.07, -0.515 - bob, 0.07, 0.02, 0, 0, 7); c.fillStyle = '#3a7a2e'; c.fill(); c.stroke(); }
+  else { c.beginPath(); c.arc(0, -0.515 - bob, 0.1, Math.PI, 0); c.fillStyle = lg(c, -0.1, 0, 0.1, 0, [[0, '#d9dde2'], [1, '#8a949e']]); c.fill(); c.strokeStyle = borde; c.stroke(); c.fillStyle = '#6a737c'; c.fillRect(-0.108, -0.52 - bob, 0.216, 0.018); c.fillStyle = '#e8b13a'; c.fillRect(-0.012, -0.612 - bob, 0.024, 0.04); }
+  c.strokeStyle = pelo; c.lineWidth = 0.012; c.beginPath(); c.moveTo(0.012, -0.495 - bob); c.lineTo(0.06, -0.5 - bob); c.stroke();
   c.fillStyle = '#2a1a0c'; c.beginPath(); c.arc(0.035, -0.47 - bob, 0.012, 0, 7); c.fill();
   c.beginPath(); c.arc(0.02, -0.44 - bob, 0.025, 0.3, Math.PI - 0.8); c.strokeStyle = '#a0523a'; c.lineWidth = 0.008; c.stroke();
   c.restore();
