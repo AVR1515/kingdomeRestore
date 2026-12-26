@@ -229,6 +229,7 @@ export class Juego {
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) if (m.terreno[y][x] === 'u' && !this.obsMap.has(x + ',' + y)) { const [nx, ny] = nodo(x, y); this.poner('puente', nx, ny, 1.3, 1.3, 0.65, 0.65, (c) => A.dibujarPuente(c, false)); }
     this.reparados.forEach((o) => { if (o.tipo === 'camino_roto') { const [nx, ny] = nodo(o.x, o.y); this.poner('rep', nx, ny, 1, 1, 0.5, 0.5, A.dibujarCaminoReparado); } });
     g.drawImage(M.copas, -PAD, -PAD, M.W, M.H);
+    M.dibujarArboles(g, this.t, { x0: -this.cam.x / k - PAD, x1: (W - this.cam.x) / k - PAD, y0: -this.cam.y / k - PAD, y1: (H - this.cam.y) / k - PAD });
     // humo y banderas
     M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < 5; i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, 0.05 + p * 0.14, 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
     M.banderas.forEach((b) => { g.beginPath(); const top = [], bot = []; for (let q = 0; q <= 8; q++) { const f = q / 8, px = b.x + b.len * f, py = b.y + Math.sin(this.t * 5 - f * 4) * b.len * 0.09 * f; top.push([px, py]); bot.push([px, py + b.len * 0.34 * (1 - f * 0.8)]); }
@@ -250,6 +251,8 @@ export class Juego {
     const nieve = this.def.tema === 'nieve', otono = this.def.tema === 'otono';
     this.amb.forEach((a) => { const x = a.x * W, y = a.y * H, r = (nieve ? 1.6 : 2.2) * a.s; g.globalAlpha = nieve ? 0.85 : 0.55 + Math.sin(this.t * 2 + a.ph) * 0.25;
       if (nieve) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } else if (otono) { g.save(); g.translate(x, y); g.rotate(this.t + a.ph); g.fillStyle = ['#e0912a', '#c8531f', '#d8b432'][Math.floor(a.s * 3) % 3]; g.beginPath(); g.ellipse(0, 0, r * 1.7, r, 0, 0, 7); g.fill(); g.restore(); }
+      else if (a.s > 1.05) { const al = Math.abs(Math.sin(this.t * 14 + a.ph)), cl = ['#ffb347', '#ff8fb8', '#8ad0ff', '#fff27a'][Math.floor(a.ph) % 4], by = y + Math.sin(this.t * 3 + a.ph) * 7; g.globalAlpha = 0.95; g.fillStyle = cl; g.strokeStyle = 'rgba(40,20,10,.6)'; g.lineWidth = 0.8;
+        [-1, 1].forEach((sd) => { g.beginPath(); g.ellipse(x + sd * 3.2 * al, by - 2, 3.4 * al + 0.4, 3.6, sd * 0.5, 0, 7); g.fill(); g.stroke(); }); g.fillStyle = '#3a2410'; g.fillRect(x - 0.6, by - 3, 1.2, 6); }
       else { g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(x, y, r * 0.7, 0, 7); g.fill(); } g.globalAlpha = 1; });
     this.aves.forEach((a) => { const x = a.x * W, y = a.y * H + Math.sin(this.t * 2 + a.fase) * 6, s = Math.max(8, H * 0.012), fl = Math.sin(this.t * 9 + a.fase * 2) * s * 0.7; g.strokeStyle = 'rgba(30,25,45,.8)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - s, y - fl); g.quadraticCurveTo(x - s * 0.4, y - s * 0.5, x, y); g.quadraticCurveTo(x + s * 0.4, y - s * 0.5, x + s, y - fl); g.stroke(); });
     g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';

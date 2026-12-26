@@ -17,14 +17,17 @@ export const PALETAS = {
 
 export function arbol(c, x, y, s, pal, seed) {
   const r = rng(seed);
-  sombra(c, x + 0.14 * s, y + 0.05 * s, 0.52 * s, 0.17 * s, 0.34);
-  c.beginPath(); c.moveTo(x - 0.09 * s, y); c.quadraticCurveTo(x - 0.05 * s, y - 0.2 * s, x - 0.05 * s, y - 0.42 * s); c.lineTo(x + 0.05 * s, y - 0.42 * s); c.quadraticCurveTo(x + 0.05 * s, y - 0.2 * s, x + 0.09 * s, y);
-  c.fillStyle = lg(c, x - 0.09 * s, 0, x + 0.09 * s, 0, [[0, '#94632f'], [1, '#442810']]); c.fill();
-  const cy = y - 0.66 * s;
-  for (let i = 0; i < 8; i++) { const a = r() * 6.28, d = r() * 0.3 * s; esfera(c, x + Math.cos(a) * d, cy + 0.08 * s + Math.sin(a) * d * 0.7, (0.25 + r() * 0.09) * s, pal[1], pal[2], '#0f2e18'); }
-  for (let i = 0; i < 8; i++) { const a = r() * 6.28, d = r() * 0.3 * s; esfera(c, x + Math.cos(a) * d, cy - 0.02 * s + Math.sin(a) * d * 0.7, (0.19 + r() * 0.08) * s, pal[0], pal[1], pal[2]); }
-  for (let i = 0; i < 6; i++) { const a = -2.4 + r() * 1.5, d = 0.12 * s + r() * 0.2 * s; c.beginPath(); c.arc(x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.8, (0.05 + r() * 0.05) * s, 0, 7); c.fillStyle = 'rgba(255,255,200,.2)'; c.fill(); }
-  for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = r() * 0.38 * s; c.beginPath(); c.arc(x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75, 0.012 * s, 0, 7); c.fillStyle = r() > 0.5 ? 'rgba(20,60,20,.5)' : 'rgba(210,240,140,.5)'; c.fill(); }
+  sombra(c, x + 0.16 * s, y + 0.05 * s, 0.6 * s, 0.19 * s, 0.34);
+  c.beginPath(); c.moveTo(x - 0.1 * s, y); c.quadraticCurveTo(x - 0.05 * s, y - 0.2 * s, x - 0.05 * s, y - 0.46 * s); c.lineTo(x + 0.05 * s, y - 0.46 * s); c.quadraticCurveTo(x + 0.05 * s, y - 0.2 * s, x + 0.1 * s, y);
+  c.fillStyle = lg(c, x - 0.1 * s, 0, x + 0.1 * s, 0, [[0, '#a06a32'], [1, '#3c230d']]); c.fill();
+  const cy = y - 0.78 * s, blob = (dx, dy, rad, c0, c1, c2) => esfera(c, x + dx * s, cy + dy * s, rad * s, c0, c1, c2);
+  for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.12 + Math.sin(a) * d * 0.6, 0.27 + r() * 0.1, pal[1], pal[2], '#0b2412'); }
+  for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.0 + Math.sin(a) * d * 0.7, 0.22 + r() * 0.09, pal[0], pal[1], pal[2]); }
+  for (let i = 0; i < 8; i++) { const a = -2.6 + r() * 1.7, d = 0.1 + r() * 0.26; blob(Math.cos(a) * d, -0.06 + Math.sin(a) * d * 0.7, 0.14 + r() * 0.07, '#ffffff22', pal[0], pal[1]); }
+  c.save(); c.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 26; i++) { const a = -2.7 + r() * 2.0, d = r() * 0.42; c.beginPath(); c.ellipse(x + Math.cos(a) * d * s, cy + Math.sin(a) * d * 0.75 * s, 0.045 * s, 0.025 * s, a, 0, 7); c.fillStyle = 'rgba(235,255,170,.42)'; c.fill(); }
+  c.restore();
+  for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * 0.42 * s; c.beginPath(); c.arc(x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75, 0.012 * s, 0, 7); c.fillStyle = r() > 0.5 ? 'rgba(15,50,15,.5)' : 'rgba(215,245,150,.5)'; c.fill(); }
 }
 export function pino(c, x, y, s, seed) {
   sombra(c, x + 0.12 * s, y + 0.04 * s, 0.4 * s, 0.13 * s, 0.34);
@@ -294,7 +297,7 @@ export function casa(c, d) {
   // chimenea
   rr(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 0.01); c.fillStyle = '#8f8d86'; c.fill(); piedras(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 4, ['#a8a69e', '#8f8d86', '#77756e']); c.strokeStyle = 'rgba(30,25,20,.6)'; c.lineWidth = 0.014; c.stroke();
   efectos.humos.push([x + w * 0.75, y - h * 0.04]);
-  tejado(c, x + w * 0.2, y + h * 0.08, x + w * 0.8, y + h * 0.08, x - w * 0.06, x + w * 1.06, d.teja === 'roja' ? 'roja' : 'paja', x * 3 + y);
+  tejado(c, x + w * 0.22, y + h * 0.06, x + w * 0.78, y + h * 0.64, x - w * 0.08, x + w * 1.08, d.teja === 'roja' ? 'roja' : 'paja', x * 3 + y);
   c.beginPath(); c.arc(x + w * 0.5, y + h * 0.4, 0.028, 0, 7); c.fillStyle = '#2f1a08'; c.fill();
 }
 export function granja(c, d) {
@@ -312,7 +315,7 @@ export function aserradero(c, d) {
   rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = lg(c, x, 0, x + w, 0, [[0, '#c79a5e'], [1, '#8a5f33']]); c.fill();
   c.strokeStyle = 'rgba(40,20,5,.45)'; c.lineWidth = 0.014; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + w * 0.04, py + i * ph / 6); c.lineTo(x + w * 0.96, py + i * ph / 6); c.stroke(); }
   rr(c, x + w * 0.1, py + ph * 0.3, w * 0.36, ph * 0.7, 0.02); c.fillStyle = '#26170a'; c.fill();
-  tejado(c, x + w * 0.2, y + h * 0.04, x + w * 0.8, y + h * 0.04, x - w * 0.05, x + w * 1.05, 'madera', 11);
+  tejado(c, x + w * 0.2, y + h * 0.02, x + w * 0.8, y + h * 0.5, x - w * 0.05, x + w * 1.05, 'madera', 11);
   const sx = x + w * 0.76, sy = y + h * 0.76;
   c.beginPath(); c.arc(sx, sy, 0.24, 0, 7); c.fillStyle = lg(c, 0, sy - 0.24, 0, sy + 0.24, [[0, '#eef2f5'], [1, '#8d97a1']]); c.fill();
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; c.beginPath(); c.moveTo(sx + Math.cos(a) * 0.23, sy + Math.sin(a) * 0.23); c.lineTo(sx + Math.cos(a + 0.18) * 0.31, sy + Math.sin(a + 0.18) * 0.31); c.lineTo(sx + Math.cos(a + 0.36) * 0.23, sy + Math.sin(a + 0.36) * 0.23); c.fillStyle = '#a4adb6'; c.fill(); }

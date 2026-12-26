@@ -103,23 +103,46 @@ export class Mundo {
     const enEdificio = (x, y) => ed.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
     for (let n = 0; n < 11000; n++) {
       const x = -PAD + r() * this.W, y = -PAD + r() * this.H;
-      if (Math.abs(x - this.rx(y)) < 2.35 || enEdificio(x, y)) continue;
+      if (Math.abs(x - this.rx(y)) < 2.35 || enEdificio(x, y) || ed.some((e) => x > e.x - 1.3 && x < e.x + e.w + 1.3 && y > e.y - 0.3 && y < e.y + e.h + 1.9)) continue;
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
       const d = this.distCamino(x, y); if (d < 0.62) continue;
       if (r() > clamp((d - 0.62) / 2.4, 0.04, 1)) continue;
       const sp = 0.5 + r() * 0.14; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
       pts.push([x, y, d]);
     }
-    pts.forEach(([x, y, d], i) => { const k = r(), s = 1.0 + r() * 0.55;
-      items.push({ y, f: () => {
-        if (tema === 'nieve') { if (k < 0.6) A.pinoNieve(c, x, y, s); else A.arbol(c, x, y, s * 0.95, ['#f6fafd', '#c5d8e8', '#8fa9c0'], i * 7 + 3); return; }
-        if (d < 1.4 && k > 0.55) A.arbusto(c, x, y, 0.8 + r() * 0.5, i); else if (k < (tema === 'otono' ? 0.12 : 0.2)) A.pino(c, x, y, s, i);
-        else { const pal = tema === 'otono' ? (k < 0.4 ? 'otono' : k < 0.65 ? 'oro' : k < 0.85 ? 'verde' : 'oscuro') : (k < 0.58 ? 'verde' : k < 0.86 ? 'oscuro' : (k < 0.94 ? 'oro' : 'otono')); A.arbol(c, x, y, s, A.PALETAS[pal], i * 7 + 3); } } }); });
+    this.arboles = [];
+    pts.forEach(([x, y, d], i) => { const k = r(), s = Math.round((1.0 + r() * 0.55) * 4) / 4, v = i % 4, rb = r();
+      let tipo, pal = null, sz = s;
+      if (tema === 'nieve') { if (k < 0.6) tipo = 'pinoNieve'; else { tipo = 'arbol'; pal = 'nieve'; sz = s * 0.95; } }
+      else if (d < 1.4 && k > 0.55) { tipo = 'arbusto'; sz = Math.round((0.8 + rb * 0.5) * 4) / 4; }
+      else if (k < (tema === 'otono' ? 0.12 : 0.2)) tipo = 'pino';
+      else { tipo = 'arbol'; pal = tema === 'otono' ? (k < 0.4 ? 'otono' : k < 0.65 ? 'oro' : k < 0.85 ? 'verde' : 'oscuro') : (k < 0.58 ? 'verde' : k < 0.86 ? 'oscuro' : (k < 0.94 ? 'oro' : 'otono')); }
+      this.arboles.push({ x, y, tipo, pal, v, s: sz, ph: r() * 6.28 }); });
+    this.arboles.sort((p, q) => p.y - q.y);
     // rocas sueltas, tocones y arbustos a media sombra
     for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (Math.abs(x - this.rx(y)) < 2.2 || enEdificio(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
       items.push({ y, f: () => (k < 0.5 ? A.roca(c, x, y + 0.1, 0.1 + r() * 0.14, n) : k < 0.8 ? A.arbusto(c, x, y, 0.6 + r() * 0.4, n) : A.tronco(c, x, y, 0.35, 0.07, r() * 0.4 - 0.2)) }); }
     ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
     this.humos = A.efectos.humos.slice(); this.banderas = A.efectos.banderas.slice();
+  }
+
+  // ----- árboles animados: sprites en caché, se dibujan cada fotograma con balanceo -----
+  spriteArbol(a) {
+    const key = `${a.tipo}|${a.pal}|${a.v}|${a.s}`; this.cache = this.cache || new Map(); let sp = this.cache.get(key); if (sp) return sp;
+    const s = a.s, hw = 0.8 * s, up = 1.75 * s, dn = 0.3 * s, w = hw * 2, h = up + dn, k = this.T * this.dpr;
+    const [cv, g] = crearCanvas(Math.ceil(w * k), Math.ceil(h * k)); g.setTransform(k, 0, 0, k, hw * k, up * k);
+    const seed = a.v * 11 + 3;
+    if (a.tipo === 'pinoNieve') A.pinoNieve(g, 0, 0, s); else if (a.tipo === 'pino') A.pino(g, 0, 0, s, seed); else if (a.tipo === 'arbusto') A.arbusto(g, 0, 0, s, seed);
+    else A.arbol(g, 0, 0, s, a.pal === 'nieve' ? ['#f6fafd', '#c5d8e8', '#8fa9c0'] : A.PALETAS[a.pal], seed);
+    sp = { cv, hw, up, w, h }; this.cache.set(key, sp); return sp;
+  }
+  dibujarArboles(g, t, vis) {
+    const amp = { arbusto: 0.012, pino: 0.022, pinoNieve: 0.02, arbol: 0.034 };
+    for (const a of this.arboles) {
+      if (a.x < vis.x0 - 1.5 || a.x > vis.x1 + 1.5 || a.y < vis.y0 - 0.5 || a.y > vis.y1 + 2.4) continue;
+      const sp = this.spriteArbol(a), sk = (Math.sin(t * 1.5 + a.ph + a.x * 0.35) * 0.65 + Math.sin(t * 0.55 - a.x * 0.15 + a.y * 0.1) * 0.9) * amp[a.tipo];
+      g.save(); g.translate(a.x, a.y); g.transform(1, 0, sk, 1, 0, 0); g.drawImage(sp.cv, -sp.hw, -sp.up, sp.w, sp.h); g.restore();
+    }
   }
 }
