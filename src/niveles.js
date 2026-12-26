@@ -60,3 +60,10 @@ export function construir(def) {
   [...productores, ...def.decorados, def.castillo].forEach(marcar);
   return { def, cols, rows, terreno: t, obstaculos, pilas, productores, decorados: def.decorados, castillo: def.castillo, ocupado, inicio: def.inicio };
 }
+
+// Posición "visual" de una casilla: el camino serpentea suavemente (la lógica sigue siendo por casillas).
+export function nodo(x, y) {
+  const a = Math.sin(x * 1.13 + y * 0.71) * 0.26 + Math.sin(x * 0.47 - y * 1.29 + 1.7) * 0.2;
+  const b = Math.cos(x * 0.83 - y * 1.07) * 0.26 + Math.sin(x * 1.51 + y * 0.53 + 0.4) * 0.18;
+  return [x + 0.5 + a, y + 0.5 + b];
+}

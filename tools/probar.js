@@ -12,11 +12,11 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
   const orden = [['arbol', 4, 12], ['piedra', 9, 15], ['piedra', 10, 15], ['madera', 5, 9], ['madera', 5, 7], ['camino_roto', 8, 10], ['puente_roto', 13, 9], ['puente_roto', 14, 9],
     ['oro', 10, 6], ['oro', 12, 15], ['comida', 18, 13], ['oro', 18, 11], ['camino_roto', 20, 9], ['arbol', 22, 5], ['oro', 26, 7], ['roca', 20, 14], ['piedra', 22, 14], ['camino_roto', 24, 4], ['roca', 26, 4], ['oro', 24, 14]];
   const estado = await p.evaluate(async (orden) => {
-    const j = window.__juego, esperar = (ms) => new Promise((r) => setTimeout(r, ms)); const log = [];
+    const { nodo } = await import('/src/niveles.js'); const j = window.__juego, esperar = (ms) => new Promise((r) => setTimeout(r, ms)); const log = [];
     for (const [k, x, y] of orden) {
       for (let i = 0; i < 400 && j.estado === 'jugando'; i++) {
         const o = j.mapa.obstaculos.find((o) => o.x === x && o.y === y && o.estado === 'activo') || j.mapa.pilas.find((q) => q.x === x && q.y === y);
-        if (!o) break; if (!o.tarea) { j.alTocar({ preventDefault() {}, clientX: j.ox + (x + 0.5 + 2) * j.T, clientY: j.oy + (y + 0.5 + 2) * j.T }); }
+        if (!o) break; if (!o.tarea) { j.alTocar({ preventDefault() {}, clientX: j.ox + (nodo(x, y)[0] + 2) * j.T, clientY: j.oy + (nodo(x, y)[1] + 2) * j.T }); }
         for (let s = 0; s < 10; s++) j.tick(0.05); if (i === 60 && x === 13) await esperar(10);
       }
       log.push(k + '@' + x + ',' + y + ' res=' + JSON.stringify(j.rec) + ' t=' + Math.round(j.restante));
