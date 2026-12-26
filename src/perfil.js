@@ -1,10 +1,10 @@
 // Perfil del jugador: monedas, mejoras, estadísticas, logros, récords y respaldo (todo local).
 const K = 'kingdomrestore.perfil', KP = 'kingdomrestore.progreso';
-const base = () => ({ monedas: 0, mejoras: { botas: 0, mochila: 0, reloj: 0, recarga: 0, equipo: 0 }, stats: { caminos: 0, puentes: 0, oro: 0, niveles: 0, bonus: 0, obstaculos: 0, partidas: 0, perdidas: 0, diarios: 0, velocista: 0 }, logros: {}, diario: {} });
+const base = () => ({ monedas: 0, mejoras: { botas: 0, mochila: 0, reloj: 0, recarga: 0, equipo: 0 }, stats: { caminos: 0, puentes: 0, oro: 0, niveles: 0, bonus: 0, obstaculos: 0, partidas: 0, perdidas: 0, diarios: 0, velocista: 0 }, logros: {}, diario: {}, historia: {} });
 let datos = null;
 const leer = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const escribir = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } };
-function cargar() { if (!datos) { const b = base(), g = leer(K) || {}; datos = { ...b, ...g, mejoras: { ...b.mejoras, ...(g.mejoras || {}) }, stats: { ...b.stats, ...(g.stats || {}) }, logros: g.logros || {}, diario: g.diario || {} }; } return datos; }
+function cargar() { if (!datos) { const b = base(), g = leer(K) || {}; datos = { ...b, ...g, mejoras: { ...b.mejoras, ...(g.mejoras || {}) }, stats: { ...b.stats, ...(g.stats || {}) }, logros: g.logros || {}, diario: g.diario || {}, historia: g.historia || {} }; } return datos; }
 const guardar = () => escribir(K, datos);
 
 export const MEJORAS = [
@@ -30,6 +30,8 @@ export const LOGROS = [
   { id: 'diario', nombre: 'Constante', desc: 'Completa un desafío diario.', ok: (d) => d.stats.diarios >= 1 },
   { id: 'r1', nombre: 'Praderas restauradas', desc: 'Completa los 10 niveles de la Región 1.', ok: () => regionHecha(1) },
   { id: 'r2', nombre: 'Bosque restaurado', desc: 'Completa los 10 niveles de la Región 2.', ok: () => regionHecha(2) },
+  { id: 'r4', nombre: 'Guardián del valle', desc: 'Completa los 10 niveles de la Región 4.', ok: () => regionHecha(4) },
+  { id: 'r5', nombre: 'Salvador del reino', desc: 'Completa los 10 niveles de la Región 5.', ok: () => regionHecha(5) },
   { id: 'r3', nombre: 'Rey de las cumbres', desc: 'Completa los 10 niveles de la Región 3.', ok: () => regionHecha(3) },
 ];
 function evaluar() { const d = cargar(), nuevos = []; LOGROS.forEach((l) => { if (!d.logros[l.id] && l.ok(d)) { d.logros[l.id] = Date.now(); nuevos.push(l); d.monedas += 25; } }); return nuevos; }
@@ -47,6 +49,8 @@ export const Perfil = {
     const nuevos = evaluar(); guardar(); return { monedas, nuevos };
   },
   comprar(id) { const d = cargar(), m = MEJORAS.find((x) => x.id === id), n = d.mejoras[id]; if (!m || n >= m.max) return false; const c = m.coste(n); if (d.monedas < c) return false; d.monedas -= c; d.mejoras[id]++; const nuevos = evaluar(); guardar(); return nuevos; },
+  visto(k) { return !!cargar().historia[k]; },
+  marcarVisto(k) { cargar().historia[k] = 1; guardar(); },
   evaluar() { const n = evaluar(); guardar(); return n; },
   exportar() { return JSON.stringify({ juego: 'kingdomrestore', version: 1, perfil: cargar(), progreso: leer(KP) || {} }); },
   importar(txt) { try { const o = JSON.parse(txt); if (o.juego !== 'kingdomrestore') return false; datos = null; escribir(K, o.perfil || {}); escribir(KP, o.progreso || {}); cargar(); return true; } catch (e) { return false; } },

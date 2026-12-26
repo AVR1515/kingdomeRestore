@@ -7,6 +7,8 @@ export const PAD = 2; // casillas de bosque alrededor del mapa
 const TEMAS = {
   primavera: { base: '#4d8d34', grandes: ['#3a7a2b', '#6cae45', '#5a9b3a', '#2f6a27', '#7bbb4d'], finas: ['#3f7a2c', '#63a83f', '#4e9334', '#7abd4d', '#2f6a27'], arena: ['#e4cd92', '#d3b878', '#b9a474'], hierba: true },
   otono: { base: '#718a2f', grandes: ['#8a7a2a', '#a8892e', '#6b8a2e', '#7a6a25', '#9a6b2a'], finas: ['#8a7a2a', '#a8892e', '#6b8a2e', '#b5762a', '#7a6a25'], arena: ['#e0c68a', '#cfb070', '#b59c68'], hierba: true },
+  crepusculo: { base: '#3f7a6a', grandes: ['#2f6a5f', '#4f9a80', '#3a7a78', '#2a5a63', '#6ab59a'], finas: ['#2f6a5f', '#4f9a80', '#5a7ab0', '#7a60b0', '#2a5a63'], arena: ['#d9c8e6', '#bfa9d3', '#9f8cb8'], hierba: true },
+  ceniza: { base: '#6b5a4c', grandes: ['#5a4a3e', '#7a6656', '#4c3e34', '#8a7260', '#6a4a3a'], finas: ['#5a4a3e', '#7a6656', '#8a5a3a', '#a06a42', '#4c3e34'], arena: ['#c9a878', '#b08a5c', '#8f7048'], hierba: true },
   nieve: { base: '#dde8f1', grandes: ['#ffffff', '#cfdeed', '#eaf2fa', '#b9cce0', '#f6fbff'], finas: ['#ffffff', '#d6e4f1', '#c4d6e8', '#eef5fb', '#b9cce0'], arena: ['#f1f5f9', '#d8e2ec', '#bccad8'], hierba: false },
 };
 
@@ -114,6 +116,7 @@ export class Mundo {
     pts.forEach(([x, y, d], i) => { const k = r(), s = Math.round((1.0 + r() * 0.55) * 4) / 4, v = i % 4, rb = r();
       let tipo, pal = null, sz = s;
       if (tema === 'nieve') { if (k < 0.6) tipo = 'pinoNieve'; else { tipo = 'arbol'; pal = 'nieve'; sz = s * 0.95; } }
+      else if (tema === 'crepusculo' || tema === 'ceniza') { if (d < 1.4 && k > 0.6) { tipo = 'arbusto'; sz = Math.round((0.8 + rb * 0.5) * 4) / 4; } else if (k < 0.18) tipo = 'pino'; else { tipo = 'arbol'; pal = tema === 'crepusculo' ? (k < 0.45 ? 'magia' : k < 0.75 ? 'azul' : 'oscuro') : (k < 0.5 ? 'brasa' : k < 0.85 ? 'seco' : 'otono'); } }
       else if (d < 1.4 && k > 0.55) { tipo = 'arbusto'; sz = Math.round((0.8 + rb * 0.5) * 4) / 4; }
       else if (k < (tema === 'otono' ? 0.12 : 0.2)) tipo = 'pino';
       else { tipo = 'arbol'; pal = tema === 'otono' ? (k < 0.4 ? 'otono' : k < 0.65 ? 'oro' : k < 0.85 ? 'verde' : 'oscuro') : (k < 0.58 ? 'verde' : k < 0.86 ? 'oscuro' : (k < 0.94 ? 'oro' : 'otono')); }

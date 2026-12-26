@@ -5,6 +5,7 @@ import * as A from './arte.js';
 import { crearCanvas, clamp } from './util.js';
 import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
+import { Ajustes } from './ajustes.js';
 
 const VEL = 2.6;         // casillas por segundo
 const BONUS = { vel: { recarga: 30, dura: 12 }, mitad: { recarga: 40, dura: 15 } };
@@ -22,7 +23,7 @@ export class Juego {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
     this.ajustar(); this.activo = true; this.ultimo = performance.now();
-    this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.tick(dt); this.dibujar(); requestAnimationFrame(this._bucle); };
+    this.ema = 0.016; this.lentos = 0; this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } this.tick(dt); this.dibujar(); requestAnimationFrame(this._bucle); };
     requestAnimationFrame(this._bucle);
   }
   destruir() {
@@ -39,11 +40,12 @@ export class Juego {
     this.tareas = []; this.flotantes = []; this.particulas = []; this.reparados = [];
     this.bonus = { vel: { carga: 0, activo: 0 }, mitad: { carga: 0, activo: 0 } };
     this.trabajadores = Array.from({ length: this.def.trabajadores + P.equipo }, (_, i) => { const [nx, ny] = nodo(m.inicio[0], m.inicio[1] - i); return { id: i, x: nx, y: ny, tx: m.inicio[0], ty: m.inicio[1] - i, camino: [], tarea: null, estado: 'libre', dir: 1, fase: 0, prog: 0, color: ['#3b6fd4', '#c8503a', '#3b9a5a'][i % 3] }; });
+    this.guia = Perfil.datos.stats.partidas === 0 && this.def.id === '1.1' && this.modo === 'normal'; this.asignaciones = 0;
     this.indexar(); this.hud.reiniciar(this); this.initAmbiente();
     this.hud.recursos(this.rec); this.hud.objetivos(this.listaObjetivos()); this.hud.puntos(0); this.hud.bonus(this.bonus, BONUS); this.hud.nivel(this.def);
     this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo);
   }
-  empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
+  empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
   indexar() { this.obsMap = new Map(); this.mapa.obstaculos.forEach((o) => { if (o.estado === 'activo') this.obsMap.set(o.x + ',' + o.y, o); }); }
   initAmbiente() {
     const tema = this.def.tema; this.amb = Array.from({ length: tema === 'nieve' ? 90 : 36 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.04, ph: Math.random() * 6.28, s: 0.5 + Math.random() }));
@@ -79,7 +81,7 @@ export class Juego {
     const tarea = { tipo, obj, coste };
     if (this.metasDe(tarea).size === 0 || !this.libreAlguna(tarea)) { this.hud.toast('No hay camino hasta allí'); obj.sacudir = 0.4; Sonido.error(); return; }
     Object.entries(coste).forEach(([k, v]) => this.cambiar(k, -v));
-    obj.tarea = tarea; this.tareas.push(tarea); Sonido.toque(); this.despachar();
+    obj.tarea = tarea; this.tareas.push(tarea); this.asignaciones++; if (this.asignaciones >= 7) this.guia = false; Sonido.toque(); this.despachar();
   }
   libreAlguna(tarea) { const metas = this.metasDe(tarea); return this.trabajadores.some((w) => this.ruta([w.tx, w.ty], metas)); }
   despachar() {
@@ -158,7 +160,7 @@ export class Juego {
       this.puntos = Math.round((this.puntos + Math.max(0, Math.round(this.restante)) * 5) * this.mult); const diario = String(this.def.id).startsWith('D');
       if (!diario) this.guardar(est); Sonido.musica(false); Sonido.victoria();
       const fin = Perfil.fin(this.def, { ganado: true, estrellas: est, puntos: this.puntos, fr, modo: this.modo }), i = NIVELES.indexOf(this.def);
-      this.hud.resultado({ ganado: true, estrellas: est, puntos: this.puntos, tiempo: this.usado, siguiente: !diario && NIVELES[i + 1] ? NIVELES[i + 1].id : null, monedas: fin.monedas, logros: fin.nuevos });
+      this.hud.resultado({ ganado: true, estrellas: est, puntos: this.puntos, tiempo: this.usado, siguiente: !diario && NIVELES[i + 1] ? NIVELES[i + 1].id : null, monedas: fin.monedas, logros: fin.nuevos, final: this.def.id === '5.10' });
     } else if (this.modo !== 'relajado' && this.restante <= 0) { this.restante = 0; this.estado = 'perdido'; Sonido.musica(false); Sonido.derrota(); const fin = Perfil.fin(this.def, { ganado: false }); this.hud.resultado({ ganado: false, logros: fin.nuevos }); }
   }
   guardar(est) { try { const k = 'kingdomrestore.progreso', p = JSON.parse(localStorage.getItem(k) || '{}'), a = p[this.def.id] || {}; p[this.def.id] = { estrellas: Math.max(est, a.estrellas || 0), puntos: Math.max(this.puntos, a.puntos || 0), mejorTiempo: Math.min(Math.round(this.usado), a.mejorTiempo || 9999) }; localStorage.setItem(k, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } }
@@ -170,8 +172,8 @@ export class Juego {
     this.mapa.obstaculos.forEach((o) => { if (o.sacudir > 0) o.sacudir -= dt; });
   }
   actualizarAmbiente(dt) {
-    const nieve = this.def.tema === 'nieve';
-    this.amb.forEach((a) => { a.y += a.v * dt * (nieve ? 2.5 : 1); a.x += Math.sin(this.t * 0.7 + a.ph) * dt * 0.02 + (nieve ? 0.004 : 0.012) * dt; if (a.y > 1.05) { a.y = -0.05; a.x = Math.random(); } if (a.x > 1.05) a.x = -0.05; });
+    const nieve = this.def.tema === 'nieve', asc = this.def.tema === 'ceniza';
+    this.amb.forEach((a) => { a.y += a.v * dt * (nieve ? 2.5 : asc ? -2 : 1); if (a.y < -0.05) a.y = 1.05; a.x += Math.sin(this.t * 0.7 + a.ph) * dt * 0.02 + (nieve ? 0.004 : 0.012) * dt; if (a.y > 1.05) { a.y = -0.05; a.x = Math.random(); } if (a.x > 1.05) a.x = -0.05; });
     this.aves.forEach((a) => { a.x += a.v * dt; if (a.x > 1.2) { a.x = -0.2; a.y = 0.1 + Math.random() * 0.5; } });
   }
 
@@ -182,6 +184,12 @@ export class Juego {
     const cand = [...this.mapa.obstaculos.filter((o) => o.estado === 'activo').map((o) => [o, 'obstaculo']), ...this.mapa.pilas.map((p) => [p, 'pila'])];
     cand.forEach(([o, t]) => { const [nx, ny] = nodo(o.x, o.y), d = Math.hypot(nx - tx, ny - ty + 0.25); if (d < md) { md = d; mejor = [o, t]; } });
     return mejor;
+  }
+  objetivoGuia() {
+    const libres = this.mapa.obstaculos.filter((o) => o.estado === 'activo' && !o.tarea && Object.entries(this.coste(o)).every(([k, v]) => this.rec[k] >= v) && this.libreAlguna({ tipo: 'obstaculo', obj: o }));
+    const pri = (o) => (['arbol', 'roca'].includes(o.tipo) ? 0 : 1); libres.sort((a, b) => pri(a) - pri(b));
+    if (libres.length && (this.rec.comida > 1 || !this.mapa.pilas.some((p) => p.tipo === 'comida' && !p.tarea))) return libres[0];
+    return this.mapa.pilas.find((p) => !p.tarea && this.libreAlguna({ tipo: 'pila', obj: p })) || libres[0] || null;
   }
   alTocar(cx, cy) { Sonido.iniciar(); const [tx, ty] = this.aTile(cx, cy), o = this.objetivoEn(tx, ty); if (o) this.asignar(o[0], o[1]); }
   pointerdown(e) { e.preventDefault(); this.canvas.setPointerCapture?.(e.pointerId); this.punt.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mov: false }); this.gesto = { multi: this.punt.size > 1, d0: null, z0: this.cam.z, mueve: false }; }
@@ -225,6 +233,7 @@ export class Juego {
   }
   poner(key, x, y, w, h, ox, oy, fn) { const s = this.spr(key, w, h, ox, oy, fn); this.ctx.drawImage(s.c, x - s.ox, y - s.oy, s.w, s.h); }
 
+  get baja() { const c = Ajustes.datos.calidad; return c === 'baja' || (c === 'auto' && this.bajaAuto) || Ajustes.datos.sinMovimiento; }
   dibujar() {
     const g = this.ctx, m = this.mapa, T = this.T, d = this.dpr, z = this.cam.z, k = T * z, M = this.mundo; if (!M) return;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
@@ -242,7 +251,7 @@ export class Juego {
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) if (m.terreno[y][x] === 'u' && !this.obsMap.has(x + ',' + y)) { const [nx, ny] = nodo(x, y); this.poner('puente', nx, ny, 1.3, 1.3, 0.65, 0.65, (c) => A.dibujarPuente(c, false)); }
     this.reparados.forEach((o) => { if (o.tipo === 'camino_roto') { const [nx, ny] = nodo(o.x, o.y); this.poner('rep', nx, ny, 1, 1, 0.5, 0.5, A.dibujarCaminoReparado); } });
     g.drawImage(M.copas, -PAD, -PAD, M.W, M.H);
-    M.dibujarArboles(g, this.t, { x0: -this.cam.x / k - PAD, x1: (W - this.cam.x) / k - PAD, y0: -this.cam.y / k - PAD, y1: (H - this.cam.y) / k - PAD });
+    M.dibujarArboles(g, this.baja ? 0 : this.t, { x0: -this.cam.x / k - PAD, x1: (W - this.cam.x) / k - PAD, y0: -this.cam.y / k - PAD, y1: (H - this.cam.y) / k - PAD });
     // humo y banderas
     M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < 5; i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, 0.05 + p * 0.14, 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
     M.banderas.forEach((b) => { g.beginPath(); const top = [], bot = []; for (let q = 0; q <= 8; q++) { const f = q / 8, px = b.x + b.len * f, py = b.y + Math.sin(this.t * 5 - f * 4) * b.len * 0.09 * f; top.push([px, py]); bot.push([px, py + b.len * 0.34 * (1 - f * 0.8)]); }
@@ -254,6 +263,9 @@ export class Juego {
     this.trabajadores.forEach((w) => it.push({ y: w.y + 0.25, f: () => this.dibujarObrero(w) }));
     it.sort((a, b) => a.y - b.y).forEach((e) => e.f());
     this.dibujarEtiquetas();
+    if (this.guia && this.estado === 'jugando') { const o = this.objetivoGuia(); if (o) { const [nx, ny] = nodo(o.x, o.y), pu = 0.5 + 0.5 * Math.sin(this.t * 4);
+      g.beginPath(); g.arc(nx, ny, 0.6 + 0.1 * pu, 0, 7); g.strokeStyle = `rgba(255,235,120,${0.55 + 0.45 * pu})`; g.lineWidth = 0.08; g.stroke(); g.fillStyle = `rgba(255,235,120,${0.12 + 0.12 * pu})`; g.fill();
+      const ay = ny - 1.25 - 0.12 * pu; g.beginPath(); g.moveTo(nx, ay + 0.35); g.lineTo(nx - 0.22, ay); g.lineTo(nx + 0.22, ay); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 0.04; g.stroke(); } }
     this.particulas.forEach((p) => { g.beginPath(); g.arc(p.x, p.y, 0.05 + 0.04 * p.v, 0, 7); g.fillStyle = p.c + Math.min(1, p.v * 1.4) + ')'; g.fill(); });
     g.textAlign = 'center'; g.lineJoin = 'round';
     this.flotantes.forEach((f) => { const a = Math.min(1, f.v); g.globalAlpha = a; g.font = 'bold 0.4px "Trebuchet MS", sans-serif'; g.lineWidth = 0.1; g.strokeStyle = '#3a2410'; g.fillStyle = f.ico ? '#fff3b0' : '#b8ff9a';
@@ -261,20 +273,22 @@ export class Juego {
       g.strokeText(f.txt, cx, f.y); g.fillText(f.txt, cx, f.y); if (f.ico && this.iconos[f.ico].complete) g.drawImage(this.iconos[f.ico], x0 + ancho - 0.38, f.y - 0.34, 0.4, 0.4); g.globalAlpha = 1; });
     // ambiente, luz y viñeta (espacio de pantalla)
     g.setTransform(d, 0, 0, d, 0, 0);
-    const nieve = this.def.tema === 'nieve', otono = this.def.tema === 'otono';
-    this.amb.forEach((a) => { const x = a.x * W, y = a.y * H, r = (nieve ? 1.6 : 2.2) * a.s; g.globalAlpha = nieve ? 0.85 : 0.55 + Math.sin(this.t * 2 + a.ph) * 0.25;
+    const nieve = this.def.tema === 'nieve', otono = this.def.tema === 'otono', cre = this.def.tema === 'crepusculo', cen = this.def.tema === 'ceniza';
+    if (!this.baja) this.amb.forEach((a) => { const x = a.x * W, y = a.y * H, r = (nieve ? 1.6 : 2.2) * a.s; g.globalAlpha = nieve ? 0.85 : 0.55 + Math.sin(this.t * 2 + a.ph) * 0.25;
       if (nieve) { g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } else if (otono) { g.save(); g.translate(x, y); g.rotate(this.t + a.ph); g.fillStyle = ['#e0912a', '#c8531f', '#d8b432'][Math.floor(a.s * 3) % 3]; g.beginPath(); g.ellipse(0, 0, r * 1.7, r, 0, 0, 7); g.fill(); g.restore(); }
+      else if (cen) { g.fillStyle = a.s > 1 ? '#ffb347' : '#ff7a2a'; g.beginPath(); g.arc(x, y, r * 0.55, 0, 7); g.fill(); }
+      else if (cre) { const rg = g.createRadialGradient(x, y, 0, x, y, r * 4); rg.addColorStop(0, 'rgba(220,255,140,.95)'); rg.addColorStop(1, 'rgba(220,255,140,0)'); g.fillStyle = rg; g.beginPath(); g.arc(x, y, r * 4, 0, 7); g.fill(); }
       else if (a.s > 1.05) { const al = Math.abs(Math.sin(this.t * 14 + a.ph)), cl = ['#ffb347', '#ff8fb8', '#8ad0ff', '#fff27a'][Math.floor(a.ph) % 4], by = y + Math.sin(this.t * 3 + a.ph) * 7; g.globalAlpha = 0.95; g.fillStyle = cl; g.strokeStyle = 'rgba(40,20,10,.6)'; g.lineWidth = 0.8;
         [-1, 1].forEach((sd) => { g.beginPath(); g.ellipse(x + sd * 3.2 * al, by - 2, 3.4 * al + 0.4, 3.6, sd * 0.5, 0, 7); g.fill(); g.stroke(); }); g.fillStyle = '#3a2410'; g.fillRect(x - 0.6, by - 3, 1.2, 6); }
       else { g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(x, y, r * 0.7, 0, 7); g.fill(); } g.globalAlpha = 1; });
-    this.aves.forEach((a) => { const x = a.x * W, y = a.y * H + Math.sin(this.t * 2 + a.fase) * 6, s = Math.max(8, H * 0.012), fl = Math.sin(this.t * 9 + a.fase * 2) * s * 0.7; g.strokeStyle = 'rgba(30,25,45,.8)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - s, y - fl); g.quadraticCurveTo(x - s * 0.4, y - s * 0.5, x, y); g.quadraticCurveTo(x + s * 0.4, y - s * 0.5, x + s, y - fl); g.stroke(); });
+    if (!this.baja) this.aves.forEach((a) => { const x = a.x * W, y = a.y * H + Math.sin(this.t * 2 + a.fase) * 6, s = Math.max(8, H * 0.012), fl = Math.sin(this.t * 9 + a.fase * 2) * s * 0.7; g.strokeStyle = 'rgba(30,25,45,.8)'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - s, y - fl); g.quadraticCurveTo(x - s * 0.4, y - s * 0.5, x, y); g.quadraticCurveTo(x + s * 0.4, y - s * 0.5, x + s, y - fl); g.stroke(); });
     // sombras de nubes que cruzan el mapa y rayos de luz
-    for (let i = 0; i < 4; i++) { const cx = ((this.t * (9 + i * 3) + i * W * 0.41) % (W * 1.7)) - W * 0.35, cy = H * (0.18 + 0.23 * i) + Math.sin(this.t * 0.1 + i) * 18, rad = Math.max(W, H) * (0.16 + i * 0.03);
+    if (!this.baja) for (let i = 0; i < 4; i++) { const cx = ((this.t * (9 + i * 3) + i * W * 0.41) % (W * 1.7)) - W * 0.35, cy = H * (0.18 + 0.23 * i) + Math.sin(this.t * 0.1 + i) * 18, rad = Math.max(W, H) * (0.16 + i * 0.03);
       g.save(); g.translate(cx, cy); g.scale(1.6, 0.8); const cg = g.createRadialGradient(0, 0, 0, 0, 0, rad); cg.addColorStop(0, 'rgba(8,24,48,.2)'); cg.addColorStop(1, 'rgba(8,24,48,0)'); g.fillStyle = cg; g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.restore(); }
     g.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 4; i++) { const x0 = W * (0.05 + i * 0.27) + Math.sin(this.t * 0.2 + i) * 20, wd = W * 0.07, a = 0.035 + 0.025 * Math.sin(this.t * 0.6 + i * 2); g.fillStyle = `rgba(255,236,170,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wd, 0); g.lineTo(x0 + wd + H * 0.55, H); g.lineTo(x0 + H * 0.55, H); g.closePath(); g.fill(); }
+    if (!this.baja) for (let i = 0; i < 4; i++) { const x0 = W * (0.05 + i * 0.27) + Math.sin(this.t * 0.2 + i) * 20, wd = W * 0.07, a = 0.035 + 0.025 * Math.sin(this.t * 0.6 + i * 2); g.fillStyle = `rgba(255,236,170,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wd, 0); g.lineTo(x0 + wd + H * 0.55, H); g.lineTo(x0 + H * 0.55, H); g.closePath(); g.fill(); }
     g.globalCompositeOperation = 'source-over';
-    g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : cre ? 'rgba(190,140,255,.5)' : cen ? 'rgba(255,150,80,.5)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, cre ? 'rgba(30,20,110,.55)' : cen ? 'rgba(90,30,20,.5)' : 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,15,30,.42)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
   dibujarObs(o) {

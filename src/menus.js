@@ -1,6 +1,7 @@
 // Menús: modos, tienda, logros, ajustes, ayuda y minijuego "Lluvia de oro".
 import { Perfil, MEJORAS, LOGROS } from './perfil.js';
 import { Sonido } from './audio.js';
+import { Ajustes } from './ajustes.js';
 const $ = (id) => document.getElementById(id);
 
 export function modal(titulo, html, botones = [['m-cerrar', 'Cerrar', '']]) {
@@ -26,14 +27,20 @@ export function logros() {
 export function estadisticas() {
   const s = Perfil.datos.stats, p = Perfil.progreso(), est = Object.values(p).reduce((a, x) => a + (x.estrellas || 0), 0);
   const f = (k, v) => `<div class="fila"><div class="info"><b>${k}</b></div><span class="monedero">${v}</span></div>`;
-  return f('Estrellas', est + ' / 90') + f('Niveles completados', s.niveles) + f('Caminos reparados', s.caminos) + f('Puentes reparados', s.puentes) + f('Oro reunido', s.oro) + f('Partidas', s.partidas);
+  return f('Estrellas', est + ' / 150') + f('Niveles completados', s.niveles) + f('Caminos reparados', s.caminos) + f('Puentes reparados', s.puentes) + f('Oro reunido', s.oro) + f('Partidas', s.partidas);
 }
 export function ajustes(alCambiar) {
   const sonido = !Sonido.mudo;
   modal('Ajustes', `<div class="lista-m"><div class="fila"><div class="info"><b>Sonido y música</b></div><button class="btn btn-mini-c" id="a-sonido">${sonido ? 'Activado' : 'Silenciado'}</button></div>
+    <div class="fila"><div class="info"><b>Texto grande</b><small>Aumenta el tamaño de la interfaz del juego.</small></div><button class="btn btn-mini-c" id="a-texto">${Ajustes.datos.textoGrande ? 'Activado' : 'Desactivado'}</button></div>
+    <div class="fila"><div class="info"><b>Reducir movimiento</b><small>Menos animaciones y efectos ambientales (mejor rendimiento).</small></div><button class="btn btn-mini-c" id="a-mov">${Ajustes.datos.sinMovimiento ? 'Activado' : 'Desactivado'}</button></div>
+    <div class="fila"><div class="info"><b>Calidad gráfica</b><small>Automática ajusta según el rendimiento de tu dispositivo.</small></div><button class="btn btn-mini-c" id="a-cal">${{ auto: 'Automática', alta: 'Alta', baja: 'Baja' }[Ajustes.datos.calidad]}</button></div>
     <div class="fila"><div class="info"><b>Respaldo de partida</b><small>Guarda tu progreso en un archivo o cárgalo en otro dispositivo.</small></div><div class="dos"><button class="btn btn-mini-c" id="a-exp">Exportar</button><button class="btn btn-mini-c" id="a-imp">Importar</button></div></div>
     <div class="fila"><div class="info"><b>Borrar progreso</b><small>Elimina estrellas, monedas y logros.</small></div><button class="btn btn-mini-c" id="a-bor">Borrar</button></div>${estadisticas()}</div><input type="file" id="a-file" accept=".json,application/json" hidden>`);
   $('a-sonido').onclick = () => { Sonido.iniciar(); Sonido.alternar(); ajustes(alCambiar); };
+  $('a-texto').onclick = () => { Ajustes.poner('textoGrande', !Ajustes.datos.textoGrande); ajustes(alCambiar); };
+  $('a-mov').onclick = () => { Ajustes.poner('sinMovimiento', !Ajustes.datos.sinMovimiento); ajustes(alCambiar); };
+  $('a-cal').onclick = () => { const o = ['auto', 'alta', 'baja']; Ajustes.poner('calidad', o[(o.indexOf(Ajustes.datos.calidad) + 1) % 3]); ajustes(alCambiar); };
   $('a-exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Perfil.exportar()], { type: 'application/json' })); a.download = 'kingdom-restore-partida.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
   $('a-imp').onclick = () => $('a-file').click();
   $('a-file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { modal('Importar', Perfil.importar(t) ? '<p>¡Partida cargada correctamente!</p>' : '<p>El archivo no es válido.</p>'); alCambiar && alCambiar(); }); };

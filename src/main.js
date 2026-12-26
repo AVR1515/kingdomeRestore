@@ -6,6 +6,7 @@ import { NIVELES, REGIONES, nivelDiario } from './niveles.js';
 import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
 import * as Menus from './menus.js';
+import './ajustes.js';
 
 const $ = (id) => document.getElementById(id);
 const escena = iniciarEscena($('escena'));
@@ -19,9 +20,18 @@ function mostrar(vista) { // 'menu' | 'mapa' | 'juego'
   $('overlay').hidden = true; $('escena').hidden = vista === 'juego'; if (vista === 'juego') escena.parar(); else escena.reanudar();
 }
 const abierto = (i, p) => i === 0 || !!(p[NIVELES[i - 1].id] && p[NIVELES[i - 1].id].estrellas);
+const HISTORIA = {
+  intro: ['La princesa Elara', 'Un hechizo de tormenta ha roto los caminos del reino y la princesa Elara espera en el castillo. Tus trabajadores solo cuentan con su ingenio, un poco de comida y mucha prisa: ¡repara los caminos y puentes antes de que se acabe el tiempo!'],
+  2: ['Bosque Dorado', 'Al otro lado del río, el otoño ha cubierto los senderos de maleza espinosa. Los aldeanos dicen que alguien la ha hecho crecer a propósito…'],
+  3: ['Cumbres Heladas', 'El viento del norte trae ventiscas y bloques de hielo. Los soldados levantaron barricadas para frenar al hechizo, pero ahora también te bloquean el paso.'],
+  4: ['Valle Encantado', 'Cae la noche y las luciérnagas iluminan el valle. Las hadas te observan: solo ayudarán a quien demuestre ser digno del reino.'],
+  5: ['Reino de Ceniza', 'El origen del hechizo está cerca. Entre brasas y barricadas, queda un último esfuerzo hasta el castillo de la princesa.'],
+};
+function historia(k, alCerrar) { if (Perfil.visto('h' + k)) { alCerrar && alCerrar(); return; } Perfil.marcarVisto('h' + k); const [t, x] = HISTORIA[k]; Menus.modal(t, `<p class="relato">${x}</p>`, [['m-cerrar', 'Continuar', 'btn-principal']]); $('m-cerrar').onclick = () => { Menus.cerrar(); alCerrar && alCerrar(); }; }
 function mostrarMapa() { if (juego) { juego.destruir(); juego = null; } mostrar('mapa'); construirMapa(); }
 function construirMapa() {
   const p = Perfil.progreso(), cont = $('ruta-niveles'), R = REGIONES[reg]; cont.querySelectorAll('.nodo').forEach((n) => n.remove());
+  if (R.id > 1) historia(R.id);
   $('reg-nombre').textContent = R.nombre; $('reg-sub').textContent = R.sub; $('etq-modo-mapa').textContent = { normal: '', relajado: 'Modo relajado: sin límite de tiempo', contrarreloj: 'Modo contrarreloj: ¡menos tiempo, más recompensa!' }[modo];
   $('reg-prev').disabled = reg === 0; $('reg-next').disabled = reg === REGIONES.length - 1 || !abierto(NIVELES.indexOf(NIVELES.find((n) => n.id === REGIONES[reg + 1].ids[0])), p);
   const ids = R.ids, pos = ids.map((_, i) => [8 + i * (84 / (ids.length - 1)), 52 + Math.sin(i * 1.15 + reg) * 28]);
@@ -38,7 +48,7 @@ function jugar(id, def) {
   Sonido.iniciar(); if (juego) { juego.destruir(); juego = null; } mostrar('juego');
   juego = new Juego($('juego'), hud, id, null, { modo: def ? 'normal' : modo, def }); window.__juego = juego;
 }
-$('btn-jugar').addEventListener('click', () => { Sonido.iniciar(); modo = 'normal'; reg = 0; const p = Perfil.progreso(); const ult = REGIONES.map((R, i) => i).filter((i) => abierto(NIVELES.findIndex((n) => n.id === REGIONES[i].ids[0]), p)).pop(); reg = ult || 0; mostrarMapa(); });
+$('btn-jugar').addEventListener('click', () => { Sonido.iniciar(); modo = 'normal'; reg = 0; const p = Perfil.progreso(); const ult = REGIONES.map((R, i) => i).filter((i) => abierto(NIVELES.findIndex((n) => n.id === REGIONES[i].ids[0]), p)).pop(); reg = ult || 0; historia('intro', () => mostrarMapa()); });
 $('btn-volver').addEventListener('click', () => mostrar('menu'));
 $('reg-prev').onclick = () => { reg = Math.max(0, reg - 1); construirMapa(); }; $('reg-next').onclick = () => { reg = Math.min(REGIONES.length - 1, reg + 1); construirMapa(); };
 $('btn-taller').onclick = () => { Sonido.iniciar(); Menus.tienda(); }; $('btn-logros').onclick = () => Menus.logros(); $('btn-ajustes').onclick = () => Menus.ajustes(); $('btn-ayuda').onclick = () => Menus.ayuda();

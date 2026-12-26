@@ -120,3 +120,7 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 ## Estado v0.6.0
 - Hecho: 3 regiones × 10 niveles (30) con obstáculos nuevos (maleza, barricada, hielo), taller de mejoras con monedas, 14 logros, estadísticas, exportar/importar partida, modos (relajado, contrarreloj, desafío del día), minijuego "Lluvia de oro", ayuda, sombras de árboles y de nubes, rayos de luz.
 - Pendiente: Regiones 4–5, tutorial guiado interactivo, accesibilidad (daltonismo/tamaño de texto), editor de niveles, pruebas en dispositivos reales, más pulido gráfico.
+
+## Estado v0.7.0
+- Hecho además: Regiones 4 (Valle Encantado) y 5 (Reino de Ceniza) → 50 niveles, historia en viñetas, tutorial con aro guía, accesibilidad (texto grande, reducir movimiento), calidad gráfica adaptativa.
+- Pendiente: editor de niveles, pruebas en dispositivos reales, más pulido gráfico.

@@ -157,22 +157,28 @@ function intentar(r, idx, o) {
     objetivos: [{ tipo: 'camino', texto: 'Reparar tramos de camino' }, { tipo: 'puente', texto: 'Reparar puentes' }, { tipo: 'oro', n: oroMeta, texto: 'Reunir oro' }], estrellas: { plata: 0.2, oro: 0.4 }, tema };
 }
 function generarNivel(idx, nombre, extra = {}) {
-  for (let k = 0; k < 900; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13 + (extra.semilla || 0)), idx, { nombre, ...extra }); if (d && resolver(d)) { d.tiempo = 80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n; return d; } }
+  for (let k = 0; k < 900; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13 + (extra.semilla || 0)), idx, { nombre, ...extra }); if (d && resolver(d)) { d.tiempo = Math.round((80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n) * (1 - 0.04 * Math.floor(idx / 10))); return d; } }
   throw new Error('No se pudo generar el nivel ' + idx);
 }
 const NOMBRES = ['El camino del puerto', 'Bosque de los nogales', 'Orillas del río', 'La cantera olvidada', 'Camino de las tormentas', 'Otoño en el valle', 'Colinas doradas', 'El puente viejo', 'Primera nevada', 'Senda helada'];
 const NOMBRES2 = ['Hojas caídas', 'El claro de los zorros', 'Maleza del molino', 'Sendero de bellotas', 'La senda ambarina', 'Tras la niebla', 'El roble milenario', 'Puente de musgo', 'Lluvia de oro', 'Atardecer en el bosque'];
 const NOMBRES3 = ['Aliento de invierno', 'Pinos escarchados', 'Barricada del paso', 'Lago de cristal', 'La ventisca', 'Cuevas de hielo', 'El desfiladero', 'Noche de estrellas', 'Aurora boreal', 'La cumbre del reino'];
+const NOMBRES4 = ['Al caer la tarde', 'Luciérnagas', 'El claro encantado', 'Puente de cristal', 'Susurros del bosque', 'La luna sobre el río', 'Raíces antiguas', 'Camino de las hadas', 'Niebla violeta', 'El portal del valle'];
+const NOMBRES5 = ['Cielo de brasas', 'Tierra quemada', 'El paso del humo', 'Puente chamuscado', 'Las minas rojas', 'Tormenta de ceniza', 'Fortaleza caída', 'Sendero del dragón', 'Último esfuerzo', 'El castillo del reino'];
 export const REGIONES = [
   { id: 1, nombre: 'Praderas del Reino', sub: 'Restaura los caminos y rescata a la princesa', ids: [] },
   { id: 2, nombre: 'Bosque Dorado', sub: 'El otoño oculta peligros entre la maleza', ids: [] },
-  { id: 3, nombre: 'Cumbres Heladas', sub: 'La última etapa: hielo, barricadas y ventiscas', ids: [] },
+  { id: 3, nombre: 'Cumbres Heladas', sub: 'Hielo, barricadas y ventiscas', ids: [] },
+  { id: 4, nombre: 'Valle Encantado', sub: 'Luces de hadas y senderos que brillan al anochecer', ids: [] },
+  { id: 5, nombre: 'Reino de Ceniza', sub: 'El último desafío, entre brasas y barricadas', ids: [] },
 ];
 NIVELES[0].nombre = NOMBRES[0]; REGIONES[0].ids.push('1.1');
 for (let i = 1; i < 10; i++) { const n = generarNivel(i, NOMBRES[i]); NIVELES.push(n); REGIONES[0].ids.push(n.id); }
 for (let i = 0; i < 10; i++) { const n = generarNivel(10 + i, NOMBRES2[i], { id: '2.' + (i + 1), tema: 'otono', extras: ['maleza', 'maleza', 'arbol'], semilla: 5 }); NIVELES.push(n); REGIONES[1].ids.push(n.id); }
 for (let i = 0; i < 10; i++) { const n = generarNivel(20 + i, NOMBRES3[i], { id: '3.' + (i + 1), tema: 'nieve', extras: ['barricada', 'hielo', 'hielo', 'roca'], semilla: 9 }); NIVELES.push(n); REGIONES[2].ids.push(n.id); }
+for (let i = 0; i < 10; i++) { const n = generarNivel(30 + i, NOMBRES4[i], { id: '4.' + (i + 1), tema: 'crepusculo', extras: ['maleza', 'barricada', 'arbol'], semilla: 13 }); NIVELES.push(n); REGIONES[3].ids.push(n.id); }
+for (let i = 0; i < 10; i++) { const n = generarNivel(40 + i, NOMBRES5[i], { id: '5.' + (i + 1), tema: 'ceniza', extras: ['barricada', 'barricada', 'maleza', 'roca'], semilla: 17 }); NIVELES.push(n); REGIONES[4].ids.push(n.id); }
 export function nivelDiario(fecha) { // desafío diario: nivel generado con la fecha como semilla
-  let h = 0; for (const ch of fecha) h = (h * 31 + ch.charCodeAt(0)) | 0; const tema = ['primavera', 'otono', 'nieve'][Math.abs(h) % 3], g = 8 + (Math.abs(h) % 14);
-  const d = generarNivel(g, 'Desafío del día', { id: 'D' + fecha, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'otono' ? ['maleza', 'maleza'] : [], semilla: Math.abs(h) % 1000 }); return d;
+  let h = 0; for (const ch of fecha) h = (h * 31 + ch.charCodeAt(0)) | 0; const tema = ['primavera', 'otono', 'nieve', 'crepusculo', 'ceniza'][Math.abs(h) % 5], g = 8 + (Math.abs(h) % 14);
+  const d = generarNivel(g, 'Desafío del día', { id: 'D' + fecha, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'primavera' ? [] : ['maleza', 'barricada'], semilla: Math.abs(h) % 1000 }); return d;
 }

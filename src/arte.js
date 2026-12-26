@@ -13,6 +13,7 @@ export function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcT
 export const PALETAS = {
   verde: ['#9bdc62', '#4f9a36', '#2a6a2a'], oscuro: ['#72bb50', '#2f7a33', '#184d27'],
   oro: ['#dcdc62', '#9ab33a', '#5d7a28'], otono: ['#ecc050', '#b97d2a', '#7a4a1a'],
+  magia: ['#f0b8ff', '#a05ad8', '#552a90'], azul: ['#9fd8ff', '#4f86d8', '#27408f'], brasa: ['#ffa85a', '#c9501e', '#6e220c'], seco: ['#c8b080', '#85694a', '#4a3822'],
 };
 
 export function arbol(c, x, y, s, pal, seed) {
