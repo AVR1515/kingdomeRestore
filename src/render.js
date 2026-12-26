@@ -2,7 +2,7 @@
 import { rng, crearCanvas, clamp } from './util.js';
 import * as A from './arte.js';
 const rr = A.rr;
-import { nodo } from './niveles.js';
+import { nodo, muestrearRio, radialLago, dentroLago, vecAgua } from './niveles.js';
 
 export const PAD = 2; // casillas de bosque alrededor del mapa
 const TEMAS = {
@@ -40,12 +40,18 @@ export class Mundo {
   }
   prepararAgua() {
     const m = this.mapa, S = 4, gx0 = -PAD - 1, gy0 = -PAD - 1, gw = (m.cols + 2 * PAD + 2) * S, gh = (m.rows + 2 * PAD + 2) * S, d = new Float32Array(gw * gh).fill(9);
-    this.aguaC = m.agua.filter(([x, y]) => x > -PAD - 2 && y > -PAD - 2 && x < m.cols + PAD + 2 && y < m.rows + PAD + 2);
-    this.hayAgua = new Set(m.agua.map((a) => a.join(',')));
+    const v = this.vec = vecAgua(m.def); v.rios.forEach((rio) => { rio.dense = muestrearRio(rio.pts, 0.1); });
+    this.aguaC = m.agua.filter(([x, y]) => x >= -1 && y >= -1 && x <= m.cols && y <= m.rows);
+    const discos = []; v.rios.forEach((rio) => rio.dense.forEach((q, i) => { if (i % 2 === 0) discos.push(q); }));
     for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = gx0 + (i + 0.5) / S, y = gy0 + (j + 0.5) / S; let q = 9;
-      for (const [cx, cy] of this.aguaC) { const dx = Math.max(cx - x, 0, x - cx - 1), dy = Math.max(cy - y, 0, y - cy - 1); if (dx < q && dy < q) { const h = Math.hypot(dx, dy); if (h < q) q = h; } } d[j * gw + i] = q; }
+      for (const o of discos) { const dx = o.x - x, dy = o.y - y; if (Math.abs(dx) > 6 || Math.abs(dy) > 6) continue; const h = Math.hypot(dx, dy) - o.w / 2; if (h < q) q = h; }
+      for (const l of v.lagos) { const ca = Math.cos(l.ang), sa = Math.sin(l.ang), dx = x - l.x, dy = y - l.y, u = dx * ca + dy * sa, w = -dx * sa + dy * ca, a = Math.atan2(w / l.ry, u / l.rx), h = (Math.hypot(u / l.rx, w / l.ry) - radialLago(l, a)) * Math.min(l.rx, l.ry); if (h < q) q = h; }
+      d[j * gw + i] = Math.max(0, q); }
     this.dg = { S, gx0, gy0, gw, gh, d };
-    this.orillas = []; this.aguaC.forEach(([x, y]) => { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (!this.hayAgua.has((x + dx) + ',' + (y + dy)) && x >= -PAD && y >= -PAD && x < m.cols + PAD && y < m.rows + PAD) this.orillas.push({ x: x + 0.5 + dx * 0.88, y: y + 0.5 + dy * 0.88, dx, dy, ph: (x * 7 + y * 13) % 6.28 }); }); });
+    // orillas para la espuma animada
+    this.orillas = []; const inM = (x, y) => x > -PAD && y > -PAD && x < m.cols + PAD && y < m.rows + PAD;
+    v.rios.forEach((rio) => { for (let i = 0; i < rio.dense.length; i += 4) { const q = rio.dense[i]; [1, -1].forEach((sg) => { const x = q.x + q.nx * sg * (q.w / 2 + 0.05), y = q.y + q.ny * sg * (q.w / 2 + 0.05); if (inM(x, y)) this.orillas.push({ x, y, tx: q.tx, ty: q.ty, nx: q.nx * sg, ny: q.ny * sg, ph: i * 0.37 + sg }); }); } });
+    v.lagos.forEach((l) => { const n = Math.ceil((l.rx + l.ry) * 4); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, f = radialLago(l, a), ex = Math.cos(a) * l.rx * f, ey = Math.sin(a) * l.ry * f, ca = Math.cos(l.ang), sa = Math.sin(l.ang), x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca; const nx = Math.cos(a) / l.rx, ny = Math.sin(a) / l.ry, nl = Math.hypot(nx, ny), ux = (nx * ca - ny * sa) / nl, uy = (nx * sa + ny * ca) / nl; if (inM(x, y)) this.orillas.push({ x, y, tx: -uy, ty: ux, nx: ux, ny: uy, ph: k * 0.9 }); } });
   }
   dAgua(x, y) { const g = this.dg, i = clamp(Math.floor((x - g.gx0) * g.S), 0, g.gw - 1), j = clamp(Math.floor((y - g.gy0) * g.S), 0, g.gh - 1); return g.d[j * g.gw + i]; }
   punto(s, t) { const u = 1 - t; if (s.c) return [u * u * s.a[0] + 2 * u * t * s.c[0] + t * t * s.b[0], u * u * s.a[1] + 2 * u * t * s.c[1] + t * t * s.b[1]]; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; }
@@ -58,18 +64,11 @@ export class Mundo {
     const mancha = (x, y, rad, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
     for (let i = 0; i < 160; i++) mancha(X0 + r() * this.W, Y0 + r() * this.H, 1.5 + r() * 3, th.grandes[i % 5], '66');
     for (let i = 0; i < 2600; i++) mancha(X0 + r() * this.W, Y0 + r() * this.H, 0.25 + r() * 0.5, th.finas[i % 5], '88');
-    // agua (río, lagos y mar): cápsulas entre celdas vecinas, con jitter orgánico distinto en cada capa
-    const E = this.hayAgua, cel = this.aguaC;
-    const prof = new Map(); cel.forEach(([x, y]) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (E.has((x + i) + ',' + (y + j))) n++; prof.set(x + ',' + y, n === 9 ? 1 : 0); });
-    cel.forEach(([x, y]) => { if (prof.get(x + ',' + y) === 1) { let k = 1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (prof.get((x + dx) + ',' + (y + dy)) !== 1) k = 0; prof.set(x + ',' + y, 1 + k); } });
-    const capa = (rad, col, ph, amp, min = 0) => {
-      const J = (x, y) => [x + 0.5 + (Math.sin(x * 1.7 + y * 1.1 + ph) * amp + Math.sin(x * 0.6 - y * 2.3 + ph * 2) * amp * 0.6), y + 0.5 + (Math.cos(x * 1.3 - y * 0.9 + ph) * amp + Math.sin(x * 2.1 + y * 0.7 + ph * 3) * amp * 0.5)];
-      const ok = (x, y) => (prof.get(x + ',' + y) || 0) >= min && E.has(x + ',' + y);
-      c.beginPath(); cel.forEach(([x, y]) => { if (!ok(x, y)) return; const a0 = J(x, y); c.moveTo(a0[0], a0[1]); c.lineTo(a0[0] + 0.001, a0[1]); [[1, 0], [0, 1], [1, 1], [-1, 1]].forEach(([dx, dy]) => { if (ok(x + dx, y + dy)) { const b0 = J(x + dx, y + dy); c.moveTo(a0[0], a0[1]); c.lineTo(b0[0], b0[1]); } }); });
-      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = rad * 2; c.strokeStyle = col; c.stroke();
-    };
-    capa(2.05, th.arena[0], 0.3, 0.2); capa(1.6, th.arena[1], 1.1, 0.15); capa(1.18, th.arena[2], 2.0, 0.1); capa(0.97, '#f3fbff', 3.0, 0.07); capa(0.9, '#7fd2f3', 4.0, 0.06);
-    capa(0.7, '#4aaae8', 5.0, 0.06); capa(0.3, '#3a98e0', 5.5, 0.05); capa(0.78, '#3a98e0', 6.0, 0.05, 1); capa(0.86, '#2f86d2', 7.0, 0.05, 2);
+    // agua: ríos de ancho variable (círculos a lo largo de una curva) y lagos orgánicos, con orillas distintas en cada capa
+    const ruidoR = (q, ph, amp) => Math.sin(q.s * 1.9 + ph) * amp + Math.sin(q.s * 4.3 + ph * 2) * amp * 0.55 + Math.sin(q.s * 8.7 + ph * 3) * amp * 0.25;
+    const capaRio = (extra, esc, col, ph, amp) => { c.beginPath(); this.vec.rios.forEach((rio) => rio.dense.forEach((q) => { const rad = Math.max(0.05, q.w / 2 * esc + extra + ruidoR(q, ph, amp)); c.moveTo(q.x + rad, q.y); c.arc(q.x, q.y, rad, 0, 6.2832); })); c.fillStyle = col; c.fill(); };
+    const capaLago = (extra, esc, col, ph, amp) => { this.vec.lagos.forEach((l) => { const ca = Math.cos(l.ang), sa = Math.sin(l.ang); c.beginPath(); for (let k = 0; k <= 72; k++) { const a = k / 72 * 6.2832, f = radialLago(l, a) * esc, nn = Math.sin(a * 6 + ph) * amp + Math.sin(a * 11 + ph * 2) * amp * 0.5, ex = Math.cos(a) * (l.rx * f + extra + nn), ey = Math.sin(a) * (l.ry * f + extra + nn); const x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fillStyle = col; c.fill(); }); };
+    [[1.15, 1, th.arena[0], 0.3, 0.2], [0.85, 1, th.arena[1], 1.1, 0.15], [0.55, 1, th.arena[2], 2.0, 0.1], [0.12, 1, '#f3fbff', 3.0, 0.05], [0, 1, '#7fd2f3', 4.0, 0.04], [0, 0.78, '#4aaae8', 5.0, 0.05], [0, 0.5, '#3a98e0', 6.0, 0.05], [0, 0.22, '#2f86d2', 7.0, 0.04]].forEach((L) => { capaRio(...L); capaLago(...L); });
     // arena: pintitas, guijarros y juncos
     for (let i = 0; i < 1400; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.5 || dd > 1.45) { r(); continue; } mancha(x, y, 0.1 + r() * 0.2, ['#c9ac68', '#f1dfaa', '#b99a58'][i % 3], '88'); }
     for (let i = 0; i < 280; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.55 || dd > 1.4) continue; A.roca(c, x, y, 0.03 + r() * 0.05, i, false); }

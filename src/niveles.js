@@ -1,4 +1,5 @@
 import { rng, clamp } from './util.js';
+import MAPAS from './mapas.js';
 // Definición de niveles y construcción del mapa lógico. Coordenadas en casillas (x,y).
 // terreno: p=pasto/bosque  a=agua  r=arena  c=camino  u=puente (sobre agua)
 export const DEF_OBSTACULOS = {
@@ -51,35 +52,66 @@ export function aguaDe(def) {
   return a;
 }
 
-// Transformación geométrica de un nivel (espejos); los mapas son rectángulos 30x18, sin giros de 90°.
-export function espejar(d, fx, fy) {
-  const C = d.cols, R = d.rows, X = (x) => (fx ? C - 1 - x : x), Y = (y) => (fy ? R - 1 - y : y), P = ([x, y]) => [X(x), Y(y)];
-  const E = (e) => ({ ...e, x: fx ? C - e.x - e.w : e.x, y: fy ? R - e.y - e.h : e.y });
-  return { ...d, inicio: P(d.inicio), agua: aguaDe(d).map(P), caminos: d.caminos.map((pl) => pl.map(P)), obstaculos: d.obstaculos.map(([t, x, y]) => [t, X(x), Y(y)]), pilas: d.pilas.map(([t, x, y, n]) => [t, X(x), Y(y), n]),
-    productores: d.productores.map((p) => ({ ...E(p), sale: P(p.sale) })), decorados: d.decorados.map(E), castillo: E(d.castillo), rio: undefined };
+// ---------- geometría del agua: ríos como curvas suaves de ancho variable, lagos como manchas orgánicas ----------
+export function muestrearRio(pts, paso = 0.12) {
+  const P = pts, out = [], n = P.length; let s = 0, px = null, py = null;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(n - 1, i + 2)], L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), k = Math.max(2, Math.ceil(L / paso));
+    for (let j = 0; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t, f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      const x = f(p0[0], p1[0], p2[0], p3[0]), y = f(p0[1], p1[1], p2[1], p3[1]), w = Math.max(1.2, f(p0[2], p1[2], p2[2], p3[2]));
+      if (px !== null) s += Math.hypot(x - px, y - py); px = x; py = y; out.push({ x, y, w, s }); }
+  }
+  out.push({ x: P[n - 1][0], y: P[n - 1][1], w: P[n - 1][2], s: s + 0.1 });
+  for (let i = 0; i < out.length; i++) { const a = out[Math.max(0, i - 1)], b = out[Math.min(out.length - 1, i + 1)], L = Math.hypot(b.x - a.x, b.y - a.y) || 1; out[i].tx = (b.x - a.x) / L; out[i].ty = (b.y - a.y) / L; out[i].nx = -out[i].ty; out[i].ny = out[i].tx; }
+  return out;
+}
+export function radialLago(l, a) { return 1 + Math.sin(a * 3 + l.ph) * 0.11 + Math.sin(a * 5 + l.ph2) * 0.07 + Math.sin(a * 2 + l.ph * 2) * 0.08; }
+export function dentroLago(l, x, y, margen = 0) {
+  const ca = Math.cos(l.ang), sa = Math.sin(l.ang), dx = x - l.x, dy = y - l.y, u = dx * ca + dy * sa, v = -dx * sa + dy * ca, a = Math.atan2(v / l.ry, u / l.rx);
+  return Math.hypot(u / (l.rx + margen), v / (l.ry + margen)) < radialLago(l, a);
+}
+export function vecAgua(def) {
+  const rios = def.rios || []; let r2 = rios;
+  if (!rios.length && def.rio) r2 = [{ pts: [[def.rio[0] + 1, -4, 2], ...def.rio.map((c, y) => [c + 1, y + 0.5, 2]), [def.rio[def.rio.length - 1] + 1, def.rows + 4, 2]] }];
+  return { rios: r2, lagos: def.lagos || [] };
+}
+function crearRio(r, cols, rows) {
+  const t = r(); let a, b;
+  if (t < 0.34) { a = [5 + r() * 20, -3]; b = [5 + r() * 20, rows + 3]; }
+  else if (t < 0.68) { a = [-3, 3 + r() * 12]; b = [cols + 3, 3 + r() * 12]; }
+  else { const h = r() < 0.5, v = r() < 0.5, A = [-3, 5 + r() * 6], B = [9 + r() * 7, -3]; a = [h ? cols - A[0] : A[0], v ? rows - A[1] : A[1]]; b = [h ? cols - B[0] : B[0], v ? rows - B[1] : B[1]]; }
+  if (r() < 0.5) [a, b] = [b, a];
+  const n = 3 + Math.floor(r() * 3), L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, pts = [[a[0], a[1], 2.4 + r() * 1.2]]; let sg = r() < 0.5 ? 1 : -1;
+  for (let i = 1; i <= n; i++) { const tt = i / (n + 1) + (r() - 0.5) * 0.08, off = sg * (1.6 + r() * 4.2) * (0.6 + 0.4 * Math.sin(tt * Math.PI)); sg = r() < 0.7 ? -sg : sg;
+    pts.push([clamp(a[0] + ux * L * tt - uy * off, 1.5, cols - 1.5), clamp(a[1] + uy * L * tt + ux * off, 1.5, rows - 1.5), 1.9 + r() * 2.1]); }
+  pts.push([b[0], b[1], 2.4 + r() * 1.2]);
+  // tramos de entrada/salida más largos para que el río nazca fuera del mapa
+  const ext = (p, q) => { const l = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1; return [p[0] + (p[0] - q[0]) / l * 3, p[1] + (p[1] - q[1]) / l * 3, p[2]]; };
+  pts.unshift(ext(pts[0], pts[1])); pts.push(ext(pts[pts.length - 1], pts[pts.length - 2]));
+  return { pts };
+}
+function celdasRio(rio, cols, rows) {
+  const set = new Set(); muestrearRio(rio.pts, 0.15).forEach((q) => { const h = q.w / 2, x0 = Math.max(0, Math.floor(q.x - h - 1)), x1 = Math.min(cols - 1, Math.ceil(q.x + h + 1)), y0 = Math.max(0, Math.floor(q.y - h - 1)), y1 = Math.min(rows - 1, Math.ceil(q.y + h + 1));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (Math.hypot(x + 0.5 - q.x, y + 0.5 - q.y) < h) set.add(x + ',' + y); });
+  return set;
 }
 
-// Lagos y mares decorativos en los huecos libres del mapa (los de la orilla se prolongan fuera del borde, como un mar).
+// Lagos, estanques y mares decorativos en los huecos libres.
 export function decorarAgua(d, r) {
   const C = d.cols, R = d.rows, agua = [...aguaDe(d)], hay = new Set(agua.map((a) => a.join(',')));
   const bloq = new Set(), marcar = (x0, y0, w, h, m) => { for (let y = y0 - m; y < y0 + h + m; y++) for (let x = x0 - m; x < x0 + w + m; x++) bloq.add(x + ',' + y); };
   d.caminos.forEach((pl) => { for (let i = 0; i < pl.length - 1; i++) { const [x0, y0] = pl[i], [x1, y1] = pl[i + 1]; for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) marcar(x, y, 1, 1, 2); } });
-  [...d.productores, ...d.decorados, d.castillo].forEach((e) => marcar(e.x, e.y, e.w, e.h, 2)); marcar(d.inicio[0], d.inicio[1], 1, 1, 2);
-  const cerca = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (hay.has((x + i) + ',' + (y + j))) return true; return false; };
-  const nl = r() < 0.4 ? 1 : r() < 0.7 ? 2 : 0, tams = [30 + Math.floor(r() * 30), 8 + Math.floor(r() * 10), 6 + Math.floor(r() * 6)];
-  for (let k = 0; k < nl; k++) {
-    let semilla = null;
-    for (let t = 0; t < 200 && !semilla; t++) { const borde = k === 0 && r() < 0.6, x = borde ? (r() < 0.5 ? 0 : C - 1) : Math.floor(r() * C), y = borde && r() < 0.5 ? (r() < 0.5 ? 0 : R - 1) : Math.floor(r() * R); if (!bloq.has(x + ',' + y) && !cerca(x, y) && x >= 0 && y >= 0 && x < C && y < R) semilla = [x, y]; }
-    if (!semilla) continue;
-    const mio = new Set([semilla.join(',')]), lista = [semilla], N = tams[k];
-    for (let it = 0; it < 400 && lista.length < N; it++) { const [bx, by] = lista[Math.floor(r() * lista.length)], dir = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(r() * 4)], x = bx + dir[0], y = by + dir[1], q = x + ',' + y;
-      if (x < 0 || y < 0 || x >= C || y >= R || mio.has(q) || bloq.has(q) || cerca(x, y) && !mio.has(q)) continue; mio.add(q); lista.push([x, y]); }
-    if (lista.length < 5) continue;
-    for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) { const q = x + ',' + y; if (mio.has(q) || bloq.has(q)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (mio.has((x + dx) + ',' + (y + dy))) n++; }); if (n >= 3) { mio.add(q); lista.push([x, y]); } }
-    lista.forEach(([x, y]) => { agua.push([x, y]); hay.add(x + ',' + y); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { bloq.add((x + i) + ',' + (y + j)); } });
-    lista.forEach(([x, y]) => { for (let q = 1; q <= 4; q++) { if (x === 0) agua.push([-q, y]); if (x === C - 1) agua.push([C - 1 + q, y]); if (y === 0) agua.push([x, -q]); if (y === R - 1) agua.push([x, R - 1 + q]); } });
-  }
-  d.agua = agua; return d;
+  [...d.productores, ...d.decorados].forEach((e) => marcar(e.x, e.y, e.w, e.h, 2)); marcar(d.castillo.x - 1, d.castillo.y - 1, d.castillo.w + 2, d.castillo.h + 2, 2); marcar(d.inicio[0], d.inicio[1], 1, 1, 2);
+  const lagos = [...(d.lagos || [])];
+  const libreBlob = (l, mg) => { for (let y = Math.floor(l.y - l.ry - mg - 2); y <= Math.ceil(l.y + l.ry + mg + 2); y++) for (let x = Math.floor(l.x - l.rx - mg - 2); x <= Math.ceil(l.x + l.rx + mg + 2); x++) { if (!dentroLago(l, x + 0.5, y + 0.5, mg)) continue; if (x >= 0 && y >= 0 && x < C && y < R && (bloq.has(x + ',' + y) || hay.has(x + ',' + y))) return false; for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (hay.has((x + i) + ',' + (y + j))) return false; } return true; };
+  const poner = (l) => { lagos.push(l); for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) if (dentroLago(l, x + 0.5, y + 0.5)) { agua.push([x, y]); hay.add(x + ',' + y); } };
+  if (r() < 0.38) { const lado = Math.floor(r() * 4);
+    for (let prof = 4.5; prof >= 1.8; prof -= 0.5) { const along = r(), rxs = 5 + r() * 5, ry = 4 + r() * 2, ang = 0.2 * (r() - 0.5); let x, y;
+      if (lado === 0) { x = 3 + along * (C - 6); y = R + ry - prof; } else if (lado === 1) { x = 3 + along * (C - 6); y = -ry + prof; } else if (lado === 2) { y = 3 + along * (R - 6); x = -ry + prof; } else { y = 3 + along * (R - 6); x = C + ry - prof; }
+      const l = lado < 2 ? { x, y, rx: rxs, ry, ang, ph: r() * 6, ph2: r() * 6 } : { x, y, rx: ry, ry: rxs, ang, ph: r() * 6, ph2: r() * 6 }; if (libreBlob(l, 1.6)) { poner(l); break; } } }
+  const np = r() < 0.25 ? 0 : 1 + Math.floor(r() * 3);
+  for (let k = 0; k < np; k++) for (let t = 0; t < 60; t++) { const big = k === 0 && r() < 0.5, rx = big ? 2 + r() * 1.6 : 0.8 + r() * 1.1, l = { x: 1 + r() * (C - 2), y: 1 + r() * (R - 2), rx, ry: rx * (0.55 + r() * 0.4), ang: r() * 3.14, ph: r() * 6, ph2: r() * 6 }; if (libreBlob(l, 1.6)) { poner(l); break; } }
+  d.agua = agua; d.lagos = lagos; return d;
 }
 export function construir(def) {
   const { cols, rows } = def;
@@ -142,23 +174,63 @@ export function resolver(def) {
   return falta === 0 && oro >= (meta ? meta.n : 0);
 }
 
+function distAgua(agSet, cols, rows) { // distancia (Manhattan) de cada casilla al agua más cercana
+  const d = Array.from({ length: rows }, () => Array(cols).fill(99)), q = [];
+  agSet.forEach((k) => { const [x, y] = k.split(',').map(Number); d[y][x] = 0; q.push([x, y]); });
+  for (let i = 0; i < q.length; i++) D4.forEach(([dx, dy]) => { const x = q[i][0] + dx, y = q[i][1] + dy; if (x >= 0 && y >= 0 && x < cols && y < rows && d[y][x] > d[q[i][1]][q[i][0]] + 1) { d[y][x] = d[q[i][1]][q[i][0]] + 1; q.push([x, y]); } });
+  return d;
+}
+// camino más barato entre dos casillas (con ruido para que serpentee); sobre el agua solo en línea recta (puente)
+function hpush(h, v) { h.push(v); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } }
+function hpop(h) { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { let m = i; const l = 2 * i + 1, rr = l + 1; if (l < h.length && h[l][0] < h[m][0]) m = l; if (rr < h.length && h[rr][0] < h[m][0]) m = rr; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; }
+function ruta(r, ag, bloq, ruido, a, b, cols, rows) {
+  const N = cols * rows * 5, dist = new Float64Array(N).fill(1e9), prev = new Int32Array(N).fill(-1), ST = (x, y, d) => (y * cols + x) * 5 + d, cola = [[0, 0, a[0], a[1], 4]], H = (x, y) => Math.abs(x - b[0]) + Math.abs(y - b[1]);
+  dist[ST(a[0], a[1], 4)] = 0;
+  while (cola.length) {
+    const [, c0, x, y, d] = hpop(cola); if (c0 > dist[ST(x, y, d)]) continue;
+    if (x === b[0] && y === b[1]) { const out = []; let k = ST(x, y, d); while (k >= 0) { const t = Math.floor(k / 5); out.push([t % cols, Math.floor(t / cols)]); k = prev[k]; } return out.reverse(); }
+    const enAgua = ag.has(x + ',' + y);
+    for (let nd = 0; nd < 4; nd++) { const nx = x + D4[nd][0], ny = y + D4[nd][1]; if (nx < 1 || ny < 1 || nx > cols - 2 || ny > rows - 2 || bloq.has(nx + ',' + ny)) continue; if (enAgua && d !== 4 && nd !== d) continue;
+      const c1 = c0 + 1 + ruido[ny][nx] + (ag.has(nx + ',' + ny) ? 2.2 : 0) + (d !== 4 && nd !== d ? 0.5 : 0), k = ST(nx, ny, nd); if (c1 < dist[k]) { dist[k] = c1; prev[k] = ST(x, y, d); hpush(cola, [c1 + H(nx, ny), c1, nx, ny, nd]); } }
+  }
+  return null;
+}
+
 function intentar(r, idx, o) {
-  const cols = 30, rows = 18, libreM = Array.from({ length: rows }, () => Array(cols).fill(true));
-  const pend = (r() - 0.5) * 0.7, base = 13 + Math.floor(r() * 3) - 1; let c = base - pend * 9, w = 2; const rio = [], anc = [];
-  for (let y = 0; y < rows; y++) { c += pend + (r() < 0.45 ? (r() < 0.5 ? -1 : 1) * (r() < 0.2 ? 2 : 1) : 0); c = clamp(c, 9.6, 17.4); if (r() < 0.22) w = clamp(w + (r() < 0.5 ? -1 : 1), 2, 4); rio.push(Math.round(c)); anc.push(w); }
-  const der = rio.map((v, i) => v + anc[i] - 1), yb = 8 + Math.floor(r() * 3), cb = rio[yb], wb = anc[yb], ya = Math.min(13, yb + 1 + Math.floor(r() * 4));
-  const ey = r() < 0.4 ? 12 + Math.floor(r() * 3) : 3 + Math.floor(r() * 3);
-  let minW = 99, maxE = 0; for (let y = Math.min(yb, ya); y <= Math.max(yb, ya); y++) minW = Math.min(minW, rio[y]); for (let y = Math.min(ey, yb); y <= Math.max(ey, yb); y++) maxE = Math.max(maxE, der[y]);
-  const xa = Math.min(5 + Math.floor(r() * 4), minW - 3), xc = Math.min(maxE + 2 + Math.floor(r() * 2), 24);
-  if (xa < 4 || xc <= der[yb] + 1 || Math.abs(ey - yb) < 3) return null;
-  const main = [[2, 16], [2, ya], [xa, ya], [xa, yb], [xc, yb], [xc, ey], [27, ey]];
-  const tiles = []; for (let i = 0; i < main.length - 1; i++) { const [x0, y0] = main[i], [x1, y1] = main[i + 1], dx = Math.sign(x1 - x0), dy = Math.sign(y1 - y0); let x = x0, y = y0; for (;;) { if (!tiles.length || tiles[tiles.length - 1][0] !== x || tiles[tiles.length - 1][1] !== y) tiles.push([x, y]); if (x === x1 && y === y1) break; x += dx; y += dy; } }
+  const cols = 30, rows = 18, rio = crearRio(r, cols, rows), ag = celdasRio(rio, cols, rows), dW = distAgua(ag, cols, rows);
+  // regiones de tierra
+  const comp = Array.from({ length: rows }, () => Array(cols).fill(-1)); let nc = 0; const tam = [];
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { if (ag.has(x + ',' + y) || comp[y][x] >= 0) continue; const q = [[x, y]]; comp[y][x] = nc; for (let i = 0; i < q.length; i++) D4.forEach(([dx, dy]) => { const a = q[i][0] + dx, b = q[i][1] + dy; if (a >= 0 && b >= 0 && a < cols && b < rows && comp[b][a] < 0 && !ag.has(a + ',' + b)) { comp[b][a] = nc; q.push([a, b]); } }); tam.push(q.length); nc++; }
+  const grandes = tam.map((n, i) => [n, i]).filter(([n]) => n >= 28).map(([, i]) => i); if (grandes.length < 2) return null;
+  // castillo y punto de inicio en regiones distintas
+  let cast = null, S = null;
+  for (let t = 0; t < 300 && !S; t++) {
+    const cx = 2 + Math.floor(r() * 24), cy = Math.floor(r() * 14), ex = cx + 1, ey = cy + 3; let ok = comp[ey][ex] >= 0 && dW[ey][ex] >= 2;
+    for (let y = cy - 1; ok && y <= cy + 3; y++) for (let x = cx - 1; x <= cx + 3; x++) if (x < 0 || x >= cols || y < 0 || y >= rows || ag.has(x + ',' + y) || dW[y][x] < 2) { ok = false; break; }
+    if (!ok) continue; const cE = comp[ey][ex]; if (!grandes.includes(cE)) continue;
+    for (let u = 0; u < 60; u++) { const x = 1 + Math.floor(r() * 28), y = 1 + Math.floor(r() * 16); if (comp[y][x] < 0 || comp[y][x] === cE || !grandes.includes(comp[y][x]) || dW[y][x] < 3 || Math.min(x, 29 - x, y, 17 - y) > 3) continue; if (Math.abs(x - ex) + Math.abs(y - ey) < 18) continue; cast = { x: cx, y: cy, w: 3, h: 3 }; S = [x, y]; break; }
+  }
+  if (!S) return null; const E = [cast.x + 1, cast.y + 3], cS = comp[S[1]][S[0]], cE2 = comp[E[1]][E[0]];
+  // ruta principal: inicio → puntos intermedios → castillo
+  const ruido = Array.from({ length: rows }, () => Array.from({ length: cols }, () => r() * 1.7));
+  const vias = (cc, k) => { const v = []; for (let t = 0; t < 80 && v.length < k; t++) { const x = 2 + Math.floor(r() * 26), y = 2 + Math.floor(r() * 14); if (comp[y][x] === cc && dW[y][x] >= 2 && !(x >= cast.x - 2 && x <= cast.x + 4 && y >= cast.y - 2 && y <= cast.y + 5)) v.push([x, y]); } return v; };
+  const way = [S, ...vias(cS, 1 + Math.floor(r() * 2)), ...vias(cE2, 1 + Math.floor(r() * 2)), E];
+  const bloq = new Set(); for (let y = cast.y - 1; y <= cast.y + 2; y++) for (let x = cast.x - 1; x <= cast.x + 3; x++) bloq.add(x + ',' + y);
+  const tiles = [];
+  for (let i = 0; i < way.length - 1; i++) { const blq = new Set(bloq); tiles.forEach((t, k) => { if (k >= tiles.length - 3) return; D4.forEach(([dx, dy]) => blq.add((t[0] + dx) + ',' + (t[1] + dy))); }); blq.delete(way[i].join(',')); blq.delete(way[i + 1].join(','));
+    const seg = ruta(r, ag, blq, ruido, way[i], way[i + 1], cols, rows); if (!seg) return null; seg.forEach((t, k) => { if (i > 0 && k === 0) return; tiles.push(t); bloq.add(t.join(',')); }); }
+  if (tiles.length < 34 || tiles.length > 90) return null;
+  for (let i = 0; i < tiles.length; i++) for (let j = i + 2; j < tiles.length; j++) if (Math.abs(tiles[i][0] - tiles[j][0]) + Math.abs(tiles[i][1] - tiles[j][1]) === 1) return null;
+  const main = [tiles[0]]; for (let i = 1; i < tiles.length - 1; i++) if (tiles[i + 1][0] - tiles[i][0] !== tiles[i][0] - tiles[i - 1][0] || tiles[i + 1][1] - tiles[i][1] !== tiles[i][1] - tiles[i - 1][1]) main.push(tiles[i]); main.push(tiles[tiles.length - 1]);
+  // cruces de agua
+  const cruces = []; tiles.forEach((t, i) => { if (ag.has(t.join(','))) { const g = cruces[cruces.length - 1]; if (g && g[g.length - 1] === i - 1) g.push(i); else cruces.push([i]); } });
+  if (cruces.length < 1 || cruces.length > 2 || cruces.some((g) => g.length > 6)) return null;
+  const cruce = new Set(); cruces.forEach((g) => { for (let i = g[0] - 2; i <= g[g.length - 1] + 2; i++) if (tiles[i]) cruce.add(tiles[i].join(',')); });
   const ocup = new Set(tiles.map((t) => t.join(',')));
-  const dR = (x, y) => { const yy = clamp(y, 0, rows - 1), L = rio[yy], R = der[yy]; return x < L ? L - x : x > R ? x - R : 0; };
-  const cerca = (x, y, d) => dR(x, y) < d - 0.5;
-  const libre = (x, y, w, h, dRio) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { if (i < 1 || j < 1 || i > cols - 2 || j > rows - 2 || ocup.has(i + ',' + j) || cerca(i, j, dRio) || (i >= 24 && j >= ey - 5 && j <= ey + 1)) return false; } return true; };
+  const cerca = (x, y, d) => (dW[clamp(y, 0, rows - 1)][clamp(x, 0, cols - 1)] < d - 0.5);
+  const libre = (x, y, w, h, dRio) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { if (i < 1 || j < 1 || i > cols - 2 || j > rows - 2 || ocup.has(i + ',' + j) || cerca(i, j, dRio) || (i >= cast.x - 2 && i <= cast.x + 4 && j >= cast.y - 2 && j <= cast.y + 5)) return false; } return true; };
   const marca = (x, y, w, h) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) ocup.add(i + ',' + j); };
-  const esCruce = (x, y) => y === yb && x >= cb - 2 && x <= der[yb] + 2;
+  const esCruce = (x, y) => cruce.has(x + ',' + y);
   const esq = (i) => i > 0 && i < tiles.length - 1 && (tiles[i - 1][0] !== tiles[i + 1][0] && tiles[i - 1][1] !== tiles[i + 1][1]);
   const caminos = [main], productores = [], ramas = [];
   const tipos = ['granja', 'aserradero', 'cantera', 'mina'].slice(0, 2 + Math.min(2, Math.floor(idx / 3)));
@@ -167,16 +239,16 @@ function intentar(r, idx, o) {
     for (let t = 0; t < 60 && !ok; t++) {
       const i = 2 + Math.floor(r() * (tiles.length - 5)); if (esq(i) || esCruce(...tiles[i]) || ramas.some((b) => Math.abs(b.i - i) < 3)) continue;
       const [x, y] = tiles[i], horiz = tiles[i - 1][1] === tiles[i + 1][1], s = r() < 0.5 ? 1 : -1, dx = horiz ? 0 : s, dy = horiz ? s : 0, L = 3 + Math.floor(r() * 3);
-      const rama = []; let bien = true; for (let k = 1; k <= L; k++) { const bx = x + dx * k, by = y + dy * k; if (!libre(bx, by, 1, 1, 3.2) || D4.some(([ax, ay]) => ocup.has((bx + ax) + ',' + (by + ay)) && !(k === 1 && bx + ax === x && by + ay === y) && !(k > 1 && bx + ax === x + dx * (k - 1) && by + ay === y + dy * (k - 1)))) { bien = false; break; } rama.push([bx, by]); }
+      const rama = []; let bien = true; for (let k = 1; k <= L; k++) { const bx = x + dx * k, by = y + dy * k; if (!libre(bx, by, 1, 1, 2.4) || D4.some(([ax, ay]) => ocup.has((bx + ax) + ',' + (by + ay)) && !(k === 1 && bx + ax === x && by + ay === y) && !(k > 1 && bx + ax === x + dx * (k - 1) && by + ay === y + dy * (k - 1)))) { bien = false; break; } rama.push([bx, by]); }
       if (!bien) continue; const [ex, ey] = rama[rama.length - 1];
       const cand = dx === 1 ? [[ex + 1, ey], [ex + 1, ey - 1]] : dx === -1 ? [[ex - 2, ey], [ex - 2, ey - 1]] : dy === 1 ? [[ex, ey + 1], [ex - 1, ey + 1]] : [[ex, ey - 2], [ex - 1, ey - 2]];
-      const sitio = cand.find(([bx, by]) => libre(bx, by, 2, 2, 3.0)); if (!sitio) continue;
+      const sitio = cand.find(([bx, by]) => libre(bx, by, 2, 2, 2.2)); if (!sitio) continue;
       rama.forEach((t2) => ocup.add(t2.join(','))); marca(sitio[0], sitio[1], 2, 2);
       caminos.push([[x, y], ...rama]); productores.push({ tipo, x: sitio[0], y: sitio[1], w: 2, h: 2, sale: [ex, ey], ...PROD[tipo], cada: PROD[tipo].cada + idx, reloj0: 0 }); ramas.push({ i, rama, tipo }); ok = true;
     }
     if (!ok) return null;
   }
-  const decorados = []; for (let t = 0; t < 80 && decorados.length < 4; t++) { const [px, py] = tiles[Math.floor(r() * tiles.length)], x = px + (r() < 0.5 ? 1 : -2), y = py + Math.floor(r() * 3) - 1; if (libre(x, y, 2, 2, 3.0) && !cerca(x, y, 3.0)) { marca(x, y, 2, 2); decorados.push({ tipo: decorados.length === 1 ? 'molino' : decorados.length === 3 && r() < 0.6 ? 'pozo' : 'casa', x, y, w: 2, h: 2, teja: r() < 0.5 ? 'paja' : 'roja' }); } }
+  const decorados = []; for (let t = 0; t < 80 && decorados.length < 4; t++) { const [px, py] = tiles[Math.floor(r() * tiles.length)], x = px + (r() < 0.5 ? 1 : -2), y = py + Math.floor(r() * 3) - 1; if (libre(x, y, 2, 2, 2.4) && !cerca(x, y, 2.4)) { marca(x, y, 2, 2); decorados.push({ tipo: decorados.length === 1 ? 'molino' : decorados.length === 3 && r() < 0.6 ? 'pozo' : 'casa', x, y, w: 2, h: 2, teja: r() < 0.5 ? 'paja' : 'roja' }); } }
   // obstáculos
   const reservados = new Set(); ramas.forEach((b) => reservados.add(tiles[b.i].join(',')));
   const elegibles = tiles.map((t2, i) => i).filter((i) => i >= 3 && i <= tiles.length - 3 && !esCruce(...tiles[i]) && !reservados.has(tiles[i].join(',')));
@@ -185,23 +257,23 @@ function intentar(r, idx, o) {
   const mezcla = ['camino_roto', 'camino_roto', 'roca', 'arbol', 'camino_roto', 'camino_roto', 'roca', ...(o.extras || [])]; let nCamino = 0;
   const obstaculos = elegidos.map((i, k) => { const tipo = k === 0 ? (r() < 0.5 ? 'arbol' : 'roca') : mezcla[Math.floor(r() * mezcla.length)]; if (tipo === 'camino_roto') nCamino++; return [tipo, ...tiles[i]]; });
   if (nCamino < 2) return null;
-  for (let k = 0; k < (wb <= 3 ? 2 : 3); k++) obstaculos.push(['puente_roto', cb + k, yb]);
+  cruces.forEach((g) => { for (let k = 0; k < (g.length <= 3 ? Math.min(2, g.length) : 3); k++) obstaculos.push(['puente_roto', ...tiles[g[k]]]); });
   ramas.forEach((b) => { if (b.rama.length >= 4 && r() < 0.5) obstaculos.push([r() < 0.5 ? 'roca' : 'arbol', ...b.rama[1]]); });
-  const ocupObs = new Set(obstaculos.map((o2) => o2[1] + ',' + o2[2])); ocupObs.add('2,16'); ocupObs.add('2,15');
+  const ocupObs = new Set(obstaculos.map((o2) => o2[1] + ',' + o2[2])); ocupObs.add(S.join(',')); ocupObs.add(tiles[1].join(','));
   const salidas = new Set(productores.map((p) => p.sale.join(',')));
-  const disp = [...tiles, ...ramas.flatMap((b) => b.rama)].filter((t2) => !ocupObs.has(t2.join(',')) && !salidas.has(t2.join(',')) && !reservados.has(t2.join(',')) && !(t2[1] === yb && t2[0] >= cb && t2[0] <= der[yb]));
+  const disp = [...tiles, ...ramas.flatMap((b) => b.rama)].filter((t2) => !ocupObs.has(t2.join(',')) && !salidas.has(t2.join(',')) && !reservados.has(t2.join(',')) && !ag.has(t2.join(',')));
   const pilas = [], usar = (tipo, n, veces) => { for (let k = 0; k < veces; k++) { const t2 = disp.splice(Math.floor(r() * disp.length), 1)[0]; if (t2) { pilas.push([tipo, t2[0], t2[1], n]); } } };
   const oroMeta = Math.min(12, 3 + Math.floor(idx * 0.6));
   usar('comida', 3, 2); usar('madera', 2, 3); usar('piedra', 2, 3); usar('oro', 1, oroMeta); usar('oro', 2, 2); usar('comida', 2, 1);
   const tema = o.tema || (idx >= 8 ? 'nieve' : idx >= 5 ? 'otono' : 'primavera');
-  const def = { id: o.id || ('1.' + (idx + 1)), nombre: o.nombre, cols, rows, tiempo: 0, trabajadores: idx >= 5 ? 3 : 2, inicio: [2, 16], recursos: { comida: Math.max(4, 7 - Math.floor(idx / 3)), madera: 0, piedra: 0, oro: 0 },
-    agua: (() => { const a = []; rio.forEach((c0, y) => { for (let k = 0; k < anc[y]; k++) a.push([c0 + k, y]); }); for (let q = 1; q <= 4; q++) for (let k = 0; k < anc[0]; k++) a.push([rio[0] + k, -q]); for (let q = 1; q <= 4; q++) for (let k = 0; k < anc[rows - 1]; k++) a.push([rio[rows - 1] + k, rows - 1 + q]); return a; })(),
-    caminos, obstaculos, pilas, productores, decorados, castillo: { x: 26, y: ey - 3, w: 3, h: 3 },
+  const def = { id: o.id || ('1.' + (idx + 1)), nombre: o.nombre, cols, rows, tiempo: 0, trabajadores: idx >= 5 ? 3 : 2, inicio: S, recursos: { comida: Math.max(4, 7 - Math.floor(idx / 3)), madera: 0, piedra: 0, oro: 0 },
+    agua: [...ag].map((k) => k.split(',').map(Number)), rios: [rio],
+    caminos, obstaculos, pilas, productores, decorados, castillo: cast,
     objetivos: [{ tipo: 'camino', texto: 'Reparar tramos de camino' }, { tipo: 'puente', texto: 'Reparar puentes' }, { tipo: 'oro', n: oroMeta, texto: 'Reunir oro' }], estrellas: { plata: 0.2, oro: 0.4 }, tema };
-  decorarAgua(def, r); return espejar(def, r() < 0.5, r() < 0.5);
+  decorarAgua(def, r); return def;
 }
 function generarNivel(idx, nombre, extra = {}) {
-  for (let k = 0; k < 900; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13 + (extra.semilla || 0)), idx, { nombre, ...extra }); if (d && resolver(d)) { d.tiempo = Math.round((80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n) * (1 - 0.04 * Math.floor(idx / 10))); return d; } }
+  for (let k = 0; k < 4000; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13 + (extra.semilla || 0)), idx, { nombre, ...extra }); if (d && resolver(d)) { d.tiempo = Math.round((80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n) * (1 - 0.04 * Math.floor(idx / 10))); return d; } }
   throw new Error('No se pudo generar el nivel ' + idx);
 }
 const NOMBRES = ['El camino del puerto', 'Bosque de los nogales', 'Orillas del río', 'La cantera olvidada', 'Camino de las tormentas', 'Otoño en el valle', 'Colinas doradas', 'El puente viejo', 'Primera nevada', 'Senda helada'];
@@ -216,12 +288,18 @@ export const REGIONES = [
   { id: 4, nombre: 'Valle Encantado', sub: 'Luces de hadas y senderos que brillan al anochecer', ids: [] },
   { id: 5, nombre: 'Reino de Ceniza', sub: 'El último desafío, entre brasas y barricadas', ids: [] },
 ];
+decorarAgua(NIVELES[0], rng(1101)); // Los 49 niveles generados se calculan con tools/generar.mjs y se guardan en mapas.js (así el juego arranca al instante).
+export function generarTodos() {
+  const L = [];
+  for (let i = 1; i < 10; i++) L.push(generarNivel(i, NOMBRES[i]));
+  for (let i = 0; i < 10; i++) L.push(generarNivel(10 + i, NOMBRES2[i], { id: '2.' + (i + 1), tema: 'otono', extras: ['maleza', 'maleza', 'arbol'], semilla: 5 }));
+  for (let i = 0; i < 10; i++) L.push(generarNivel(20 + i, NOMBRES3[i], { id: '3.' + (i + 1), tema: 'nieve', extras: ['barricada', 'hielo', 'hielo', 'roca'], semilla: 9 }));
+  for (let i = 0; i < 10; i++) L.push(generarNivel(30 + i, NOMBRES4[i], { id: '4.' + (i + 1), tema: 'crepusculo', extras: ['maleza', 'barricada', 'arbol'], semilla: 13 }));
+  for (let i = 0; i < 10; i++) L.push(generarNivel(40 + i, NOMBRES5[i], { id: '5.' + (i + 1), tema: 'ceniza', extras: ['barricada', 'barricada', 'maleza', 'roca'], semilla: 17 }));
+  return L;
+}
 decorarAgua(NIVELES[0], rng(1101)); NIVELES[0].nombre = NOMBRES[0]; REGIONES[0].ids.push('1.1');
-for (let i = 1; i < 10; i++) { const n = generarNivel(i, NOMBRES[i]); NIVELES.push(n); REGIONES[0].ids.push(n.id); }
-for (let i = 0; i < 10; i++) { const n = generarNivel(10 + i, NOMBRES2[i], { id: '2.' + (i + 1), tema: 'otono', extras: ['maleza', 'maleza', 'arbol'], semilla: 5 }); NIVELES.push(n); REGIONES[1].ids.push(n.id); }
-for (let i = 0; i < 10; i++) { const n = generarNivel(20 + i, NOMBRES3[i], { id: '3.' + (i + 1), tema: 'nieve', extras: ['barricada', 'hielo', 'hielo', 'roca'], semilla: 9 }); NIVELES.push(n); REGIONES[2].ids.push(n.id); }
-for (let i = 0; i < 10; i++) { const n = generarNivel(30 + i, NOMBRES4[i], { id: '4.' + (i + 1), tema: 'crepusculo', extras: ['maleza', 'barricada', 'arbol'], semilla: 13 }); NIVELES.push(n); REGIONES[3].ids.push(n.id); }
-for (let i = 0; i < 10; i++) { const n = generarNivel(40 + i, NOMBRES5[i], { id: '5.' + (i + 1), tema: 'ceniza', extras: ['barricada', 'barricada', 'maleza', 'roca'], semilla: 17 }); NIVELES.push(n); REGIONES[4].ids.push(n.id); }
+MAPAS.forEach((n) => { NIVELES.push(n); REGIONES[Number(String(n.id).split('.')[0]) - 1].ids.push(n.id); });
 export function nivelDiario(fecha) { // desafío diario: nivel generado con la fecha como semilla
   let h = 0; for (const ch of fecha) h = (h * 31 + ch.charCodeAt(0)) | 0; const tema = ['primavera', 'otono', 'nieve', 'crepusculo', 'ceniza'][Math.abs(h) % 5], g = 8 + (Math.abs(h) % 14);
   const d = generarNivel(g, 'Desafío del día', { id: 'D' + fecha, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'primavera' ? [] : ['maleza', 'barricada'], semilla: Math.abs(h) % 1000 }); return d;
