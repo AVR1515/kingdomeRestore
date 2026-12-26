@@ -93,7 +93,10 @@ export class Mundo {
     // línea central densa con ondulación suave (sin tramos rectos perfectos) y ancho irregular
     const F = (x, y) => [Math.sin(x * 2.1 + y * 1.3) * 0.09 + Math.sin(y * 3.3 - x * 1.1 + 1) * 0.06, Math.cos(x * 1.4 - y * 2.2) * 0.09 + Math.sin(x * 3.1 + y * 1.7) * 0.06];
     const pts = []; segs.forEach((s) => { const n = Math.max(3, Math.ceil(s.len / 0.07)); for (let i = 0; i <= n; i++) { const p = this.punto(s, i / n), f = F(p[0], p[1]); pts.push([p[0] + f[0], p[1] + f[1]]); } });
-    const rad = (x, y) => 0.45 + Math.sin(x * 2.7 + y * 1.9) * 0.05 + Math.sin(x * 5.3 - y * 4.1) * 0.03 + Math.sin(x * 1.1 + y * 1.6) * 0.04;
+    // los caminos secundarios acaban en sendas más estrechas
+    const m0 = this.mapa, fin = []; for (let y = 0; y < m0.rows; y++) for (let x = 0; x < m0.cols; x++) { if (!this.esCamino(x, y)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.esCamino(x + dx, y + dy)) n++; }); const P = nodo(x, y); if (n <= 1 && Math.hypot(x - m0.inicio[0], y - m0.inicio[1]) > 1.5 && !(m0.castillo && Math.abs(x - (m0.castillo.x + 1.5)) < 3 && Math.abs(y - (m0.castillo.y + 1.5)) < 3.5)) fin.push(P); }
+    const rad0 = (x, y) => 0.45 + Math.sin(x * 2.7 + y * 1.9) * 0.05 + Math.sin(x * 5.3 - y * 4.1) * 0.03 + Math.sin(x * 1.1 + y * 1.6) * 0.04;
+    const rad = (x, y) => { let k = 1; for (const f of fin) { const d = Math.hypot(x - f[0], y - f[1]); if (d < 2.2) k = Math.min(k, 0.6 + 0.4 * d / 2.2); } return rad0(x, y) * k; };
     const capa = (extra, col, sc = 1) => { c.beginPath(); pts.forEach((p) => { const r = Math.max(0.03, rad(p[0], p[1]) * sc + extra); c.moveTo(p[0] + r, p[1]); c.arc(p[0], p[1], r, 0, 6.2832); }); c.fillStyle = col; c.fill(); };
     capa(0.12, 'rgba(25,35,8,.22)'); capa(0.045, '#8a6a3a'); capa(0.0, '#b99a62'); capa(-0.05, '#c8ab72'); capa(-0.16, '#d3b87f', 0.9); capa(-0.3, 'rgba(228,208,160,.5)', 0.8);
     const rn = rng(17), pal = ['#d9cba9', '#c4b18b', '#b09d77', '#e5dabb', '#a8946c'];
