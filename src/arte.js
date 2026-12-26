@@ -110,11 +110,16 @@ export function obsArbol(c) { sombra(c, 0.02, 0.2, 0.55, 0.14, 0.34); tronco(c, 
   for (let i = 0; i < 5; i++) esfera(c, -0.35 + i * 0.12, 0.02 - (i % 2) * 0.12, 0.06, '#8ad65a', '#3f9034', '#1d5a27'); }
 export function obsRoca(c) { roca(c, 0, 0.12, 0.34, 21); roca(c, 0.3, 0.2, 0.15, 5, false); roca(c, -0.3, 0.2, 0.12, 8, false); }
 export function obsCaminoRoto(c) {
-  const r = rng(3);
-  c.beginPath(); c.ellipse(0, 0.02, 0.42, 0.3, 0, 0, 7); c.fillStyle = lg(c, 0, -0.3, 0, 0.3, [[0, '#7a5a34'], [1, '#4a3320']]); c.fill();
-  c.beginPath(); c.ellipse(0, 0.04, 0.3, 0.2, 0, 0, 7); c.fillStyle = '#2e2014'; c.fill();
-  for (let i = 0; i < 9; i++) { const a = r() * 6.28, d = 0.3 + r() * 0.15; roca(c, Math.cos(a) * d, Math.sin(a) * d * 0.7 + 0.1, 0.06 + r() * 0.04, i + 40, false); }
-  c.strokeStyle = 'rgba(30,20,10,.7)'; c.lineWidth = 0.018; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo((r() - 0.5) * 0.6, -0.25); c.lineTo((r() - 0.5) * 0.9, 0.3); c.stroke(); }
+  const r = rng(3), blob = (rx, ry, k, ph) => { c.beginPath(); for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, q = 1 + Math.sin(a * 3 + ph) * 0.12 + Math.sin(a * 7 + ph * 2) * 0.08 + (i % 2 ? -0.06 : 0.04) * k; const x = Math.cos(a) * rx * q, y = Math.sin(a) * ry * q; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); };
+  // franja de tierra que corta el camino, con bordes de adoquines rotos
+  blob(0.5, 0.4, 1, 0.5); c.fillStyle = 'rgba(30,22,12,.35)'; c.save(); c.translate(0.03, 0.07); c.fill(); c.restore();
+  blob(0.5, 0.4, 1, 0.5); c.fillStyle = lg(c, 0, -0.4, 0, 0.4, [[0, '#8a6a40'], [0.5, '#6e5230'], [1, '#4f3a22']]); c.fill(); c.strokeStyle = 'rgba(35,22,10,.55)'; c.lineWidth = 0.02; c.stroke();
+  blob(0.34, 0.26, 0.6, 2); c.fillStyle = '#5a4128'; c.fill();
+  for (let i = 0; i < 26; i++) { c.fillStyle = ['#7d6240', '#9c7c52', '#634a2c'][i % 3]; c.beginPath(); c.arc((r() - 0.5) * 0.7, (r() - 0.5) * 0.5, 0.012 + r() * 0.018, 0, 7); c.fill(); }
+  for (let i = 0; i < 8; i++) { const a = r() * 6.28, d = 0.33 + r() * 0.13; roca(c, Math.cos(a) * d, Math.sin(a) * d * 0.8, 0.045 + r() * 0.05, i + 40, false); }
+  c.save(); c.translate(-0.05, 0.02); c.rotate(-0.4); roca(c, 0, 0, 0.07, 77, false); c.restore();
+  c.strokeStyle = 'rgba(25,15,6,.75)'; c.lineWidth = 0.016; for (let i = 0; i < 5; i++) { const x = -0.3 + i * 0.15 + (r() - 0.5) * 0.05; c.beginPath(); c.moveTo(x, -0.2 + r() * 0.1); c.lineTo(x + (r() - 0.5) * 0.12, 0); c.lineTo(x + (r() - 0.5) * 0.1, 0.2 - r() * 0.1); c.stroke(); }
+  for (let i = 0; i < 9; i++) { const a = r() * 6.28; mataHierba(c, Math.cos(a) * 0.46, Math.sin(a) * 0.36, 0.7, i); }
 }
 export function dibujarPlanchas(c, rotas) {
   const r = rng(2);

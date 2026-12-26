@@ -47,8 +47,11 @@ export class Juego {
   }
   empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
   calcPuentes() {
-    const m = this.mapa, vis = new Set(), out = [];
-    for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) { if (m.terreno[y][x] !== 'u' || vis.has(x + ',' + y)) continue; const tiles = []; let cx = x; while (cx < m.cols && m.terreno[y][cx] === 'u') { vis.add(cx + ',' + y); tiles.push([cx, y]); cx++; } out.push({ tiles }); }
+    const m = this.mapa, vis = new Set(), out = [], es = (x, y) => x >= 0 && y >= 0 && x < m.cols && y < m.rows && m.terreno[y][x] === 'u';
+    for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) { if (!es(x, y) || vis.has(x + ',' + y)) continue; const tiles = [], q = [[x, y]]; vis.add(x + ',' + y);
+      for (let i = 0; i < q.length; i++) { tiles.push(q[i]); [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const a = q[i][0] + dx, b = q[i][1] + dy, k = a + ',' + b; if (es(a, b) && !vis.has(k)) { vis.add(k); q.push([a, b]); } }); }
+      const xs = tiles.map((t) => t[0]), ys = tiles.map((t) => t[1]), vert = Math.max(...ys) - Math.min(...ys) > Math.max(...xs) - Math.min(...xs);
+      tiles.sort((p, q2) => (vert ? p[1] - q2[1] : p[0] - q2[0])); out.push({ tiles, vert }); }
     return out;
   }
   indexar() { this.obsMap = new Map(); this.mapa.obstaculos.forEach((o) => { if (o.estado === 'activo') this.obsMap.set(o.x + ',' + o.y, o); }); }
@@ -245,15 +248,13 @@ export class Juego {
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = M.tema.base; g.fillRect(0, 0, W, H);
     g.drawImage(M.suelo, this.cam.x, this.cam.y, M.W * k, M.H * k); g.drawImage(M.caminos, this.cam.x, this.cam.y, M.W * k, M.H * k);
     g.setTransform(d * k, 0, 0, d * k, d * this.cam.x, d * this.cam.y); g.translate(PAD, PAD);
-    // corriente del río
-    g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.03;
-    for (let i = 0; i < 70; i++) { const y = ((i * 0.37 + this.t * (0.5 + (i % 3) * 0.15)) % (m.rows + 4)) - 2, x = M.rx(y) + Math.sin(i * 12.9) * 0.85, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.25 + a * 0.5; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
-    // espuma animada en las orillas
-    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.035;
-    for (let i = 0; i < 90; i++) { const y = ((i * 0.41 + this.t * 0.18) % (m.rows + 4)) - 2, s = i % 2 ? 1 : -1, w = 1.28 + Math.sin(this.t * 1.6 + i) * 0.05, x = M.rx(y) + s * w + Math.sin(y * 2.1 + 0.3 + (s > 0 ? 2.5 : 0)) * 0.1;
-      g.globalAlpha = 0.35 + 0.3 * Math.sin(this.t * 2 + i * 1.7); g.beginPath(); g.moveTo(x, y - 0.18); g.quadraticCurveTo(x + s * 0.06, y, x, y + 0.18); g.stroke(); }
-    g.globalAlpha = 1;
-    this.puentes.forEach((pt) => { const a = nodo(...pt.tiles[0]), b = nodo(...pt.tiles[pt.tiles.length - 1]), n = pt.tiles.length, mask = pt.tiles.map(([x, y]) => this.obsMap.has(x + ',' + y)), ang = Math.max(-0.25, Math.min(0.25, Math.atan2(b[1] - a[1], b[0] - a[0] || 1))), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, Ln = n + 0.5;
+    // corriente y espuma del agua
+    { const cel = M.aguaC, n = cel.length; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.03;
+      const nr = Math.min(120, Math.floor(n * 0.5)); for (let i = 0; i < nr; i++) { const [cx, cy] = cel[(i * 37) % n], ph = this.t * (0.35 + (i % 3) * 0.1) + i * 1.7, x = cx + 0.5 + Math.sin(i * 12.9) * 0.45 + Math.sin(ph) * 0.22, y = cy + 0.5 + Math.cos(i * 7.1) * 0.4 + Math.cos(ph * 0.8) * 0.22, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.2 + a * 0.5; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.035;
+      M.orillas.forEach((o, i) => { const q = 0.06 * Math.sin(this.t * 1.6 + o.ph); g.globalAlpha = 0.3 + 0.3 * Math.sin(this.t * 2 + o.ph * 1.7); g.beginPath(); const px = -o.dy, py = o.dx; g.moveTo(o.x + px * 0.2, o.y + py * 0.2); g.quadraticCurveTo(o.x + o.dx * (0.06 + q), o.y + o.dy * (0.06 + q), o.x - px * 0.2, o.y - py * 0.2); g.stroke(); });
+      g.globalAlpha = 1; }
+    this.puentes.forEach((pt) => { const a = nodo(...pt.tiles[0]), b = nodo(...pt.tiles[pt.tiles.length - 1]), n = pt.tiles.length, mask = pt.tiles.map(([x, y]) => this.obsMap.has(x + ',' + y)), ang = pt.vert ? Math.PI / 2 + Math.max(-0.25, Math.min(0.25, Math.atan2(b[1] - a[1], b[0] - a[0]) - Math.PI / 2)) : Math.max(-0.25, Math.min(0.25, Math.atan2(b[1] - a[1], b[0] - a[0] || 1))), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, Ln = n + 0.5;
       const s = this.spr('pte' + n + mask.map(Number).join(''), Ln + 0.6, 2.4, (Ln + 0.6) / 2, 1.2, (c) => A.puenteLargo(c, n, mask)); g.save(); g.translate(mx, my); g.rotate(ang); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.restore(); });
     this.reparados.forEach((o) => { if (o.tipo === 'camino_roto') { const [nx, ny] = nodo(o.x, o.y); this.poner('rep', nx, ny, 1, 1, 0.5, 0.5, A.dibujarCaminoReparado); } });
     g.drawImage(M.copas, -PAD, -PAD, M.W, M.H);

@@ -26,10 +26,7 @@ export class Mundo {
 
   // ----- geometría -----
   geometria() {
-    const m = this.mapa, cc = m.def.rio.map((c) => c + 1);
-    // centro del río en función de y (interpolación suave + meandro)
-    this.rx = (y) => { const f = clamp(y - 0.5, 0, cc.length - 1), i = Math.floor(f), j = Math.min(i + 1, cc.length - 1), u = (1 - Math.cos((f - i) * Math.PI)) / 2;
-      return cc[i] + (cc[j] - cc[i]) * u + Math.sin(y * 0.9) * 0.16 + Math.sin(y * 2.3 + 1) * 0.06; };
+    const m = this.mapa; this.prepararAgua();
     // segmentos del camino (curvas)
     const segs = [], vial = [], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) {
@@ -41,6 +38,16 @@ export class Mundo {
       for (let i = 0; i <= n; i++) vial.push(this.punto(s, i / n)); });
     this.segs = segs; this.vial = vial;
   }
+  prepararAgua() {
+    const m = this.mapa, S = 4, gx0 = -PAD - 1, gy0 = -PAD - 1, gw = (m.cols + 2 * PAD + 2) * S, gh = (m.rows + 2 * PAD + 2) * S, d = new Float32Array(gw * gh).fill(9);
+    this.aguaC = m.agua.filter(([x, y]) => x > -PAD - 2 && y > -PAD - 2 && x < m.cols + PAD + 2 && y < m.rows + PAD + 2);
+    this.hayAgua = new Set(m.agua.map((a) => a.join(',')));
+    for (let j = 0; j < gh; j++) for (let i = 0; i < gw; i++) { const x = gx0 + (i + 0.5) / S, y = gy0 + (j + 0.5) / S; let q = 9;
+      for (const [cx, cy] of this.aguaC) { const dx = Math.max(cx - x, 0, x - cx - 1), dy = Math.max(cy - y, 0, y - cy - 1); if (dx < q && dy < q) { const h = Math.hypot(dx, dy); if (h < q) q = h; } } d[j * gw + i] = q; }
+    this.dg = { S, gx0, gy0, gw, gh, d };
+    this.orillas = []; this.aguaC.forEach(([x, y]) => { [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (!this.hayAgua.has((x + dx) + ',' + (y + dy)) && x >= -PAD && y >= -PAD && x < m.cols + PAD && y < m.rows + PAD) this.orillas.push({ x: x + 0.5 + dx * 0.88, y: y + 0.5 + dy * 0.88, dx, dy, ph: (x * 7 + y * 13) % 6.28 }); }); });
+  }
+  dAgua(x, y) { const g = this.dg, i = clamp(Math.floor((x - g.gx0) * g.S), 0, g.gw - 1), j = clamp(Math.floor((y - g.gy0) * g.S), 0, g.gh - 1); return g.d[j * g.gw + i]; }
   punto(s, t) { const u = 1 - t; if (s.c) return [u * u * s.a[0] + 2 * u * t * s.c[0] + t * t * s.b[0], u * u * s.a[1] + 2 * u * t * s.c[1] + t * t * s.b[1]]; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; }
   distCamino(x, y) { let d = 9; for (const p of this.vial) { const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) d = q; } return d; }
 
@@ -51,27 +58,27 @@ export class Mundo {
     const mancha = (x, y, rad, col, a) => { const g = c.createRadialGradient(x, y, 0, x, y, rad); g.addColorStop(0, col + a); g.addColorStop(1, col + '00'); c.fillStyle = g; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill(); };
     for (let i = 0; i < 160; i++) mancha(X0 + r() * this.W, Y0 + r() * this.H, 1.5 + r() * 3, th.grandes[i % 5], '66');
     for (let i = 0; i < 2600; i++) mancha(X0 + r() * this.W, Y0 + r() * this.H, 0.25 + r() * 0.5, th.finas[i % 5], '88');
-    // río
-    const ys = []; for (let y = Y0 - 0.5; y <= Y1 + 0.5; y += 0.08) ys.push(y);
-    const ruido = (ph, a) => (y) => Math.sin(y * 2.1 + ph) * a + Math.sin(y * 4.7 + ph * 2) * a * 0.5 + Math.sin(y * 9.3 + ph * 3) * a * 0.2;
-    const poli = (base, ph, a) => { const nl = ruido(ph, a), nr = ruido(ph + 2.5, a); c.beginPath(); ys.forEach((y, i) => { const x = this.rx(y) - base - nl(y); i ? c.lineTo(x, y) : c.moveTo(x, y); }); for (let i = ys.length - 1; i >= 0; i--) c.lineTo(this.rx(ys[i]) + base + nr(ys[i]), ys[i]); c.closePath(); };
-    poli(2.5, 0.3, 0.22); c.fillStyle = th.arena[0]; c.fill();
-    poli(2.0, 1.1, 0.16); c.fillStyle = th.arena[1]; c.fill();
-    poli(1.62, 2.0, 0.1); c.fillStyle = th.arena[2]; c.fill();
-    poli(1.45, 3.0, 0.08); c.fillStyle = '#f3fbff'; c.fill();
-    poli(1.36, 4.0, 0.07); c.fillStyle = '#7fd2f3'; c.fill();
-    poli(1.12, 5.0, 0.07); c.fillStyle = '#4aaae8'; c.fill();
-    poli(0.8, 6.0, 0.08); c.fillStyle = '#2f86d2'; c.fill();
-    poli(0.42, 7.0, 0.08); c.fillStyle = '#2570bd'; c.fill();
+    // agua (río, lagos y mar): cápsulas entre celdas vecinas, con jitter orgánico distinto en cada capa
+    const E = this.hayAgua, cel = this.aguaC;
+    const prof = new Map(); cel.forEach(([x, y]) => { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (E.has((x + i) + ',' + (y + j))) n++; prof.set(x + ',' + y, n === 9 ? 1 : 0); });
+    cel.forEach(([x, y]) => { if (prof.get(x + ',' + y) === 1) { let k = 1; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (prof.get((x + dx) + ',' + (y + dy)) !== 1) k = 0; prof.set(x + ',' + y, 1 + k); } });
+    const capa = (rad, col, ph, amp, min = 0) => {
+      const J = (x, y) => [x + 0.5 + (Math.sin(x * 1.7 + y * 1.1 + ph) * amp + Math.sin(x * 0.6 - y * 2.3 + ph * 2) * amp * 0.6), y + 0.5 + (Math.cos(x * 1.3 - y * 0.9 + ph) * amp + Math.sin(x * 2.1 + y * 0.7 + ph * 3) * amp * 0.5)];
+      const ok = (x, y) => (prof.get(x + ',' + y) || 0) >= min && E.has(x + ',' + y);
+      c.beginPath(); cel.forEach(([x, y]) => { if (!ok(x, y)) return; const a0 = J(x, y); c.moveTo(a0[0], a0[1]); c.lineTo(a0[0] + 0.001, a0[1]); [[1, 0], [0, 1], [1, 1], [-1, 1]].forEach(([dx, dy]) => { if (ok(x + dx, y + dy)) { const b0 = J(x + dx, y + dy); c.moveTo(a0[0], a0[1]); c.lineTo(b0[0], b0[1]); } }); });
+      c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = rad * 2; c.strokeStyle = col; c.stroke();
+    };
+    capa(2.05, th.arena[0], 0.3, 0.2); capa(1.6, th.arena[1], 1.1, 0.15); capa(1.18, th.arena[2], 2.0, 0.1); capa(0.97, '#f3fbff', 3.0, 0.07); capa(0.9, '#7fd2f3', 4.0, 0.06);
+    capa(0.7, '#4aaae8', 5.0, 0.06); capa(0.3, '#3a98e0', 5.5, 0.05); capa(0.78, '#3a98e0', 6.0, 0.05, 1); capa(0.86, '#2f86d2', 7.0, 0.05, 2);
     // arena: pintitas, guijarros y juncos
-    for (let i = 0; i < 700; i++) { const y = Y0 + r() * this.H, s = r() > 0.5 ? 1 : -1, x = this.rx(y) + s * (1.5 + r() * 0.9); mancha(x, y, 0.1 + r() * 0.2, ['#c9ac68', '#f1dfaa', '#b99a58'][i % 3], '88'); }
-    for (let i = 0; i < 140; i++) { const y = Y0 + r() * this.H, s = r() > 0.5 ? 1 : -1, x = this.rx(y) + s * (1.55 + r() * 0.8); A.roca(c, x, y, 0.03 + r() * 0.05, i, false); }
-    for (let i = 0; i < 45; i++) { const y = Y0 + r() * this.H, s = r() > 0.5 ? 1 : -1, x = this.rx(y) + s * (1.5 + r() * 0.15);
+    for (let i = 0; i < 1400; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.5 || dd > 1.45) { r(); continue; } mancha(x, y, 0.1 + r() * 0.2, ['#c9ac68', '#f1dfaa', '#b99a58'][i % 3], '88'); }
+    for (let i = 0; i < 280; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.55 || dd > 1.4) continue; A.roca(c, x, y, 0.03 + r() * 0.05, i, false); }
+    for (let i = 0; i < 150; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y), s = r() > 0.5 ? 1 : -1; if (dd < 0.5 || dd > 0.68) continue;
       for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(x + k * 0.03, y); c.quadraticCurveTo(x + k * 0.03 + s * 0.04, y - 0.15, x + k * 0.03 + s * 0.08, y - 0.3 - r() * 0.15); c.strokeStyle = '#4d9a3a'; c.lineWidth = 0.02; c.stroke(); c.beginPath(); c.ellipse(x + k * 0.03 + s * 0.08, y - 0.33, 0.015, 0.05, 0, 0, 7); c.fillStyle = '#6b4220'; c.fill(); } }
     // patios de tierra bajo los edificios
     [...m.productores, ...m.decorados].forEach((e) => { for (let i = 0; i < 14; i++) mancha(e.x + e.w / 2 + (r() - 0.5) * e.w * 1.2, e.y + e.h * 0.8 + (r() - 0.5) * 0.7, 0.45 + r() * 0.4, ['#8a6c3e', '#a38552', '#7a5c32'][i % 3], '77'); });
     // matas, flores y hierba suelta (posiciones libres, sin patrón de casillas)
-    for (let i = 0; i < 1500; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H; if (Math.abs(x - this.rx(y)) < 2.6) continue; if (!th.hierba) { if (r() > 0.97) A.roca(c, x, y, 0.05 + r() * 0.05, i, false); continue; } A.mataHierba(c, x, y, 0.8 + r() * 0.8, i); if (r() > 0.88) A.flor(c, x + r() * 0.2, y, 1.2, ['#ff6b8b', '#ffffff', '#ffb347', '#b69cff', '#ff5252'][i % 5]); }
+    for (let i = 0; i < 1500; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H; if (this.dAgua(x, y) < 1.6) continue; if (!th.hierba) { if (r() > 0.97) A.roca(c, x, y, 0.05 + r() * 0.05, i, false); continue; } A.mataHierba(c, x, y, 0.8 + r() * 0.8, i); if (r() > 0.88) A.flor(c, x + r() * 0.2, y, 1.2, ['#ff6b8b', '#ffffff', '#ffb347', '#b69cff', '#ff5252'][i % 5]); }
   }
 
   // ----- caminos curvos -----
@@ -106,7 +113,7 @@ export class Mundo {
     const enEdificio = (x, y) => ed.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
     for (let n = 0; n < 11000; n++) {
       const x = -PAD + r() * this.W, y = -PAD + r() * this.H;
-      if (Math.abs(x - this.rx(y)) < 2.35 || enEdificio(x, y) || ed.some((e) => x > e.x - 1.3 && x < e.x + e.w + 1.3 && y > e.y - 0.3 && y < e.y + e.h + 1.9)) continue;
+      if (this.dAgua(x, y) < 1.35 || enEdificio(x, y) || ed.some((e) => x > e.x - 1.3 && x < e.x + e.w + 1.3 && y > e.y - 0.3 && y < e.y + e.h + 1.9)) continue;
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
       if (this.enMeseta(x, y, 1.18) || this.enCampo(x, y)) continue;
       const d = this.distCamino(x, y); if (d < 0.78) continue;
@@ -128,7 +135,7 @@ export class Mundo {
     this.arboles.sort((p, q) => p.y - q.y);
     this.arboles.forEach((a) => { const k = a.tipo === 'arbusto' ? 0.55 : 1; A.suave(c, a.x + 0.38 * a.s * k, a.y + 0.03, 0.8 * a.s * k, 0.2 * a.s * k, 0.3); });
     // rocas sueltas, tocones y arbustos a media sombra
-    for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (Math.abs(x - this.rx(y)) < 2.2 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
+    for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.dAgua(x, y) < 1.2 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
       items.push({ y, f: () => (k < 0.5 ? A.roca(c, x, y + 0.1, 0.1 + r() * 0.14, n) : k < 0.8 ? A.arbusto(c, x, y, 0.6 + r() * 0.4, n) : A.tronco(c, x, y, 0.35, 0.07, r() * 0.4 - 0.2)) }); }
     ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
@@ -160,12 +167,12 @@ export class Mundo {
     const cerca = (x, y, mx) => ed.some((e) => x > e.x - mx && x < e.x + e.w + mx && y > e.y - mx && y < e.y + e.h + mx);
     for (let n = 0; n < 900 && this.mesetas.length < 5 && n < 900; n++) {
       const rx = 1.3 + r() * 1.2, ry = rx * 0.72, x = 3 + r() * (m.cols - 6), y = 2.5 + r() * (m.rows - 5);
-      if (Math.abs(x - this.rx(y)) < rx + 3.4 || Math.hypot(x - 2, y - 16) < rx + 3.5 || cerca(x, y, rx + 1.4) || this.mesetas.some((o) => Math.hypot(o.x - x, (o.y - y) * 1.4) < o.rx + rx + 1.6) || this.distCamino(x, y) < rx + 1.5) continue;
+      if (this.dAgua(x, y) < rx + 2.4 || Math.hypot(x - m.inicio[0], y - m.inicio[1]) < rx + 3.5 || cerca(x, y, rx + 1.4) || this.mesetas.some((o) => Math.hypot(o.x - x, (o.y - y) * 1.4) < o.rx + rx + 1.6) || this.distCamino(x, y) < rx + 1.5) continue;
       this.mesetas.push({ x, y, rx, ry, ph: r() * 6, ph2: r() * 6 });
     }
     for (let n = 0; n < 600 && this.campos.length < 3; n++) {
       const w = 2.4 + r() * 0.8, h = 1.5 + r() * 0.5, x = r() * m.cols, y = 2 + r() * (m.rows - 3), d = this.distCamino(x, y);
-      if (Math.abs(x - this.rx(y)) < w / 2 + 2.8 || d < 1.7 || d > 3.6 || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
+      if (this.dAgua(x, y) < w / 2 + 1.8 || d < 1.7 || d > 3.6 || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
       this.campos.push({ x, y, w, h, ang: (r() - 0.5) * 0.3, tipo: r() < 0.55 ? 'trigo' : 'huerto' });
     }
     for (let i = 0; i < 9; i++) this.claros.push({ x: -PAD + r() * this.W, y: -PAD + r() * this.H, rad: 2 + r() * 2.2 });
