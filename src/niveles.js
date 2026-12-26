@@ -134,7 +134,7 @@ function intentar(r, idx, o) {
     }
     if (!ok) return null;
   }
-  const decorados = []; for (let t = 0; t < 80 && decorados.length < 4; t++) { const [px, py] = tiles[Math.floor(r() * tiles.length)], x = px + (r() < 0.5 ? 1 : -2), y = py + Math.floor(r() * 3) - 1; if (libre(x, y, 2, 2, 3.0) && !cerca(x, y, 3.0)) { marca(x, y, 2, 2); decorados.push({ tipo: 'casa', x, y, w: 2, h: 2, teja: r() < 0.5 ? 'paja' : 'roja' }); } }
+  const decorados = []; for (let t = 0; t < 80 && decorados.length < 4; t++) { const [px, py] = tiles[Math.floor(r() * tiles.length)], x = px + (r() < 0.5 ? 1 : -2), y = py + Math.floor(r() * 3) - 1; if (libre(x, y, 2, 2, 3.0) && !cerca(x, y, 3.0)) { marca(x, y, 2, 2); decorados.push({ tipo: decorados.length === 1 ? 'molino' : decorados.length === 3 && r() < 0.6 ? 'pozo' : 'casa', x, y, w: 2, h: 2, teja: r() < 0.5 ? 'paja' : 'roja' }); } }
   // obstáculos
   const reservados = new Set(); ramas.forEach((b) => reservados.add(tiles[b.i].join(',')));
   const elegibles = tiles.map((t2, i) => i).filter((i) => i >= 3 && i <= tiles.length - 3 && !esCruce(...tiles[i]) && !reservados.has(tiles[i].join(',')));

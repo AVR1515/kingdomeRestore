@@ -243,7 +243,7 @@ export function mataHierba(c, x, y, s, seed) { const r = rng(seed); for (let i =
 export function flor(c, x, y, s, col) { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; c.beginPath(); c.arc(x + Math.cos(a) * 0.025 * s, y + Math.sin(a) * 0.025 * s, 0.022 * s, 0, 7); c.fillStyle = col; c.fill(); } c.beginPath(); c.arc(x, y, 0.014 * s, 0, 7); c.fillStyle = '#ffd23f'; c.fill(); }
 
 // =====================  ARTE v2 (más detalle, luz y volumen)  =====================
-export const efectos = { humos: [], banderas: [] };
+export const efectos = { humos: [], banderas: [], molinos: [] };
 export const suave = (c, x, y, rx, ry, a = 0.4) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(8,24,6,${a})`); g.addColorStop(1, 'rgba(8,24,6,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore(); };
 function piedras(c, x, y, w, h, seed, base = ['#d9ccb0', '#c9ba98', '#b8a784']) {
   const r = rng(seed); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
@@ -365,7 +365,27 @@ export function castillo(c, d) {
     c.beginPath(); c.moveTo(tx, ty - 0.05); c.quadraticCurveTo(tx + 0.07, ty + 0.03, tx, ty + 0.1); c.quadraticCurveTo(tx - 0.07, ty + 0.03, tx, ty - 0.05); c.fillStyle = '#ffa31a'; c.fill(); c.fillStyle = '#5a3515'; c.fillRect(tx - 0.012, ty + 0.1, 0.024, 0.18); });
 }
 function ventanaArco(c, x, y) { c.beginPath(); c.moveTo(x - 0.06, y + 0.2); c.lineTo(x - 0.06, y); c.arc(x, y, 0.06, Math.PI, 0); c.lineTo(x + 0.06, y + 0.2); c.closePath(); c.fillStyle = lg(c, 0, y - 0.06, 0, y + 0.2, [[0, '#fff2b0'], [1, '#ff9f40']]); c.fill(); c.strokeStyle = '#3a2410'; c.lineWidth = 0.016; c.stroke(); }
-export function dibujarEdificio(c, tipo, d) { ({ casa, granja, aserradero, cantera, mina, castillo })[tipo](c, d); }
+export function molino(c, d) {
+  const { x, y, w, h } = d, cx = x + w / 2, by = y + h * 0.96;
+  suave(c, cx + 0.1, by, w * 0.6, h * 0.14, 0.5);
+  c.beginPath(); c.moveTo(cx - w * 0.28, by); c.lineTo(cx - w * 0.19, y + h * 0.4); c.lineTo(cx + w * 0.19, y + h * 0.4); c.lineTo(cx + w * 0.28, by); c.closePath();
+  c.fillStyle = lg(c, cx - w * 0.28, 0, cx + w * 0.28, 0, [[0, '#f0e5c9'], [0.5, '#dccba3'], [1, '#a38f66']]); c.fill();
+  c.save(); c.clip(); piedras(c, cx - w * 0.3, y + h * 0.4, w * 0.6, by - y - h * 0.4, 31, ['#e8dcbc', '#d6c6a0', '#bfae88']); c.restore();
+  c.strokeStyle = 'rgba(50,35,15,.6)'; c.lineWidth = 0.022; c.beginPath(); c.moveTo(cx - w * 0.28, by); c.lineTo(cx - w * 0.19, y + h * 0.4); c.lineTo(cx + w * 0.19, y + h * 0.4); c.lineTo(cx + w * 0.28, by); c.closePath(); c.stroke();
+  c.beginPath(); c.moveTo(cx - w * 0.08, by); c.lineTo(cx - w * 0.08, by - h * 0.2); c.arc(cx, by - h * 0.2, w * 0.08, Math.PI, 0); c.lineTo(cx + w * 0.08, by); c.closePath(); c.fillStyle = '#6a4120'; c.fill(); c.strokeStyle = '#2f1a08'; c.stroke();
+  ventanaArco(c, cx, y + h * 0.58);
+  c.beginPath(); c.moveTo(cx - w * 0.23, y + h * 0.43); c.lineTo(cx, y + h * 0.07); c.lineTo(cx + w * 0.23, y + h * 0.43); c.quadraticCurveTo(cx, y + h * 0.48, cx - w * 0.23, y + h * 0.43); c.closePath();
+  c.fillStyle = lg(c, cx - w * 0.23, 0, cx + w * 0.23, 0, [[0, '#ef6e58'], [0.5, '#c04630'], [1, '#8a2a1a']]); c.fill(); c.strokeStyle = 'rgba(30,10,5,.6)'; c.lineWidth = 0.02; c.stroke();
+  efectos.molinos.push({ x: cx, y: y + h * 0.38, r: h * 0.62 });
+}
+export function pozo(c, d) {
+  const { x, y, w, h } = d, cx = x + w / 2, cy = y + h * 0.7; suave(c, cx + 0.05, cy + 0.25, 0.5, 0.15, 0.5);
+  c.beginPath(); c.ellipse(cx, cy, 0.34, 0.2, 0, 0, 7); c.fillStyle = '#5a5a5e'; c.fill(); c.beginPath(); c.rect(cx - 0.34, cy - 0.04, 0.68, 0.22); c.fillStyle = lg(c, cx - 0.34, 0, cx + 0.34, 0, [[0, '#d6c6a0'], [1, '#8f7f5c']]); c.fill();
+  c.beginPath(); c.ellipse(cx, cy + 0.18, 0.34, 0.2, 0, 0, Math.PI); c.fillStyle = '#b9a67c'; c.fill(); c.beginPath(); c.ellipse(cx, cy - 0.04, 0.3, 0.16, 0, 0, 7); c.fillStyle = '#1e5a8a'; c.fill();
+  [-0.3, 0.3].forEach((dx) => { c.fillStyle = '#6a4120'; c.fillRect(cx + dx - 0.025, cy - 0.5, 0.05, 0.5); }); c.beginPath(); c.moveTo(cx - 0.42, cy - 0.46); c.lineTo(cx, cy - 0.72); c.lineTo(cx + 0.42, cy - 0.46); c.closePath(); c.fillStyle = '#c04630'; c.fill(); c.strokeStyle = '#4a1a0a'; c.lineWidth = 0.02; c.stroke();
+  c.strokeStyle = '#3a2410'; c.lineWidth = 0.014; c.beginPath(); c.moveTo(cx, cy - 0.46); c.lineTo(cx, cy - 0.12); c.stroke(); rr(c, cx - 0.05, cy - 0.14, 0.1, 0.09, 0.02); c.fillStyle = '#8a5a2b'; c.fill();
+}
+export function dibujarEdificio(c, tipo, d) { ({ casa, granja, aserradero, cantera, mina, castillo, molino, pozo })[tipo](c, d); }
 
 // ---------- obrero v2 (más grande, con contorno suave y detalles) ----------
 export function obrero(c, x, y, dir, fase, trabajando, t, camisa = '#3b6fd4') {
