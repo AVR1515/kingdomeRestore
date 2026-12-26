@@ -51,7 +51,11 @@ export function roca(c, x, y, s, seed, musgo = true) {
   for (let i = 0; i < 4; i++) { const p = pts[(i * 2) % n], q = pts[(i * 2 + 2) % n]; c.beginPath(); c.moveTo(x, y - s * 0.3); c.lineTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.closePath(); c.fillStyle = i < 2 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.2)'; c.fill(); }
   if (musgo) for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x - s * 0.4 + r() * s * 0.8, y - s * 0.62 + r() * s * 0.2, s * (0.1 + r() * 0.12), s * 0.07, 0, 0, 7); c.fillStyle = 'rgba(90,170,60,.8)'; c.fill(); }
   c.restore();
-  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.strokeStyle = 'rgba(40,30,20,.45)'; c.lineWidth = 0.018; c.stroke();
+  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.strokeStyle = 'rgba(40,30,20,.55)'; c.lineWidth = 0.02; c.stroke();
+  // brillo, grietas y mechones de hierba
+  c.beginPath(); c.ellipse(x - s * 0.28, y - s * 0.72, s * 0.3, s * 0.12, -0.5, 0, 7); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+  c.strokeStyle = 'rgba(40,30,20,.5)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(x + s * 0.1, y - s * 0.7); c.lineTo(x + s * 0.02, y - s * 0.45); c.lineTo(x + s * 0.14, y - s * 0.3); c.stroke();
+  c.strokeStyle = '#4f9a38'; c.lineWidth = 0.014; for (let i = 0; i < 5; i++) { const gx = x - s * 0.8 + i * s * 0.4 + (r() - 0.5) * s * 0.2, gy = y + s * 0.08; c.beginPath(); c.moveTo(gx, gy); c.quadraticCurveTo(gx + (r() - 0.5) * s * 0.2, gy - s * 0.25, gx + (r() - 0.5) * s * 0.3, gy - s * 0.32); c.stroke(); }
 }
 export function tronco(c, x, y, len, rad, ang, seed = 1) {
   c.save(); c.translate(x, y); c.rotate(ang);
@@ -116,11 +120,13 @@ export function dibujarPlanchas(c, rotas) {
     c.save(); c.translate(x + 0.07, dy); c.rotate(ro);
     rr(c, -0.07, -0.5, 0.14, 1.0, 0.015); c.fillStyle = lg(c, -0.07, 0, 0.07, 0, [[0, '#b98448'], [0.5, '#a1703a'], [1, '#6e4724']]); c.fill();
     c.strokeStyle = 'rgba(40,20,8,.45)'; c.lineWidth = 0.012; c.stroke();
+    c.strokeStyle = 'rgba(60,35,12,.3)'; c.lineWidth = 0.008; for (let g = 0; g < 3; g++) { c.beginPath(); c.moveTo(-0.04 + g * 0.04, -0.45); c.lineTo(-0.03 + g * 0.04, 0.45); c.stroke(); }
     c.fillStyle = 'rgba(30,20,10,.7)'; c.beginPath(); c.arc(0, -0.4, 0.012, 0, 7); c.arc(0, 0.4, 0.012, 0, 7); c.fill();
     c.restore();
   }
 }
 export function dibujarPuente(c, rotas) {
+  c.beginPath(); c.ellipse(0.02, 0.1, 0.55, 0.58, 0, 0, 7); c.fillStyle = 'rgba(8,30,60,.28)'; c.fill();
   // vigas
   [-0.44, 0.44].forEach((y) => { rr(c, -0.5, y - 0.04, 1, 0.08, 0.02); c.fillStyle = '#5a3a1a'; c.fill(); });
   dibujarPlanchas(c, rotas);
