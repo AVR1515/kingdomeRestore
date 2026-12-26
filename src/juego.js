@@ -226,6 +226,11 @@ export class Juego {
     // corriente del río
     g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.03;
     for (let i = 0; i < 70; i++) { const y = ((i * 0.37 + this.t * (0.5 + (i % 3) * 0.15)) % (m.rows + 4)) - 2, x = M.rx(y) + Math.sin(i * 12.9) * 0.85, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.25 + a * 0.5; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
+    // espuma animada en las orillas
+    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.035;
+    for (let i = 0; i < 90; i++) { const y = ((i * 0.41 + this.t * 0.18) % (m.rows + 4)) - 2, s = i % 2 ? 1 : -1, w = 1.28 + Math.sin(this.t * 1.6 + i) * 0.05, x = M.rx(y) + s * w + Math.sin(y * 2.1 + 0.3 + (s > 0 ? 2.5 : 0)) * 0.1;
+      g.globalAlpha = 0.35 + 0.3 * Math.sin(this.t * 2 + i * 1.7); g.beginPath(); g.moveTo(x, y - 0.18); g.quadraticCurveTo(x + s * 0.06, y, x, y + 0.18); g.stroke(); }
+    g.globalAlpha = 1;
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) if (m.terreno[y][x] === 'u' && !this.obsMap.has(x + ',' + y)) { const [nx, ny] = nodo(x, y); this.poner('puente', nx, ny, 1.3, 1.3, 0.65, 0.65, (c) => A.dibujarPuente(c, false)); }
     this.reparados.forEach((o) => { if (o.tipo === 'camino_roto') { const [nx, ny] = nodo(o.x, o.y); this.poner('rep', nx, ny, 1, 1, 0.5, 0.5, A.dibujarCaminoReparado); } });
     g.drawImage(M.copas, -PAD, -PAD, M.W, M.H);

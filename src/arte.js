@@ -336,6 +336,8 @@ export function castillo(c, d) {
   const torre = (px, pw, top, col, bandera, ancho = 1) => {
     rr(c, px, top, pw, by - top - 0.02, 0.03); c.fillStyle = lg(c, px, 0, px + pw, 0, [[0, '#f3e8cd'], [0.45, '#dccba3'], [1, '#a38f66']]); c.fill();
     piedras(c, px, top, pw, by - top - 0.02, px * 13, ['#e8dcbc', '#d6c6a0', '#bfae88']);
+    rr(c, px, top, pw, by - top - 0.02, 0.03); c.fillStyle = lg(c, px, 0, px + pw, 0, [[0, 'rgba(0,0,0,.28)'], [0.22, 'rgba(255,255,255,.12)'], [0.55, 'rgba(0,0,0,0)'], [1, 'rgba(20,10,30,.4)']]); c.fill();
+    rr(c, px - 0.03, by - 0.16, pw + 0.06, 0.16, 0.05); c.fillStyle = '#b9a67c'; c.fill(); c.strokeStyle = 'rgba(50,35,15,.55)'; c.lineWidth = 0.016; c.stroke();
     rr(c, px, top, pw, by - top - 0.02, 0.03); c.strokeStyle = 'rgba(50,35,15,.6)'; c.lineWidth = 0.022; c.stroke();
     const n = Math.max(3, Math.round(pw / 0.16)), sp = pw / n; for (let i = 0; i < n; i += 1) { rr(c, px + i * sp + sp * 0.12, top - 0.12, sp * 0.62, 0.14, 0.01); c.fillStyle = '#d9c9a2'; c.fill(); c.strokeStyle = 'rgba(50,35,15,.55)'; c.lineWidth = 0.014; c.stroke(); }
     const rh = pw * 1.25 * ancho; c.beginPath(); c.moveTo(px - 0.07, top - 0.1); c.lineTo(px + pw / 2, top - 0.1 - rh); c.lineTo(px + pw + 0.07, top - 0.1); c.closePath();
@@ -366,7 +368,7 @@ export function dibujarEdificio(c, tipo, d) { ({ casa, granja, aserradero, cante
 
 // ---------- obrero v2 (más grande, con contorno suave y detalles) ----------
 export function obrero(c, x, y, dir, fase, trabajando, t, camisa = '#3b6fd4') {
-  c.save(); c.translate(x, y); c.scale(dir < 0 ? -1.55 : 1.55, 1.55);
+  c.save(); c.translate(x, y); c.scale(dir < 0 ? -1.9 : 1.9, 1.9);
   suave(c, 0, 0.02, 0.2, 0.08, 0.5);
   const sw = trabajando ? 0 : Math.sin(fase * 11) * 0.06, bob = trabajando ? Math.abs(Math.sin(t * 11)) * 0.015 : Math.abs(Math.sin(fase * 11)) * 0.022;
   const borde = 'rgba(30,18,8,.75)';
