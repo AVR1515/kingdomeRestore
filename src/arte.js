@@ -334,25 +334,43 @@ export function granja(c, d) {
   for (let i = 0; i < 2; i++) { esfera(c, x + w * (0.72 + i * 0.16), y + h * 0.33, 0.13, '#fbe58a', '#e0b838', '#8a6a1e'); c.beginPath(); c.ellipse(x + w * (0.72 + i * 0.16), y + h * 0.36, 0.12, 0.03, 0, 0, 7); c.fillStyle = 'rgba(80,50,10,.3)'; c.fill(); }
 }
 export function aserradero(c, d) {
-  const { x, y, w, h } = d; suave(c, x + w * 0.5, y + h * 0.98, w * 0.75, h * 0.13, 0.45);
-  const py = y + h * 0.4, ph = h * 0.56;
-  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = lg(c, x, 0, x + w, 0, [[0, '#c79a5e'], [1, '#8a5f33']]); c.fill();
-  c.strokeStyle = 'rgba(40,20,5,.45)'; c.lineWidth = 0.014; for (let i = 1; i < 6; i++) { c.beginPath(); c.moveTo(x + w * 0.04, py + i * ph / 6); c.lineTo(x + w * 0.96, py + i * ph / 6); c.stroke(); }
-  rr(c, x + w * 0.1, py + ph * 0.3, w * 0.36, ph * 0.7, 0.02); c.fillStyle = '#26170a'; c.fill();
-  tejado(c, x + w * 0.2, y + h * 0.02, x + w * 0.8, y + h * 0.5, x - w * 0.05, x + w * 1.05, 'madera', 11);
-  const sx = x + w * 0.76, sy = y + h * 0.76;
+  const { x, y, w, h } = d, r = rng(x * 3 + y); suave(c, x + w * 0.5, y + h * 0.98, w * 0.8, h * 0.13, 0.45);
+  const py = y + h * 0.36, ph = h * 0.6;
+  // aserrín en el suelo
+  for (let i = 0; i < 40; i++) { c.beginPath(); c.arc(x + w * (0.1 + r() * 0.85), y + h * (0.9 + r() * 0.12), 0.012 + r() * 0.014, 0, 7); c.fillStyle = r() < 0.5 ? 'rgba(235,205,150,.8)' : 'rgba(190,150,95,.7)'; c.fill(); }
+  // cobertizo: fondo oscuro, postes y travesaños
+  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = lg(c, x, 0, x + w, 0, [[0, '#b98a52'], [1, '#7c5530']]); c.fill();
+  c.strokeStyle = 'rgba(40,20,5,.45)'; c.lineWidth = 0.014; for (let i = 1; i < 7; i++) { c.beginPath(); c.moveTo(x + w * 0.04, py + i * ph / 7); c.lineTo(x + w * 0.96, py + i * ph / 7); c.stroke(); }
+  rr(c, x + w * 0.1, py + ph * 0.24, w * 0.62, ph * 0.76, 0.02); c.fillStyle = '#21140a'; c.fill();
+  [0.04, 0.1, 0.72, 0.94].forEach((f) => { rr(c, x + w * f - 0.03, py - 0.02, 0.07, ph + 0.02, 0.01); c.fillStyle = lg(c, x + w * f - 0.03, 0, x + w * f + 0.04, 0, [[0, '#a0733b'], [1, '#563619']]); c.fill(); c.strokeStyle = 'rgba(25,12,4,.6)'; c.lineWidth = 0.012; c.stroke(); });
+  // banco de aserrar con tronco y sierra
+  rr(c, x + w * 0.14, py + ph * 0.72, w * 0.54, 0.07, 0.015); c.fillStyle = '#7a5428'; c.fill(); [0.2, 0.62].forEach((f) => { c.fillStyle = '#563619'; c.fillRect(x + w * f, py + ph * 0.78, 0.05, ph * 0.22); });
+  c.beginPath(); c.ellipse(x + w * 0.3, py + ph * 0.66, 0.2, 0.07, 0, 0, 7); c.fillStyle = '#c99a5a'; c.fill(); c.strokeStyle = '#5a3a1c'; c.lineWidth = 0.014; c.stroke(); c.beginPath(); c.ellipse(x + w * 0.3, py + ph * 0.66, 0.1, 0.035, 0, 0, 7); c.strokeStyle = 'rgba(90,60,20,.6)'; c.stroke();
+  tejado(c, x + w * 0.2, y + h * 0.02, x + w * 0.8, y + h * 0.4, x - w * 0.06, x + w * 1.06, 'madera', 11);
+  // sierra circular grande en el lateral
+  const sx = x + w * 0.83, sy = y + h * 0.7;
+  c.beginPath(); c.arc(sx + 0.03, sy + 0.04, 0.25, 0, 7); c.fillStyle = 'rgba(0,0,0,.22)'; c.fill();
   c.beginPath(); c.arc(sx, sy, 0.24, 0, 7); c.fillStyle = lg(c, 0, sy - 0.24, 0, sy + 0.24, [[0, '#eef2f5'], [1, '#8d97a1']]); c.fill();
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; c.beginPath(); c.moveTo(sx + Math.cos(a) * 0.23, sy + Math.sin(a) * 0.23); c.lineTo(sx + Math.cos(a + 0.18) * 0.31, sy + Math.sin(a + 0.18) * 0.31); c.lineTo(sx + Math.cos(a + 0.36) * 0.23, sy + Math.sin(a + 0.36) * 0.23); c.fillStyle = '#a4adb6'; c.fill(); }
   c.beginPath(); c.arc(sx, sy, 0.05, 0, 7); c.fillStyle = '#4a4a52'; c.fill(); c.strokeStyle = '#4a4a52'; c.lineWidth = 0.014; c.beginPath(); c.arc(sx, sy, 0.17, 0, 7); c.stroke();
-  for (let i = 0; i < 5; i++) tronco(c, x - 0.02 + (i % 3) * 0.1, y + h * 1.0 - Math.floor(i / 3) * 0.13, 0.5, 0.06, 0.02);
+  // pila de tablones y troncos apilados con sus anillos
+  for (let i = 0; i < 4; i++) { rr(c, x - 0.12, y + h * 0.98 - i * 0.05, 0.42, 0.045, 0.008); c.fillStyle = i % 2 ? '#d9b676' : '#c79d5a'; c.fill(); c.strokeStyle = 'rgba(60,35,10,.6)'; c.lineWidth = 0.008; c.stroke(); }
+  [[0, 0], [0.13, 0], [0.065, -0.11]].forEach(([dx, dy], k) => { const tx = x + w * 0.62 + dx, ty = y + h * 1.04 + dy; rr(c, tx - 0.28, ty - 0.06, 0.34, 0.12, 0.05); c.fillStyle = lg(c, 0, ty - 0.06, 0, ty + 0.06, [[0, '#9a6a35'], [1, '#583619']]); c.fill(); c.beginPath(); c.ellipse(tx + 0.06, ty, 0.04, 0.06, 0, 0, 7); c.fillStyle = '#e0b878'; c.fill(); c.strokeStyle = '#6a4220'; c.lineWidth = 0.01; c.stroke(); c.beginPath(); c.ellipse(tx + 0.06, ty, 0.02, 0.03, 0, 0, 7); c.stroke(); });
 }
 export function cantera(c, d) {
-  const { x, y, w, h } = d; suave(c, x + w * 0.5, y + h * 0.92, w * 0.7, h * 0.14, 0.4);
-  c.beginPath(); c.ellipse(x + w * 0.5, y + h * 0.6, w * 0.54, h * 0.4, 0, 0, 7); c.fillStyle = lg(c, 0, y, 0, y + h, [[0, '#a8a392'], [1, '#5c584e']]); c.fill();
-  c.beginPath(); c.ellipse(x + w * 0.5, y + h * 0.64, w * 0.36, h * 0.24, 0, 0, 7); c.fillStyle = lg(c, 0, y + h * 0.4, 0, y + h * 0.9, [[0, '#2f2d28'], [1, '#4a463e']]); c.fill();
-  for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(x + w * 0.5, y + h * (0.62 + i * 0.04), w * (0.34 - i * 0.07), h * (0.2 - i * 0.04), 0, 0.2, Math.PI - 0.2); c.strokeStyle = 'rgba(180,170,150,.4)'; c.lineWidth = 0.02; c.stroke(); }
-  [[0.2, 0.3, 0.2, 1], [0.72, 0.26, 0.18, 2], [0.5, 0.9, 0.2, 3], [0.88, 0.7, 0.15, 4], [0.1, 0.74, 0.14, 5], [0.3, 0.12, 0.12, 6]].forEach(([a, b, s, k]) => roca(c, x + w * a, y + h * b + 0.1, s, k, false));
-  c.beginPath(); c.moveTo(x + w * 0.6, y + h * 0.05); c.lineTo(x + w * 0.74, y + h * 0.42); c.strokeStyle = '#6a4220'; c.lineWidth = 0.05; c.lineCap = 'round'; c.stroke(); c.beginPath(); c.moveTo(x + w * 0.54, y + h * 0.08); c.lineTo(x + w * 0.68, y + h * 0.04); c.strokeStyle = '#8a929a'; c.lineWidth = 0.035; c.stroke();
+  const { x, y, w, h } = d, r = rng(x * 7 + y); suave(c, x + w * 0.5, y + h * 0.95, w * 0.78, h * 0.14, 0.4);
+  // pared del pozo y bancales escalonados
+  c.beginPath(); c.ellipse(x + w * 0.5, y + h * 0.58, w * 0.56, h * 0.42, 0, 0, 7); c.fillStyle = lg(c, 0, y, 0, y + h, [[0, '#bdb7a4'], [1, '#6a655a']]); c.fill(); c.strokeStyle = 'rgba(40,35,28,.6)'; c.lineWidth = 0.025; c.stroke();
+  const caps = [[0.5, 0.52, '#a39d8a', '#d3cdb9'], [0.4, 0.4, '#8d8777', '#b9b3a0'], [0.29, 0.29, '#6f6a5c', '#98927f'], [0.18, 0.18, '#3a362e', '#5a554a']];
+  caps.forEach(([rx, ry, c0, c1], i) => { c.beginPath(); c.ellipse(x + w * 0.5, y + h * (0.58 + i * 0.045), w * rx, h * ry * 0.9, 0, 0, 7); c.fillStyle = c0; c.fill(); c.beginPath(); c.ellipse(x + w * 0.5, y + h * (0.55 + i * 0.045), w * rx, h * ry * 0.86, 0, Math.PI * 0.05, Math.PI * 0.95); c.strokeStyle = c1; c.lineWidth = 0.04; c.stroke(); });
+  for (let i = 0; i < 26; i++) { const a = r() * 6.28, d2 = 0.5 + r() * 0.5; c.beginPath(); c.moveTo(x + w * (0.5 + Math.cos(a) * 0.5 * d2), y + h * (0.58 + Math.sin(a) * 0.38 * d2)); c.lineTo(x + w * (0.5 + Math.cos(a) * 0.5 * d2) + (r() - 0.5) * 0.1, y + h * (0.58 + Math.sin(a) * 0.38 * d2) + 0.08); c.strokeStyle = 'rgba(30,26,20,.35)'; c.lineWidth = 0.012; c.stroke(); }
+  // grúa de madera con cuerda y bloque
+  c.strokeStyle = '#6a4220'; c.lineWidth = 0.06; c.lineCap = 'round'; c.beginPath(); c.moveTo(x + w * 0.2, y + h * 0.5); c.lineTo(x + w * 0.2, y - h * 0.08); c.lineTo(x + w * 0.62, y - h * 0.02); c.stroke(); c.lineWidth = 0.035; c.beginPath(); c.moveTo(x + w * 0.2, y + h * 0.3); c.lineTo(x + w * 0.4, y - h * 0.03); c.stroke();
+  c.strokeStyle = '#d9c9a0'; c.lineWidth = 0.014; c.beginPath(); c.moveTo(x + w * 0.62, y - h * 0.02); c.lineTo(x + w * 0.62, y + h * 0.3); c.stroke(); rr(c, x + w * 0.62 - 0.09, y + h * 0.3, 0.18, 0.13, 0.015); c.fillStyle = lg(c, 0, y + h * 0.3, 0, y + h * 0.3 + 0.13, [[0, '#e4dfd0'], [1, '#a29c8a']]); c.fill(); c.strokeStyle = 'rgba(40,35,25,.7)'; c.lineWidth = 0.014; c.stroke();
+  // bloques cortados apilados y escombros
+  [[0.78, 0.84, 0], [0.9, 0.86, 0], [0.84, 0.76, 1], [0.1, 0.92, 0]].forEach(([a, b, k]) => { const bx = x + w * a, by = y + h * b; rr(c, bx - 0.15, by - 0.1, 0.3, 0.12, 0.012); c.fillStyle = lg(c, 0, by - 0.1, 0, by + 0.02, [[0, '#dcd7c6'], [1, '#aaa492']]); c.fill(); c.strokeStyle = 'rgba(40,35,25,.6)'; c.lineWidth = 0.014; c.stroke(); rr(c, bx - 0.15, by - 0.1, 0.3, 0.035, 0.01); c.fillStyle = 'rgba(255,255,255,.3)'; c.fill(); });
+  [[0.3, 0.06, 0.12, 1], [0.92, 0.5, 0.13, 2], [0.06, 0.62, 0.1, 5], [0.62, 0.95, 0.1, 3]].forEach(([a, b, s2, k]) => roca(c, x + w * a, y + h * b + 0.1, s2, k, false));
+  c.beginPath(); c.moveTo(x + w * 0.56, y + h * 0.7); c.lineTo(x + w * 0.7, y + h * 0.5); c.strokeStyle = '#6a4220'; c.lineWidth = 0.04; c.stroke(); c.beginPath(); c.moveTo(x + w * 0.62, y + h * 0.5); c.lineTo(x + w * 0.78, y + h * 0.54); c.strokeStyle = '#8a929a'; c.lineWidth = 0.035; c.stroke();
 }
 export function castilloV2(c, d) {
   const { x, y, w, h } = d, cx = x + w / 2, by = y + h * 0.99, W = w * 1.55, x0 = cx - W / 2;
