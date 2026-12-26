@@ -409,6 +409,8 @@ export function iniciarEscena(canvas) {
   }
 
   const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function bucle(ms) { dibujar(reducir ? 2 : ms / 1000); requestAnimationFrame(bucle); }
+  let activo = true;
+  function bucle(ms) { if (!activo) return; dibujar(reducir ? 2 : ms / 1000); requestAnimationFrame(bucle); }
   requestAnimationFrame(bucle);
+  return { parar() { activo = false; }, reanudar() { if (!activo) { activo = true; ajustar(); requestAnimationFrame(bucle); } } };
 }

@@ -18,11 +18,22 @@
   <h1 class="titulo" aria-label="Kingdom Restore"><span data-t="Kingdom">Kingdom</span><span data-t="Restore">Restore</span></h1>
   <p class="lema">Reconstruye el camino. Rescata a la princesa.</p>
   <div class="botones">
-    <button class="btn btn-principal" id="btn-jugar" disabled>Jugar <small>(próximamente)</small></button>
+    <button class="btn btn-principal" id="btn-jugar">Jugar</button>
     <button class="btn" id="btn-instalar" hidden>Instalar en este dispositivo</button>
   </div>
   <p class="version" id="version"></p>
 </main>
+<canvas id="juego" hidden></canvas>
+<div id="hud" hidden>
+  <div id="panel-obj" class="panel"><ul id="lista-obj"></ul></div>
+  <div id="panel-rec" class="panel"></div>
+  <div id="puntos" class="etiqueta">Puntos: 0</div>
+  <div id="barra-tiempo"><div id="tiempo-fill"></div><span id="tiempo-txt"></span></div>
+  <div id="bonus"></div>
+  <button id="btn-menu-juego" class="btn-mini">Menú</button>
+  <div id="toast"></div>
+</div>
+<div id="overlay" hidden><div class="caja"><h2 id="ov-titulo"></h2><div id="ov-estrellas"></div><p id="ov-texto"></p><div class="botones" id="ov-botones"></div></div></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>
