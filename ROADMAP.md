@@ -129,3 +129,9 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 - Fases 0–8 implementadas: motor, interfaz, 50 niveles en 5 regiones, historia, tutorial, taller, logros, estadísticas, respaldo, editor de niveles, modos (relajado, contrarreloj, diario, código, minijuego), accesibilidad y calidad adaptativa.
 - Verificación: bot automático gana los 50 niveles; el editor valida y juega niveles propios.
 - Futuro: más regiones y mecánicas (animales, hielo deslizante), música compuesta, pruebas en dispositivos reales y ajuste de dificultad con jugadores.
+
+## Cambios recientes (v1.1 – v1.6)
+- Puentes continuos, mesetas con acantilado, campos con cercas, castillo nuevo.
+- Agua vectorial (ríos de ancho variable, lagos y mares), 49 niveles precalculados en `src/mapas.js` (`node tools/generar.mjs`).
+- Colores vivos, caminos de tierra irregulares, tres estilos de casa, aserradero, cantera y mina rediseñados.
+- Trabajadores con variantes; patos, peces, nenúfares y rocas con espuma en el agua.

@@ -116,7 +116,7 @@ export class Mundo {
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
       if (this.enMeseta(x, y, 1.18) || this.enCampo(x, y)) continue;
       const d = this.distCamino(x, y); if (d < 0.78) continue;
-      const fuera = x < -0.2 || y < -0.2 || x > m.cols + 0.2 || y > m.rows + 0.2, gr = this.arboleda(x, y); let prob = (d < 1.7 ? 0.1 : d < 3.2 ? 0.3 : 0.7) * (fuera ? 0.55 + gr * 0.6 : 0.1 + gr * 0.9); if (this.claros.some((o) => Math.hypot(x - o.x, (y - o.y) * 1.2) < o.rad)) prob *= 0.05;
+      const fuera = x < -0.2 || y < -0.2 || x > m.cols + 0.2 || y > m.rows + 0.2, gr = this.arboleda(x, y); let prob = (d < 1.7 ? 0.1 : d < 3.2 ? 0.3 : 0.7) * (fuera ? 0.32 + gr * 0.45 : 0.08 + gr * 0.85); if (this.claros.some((o) => Math.hypot(x - o.x, (y - o.y) * 1.2) < o.rad)) prob *= 0.05;
       if (r() > prob) continue;
       const sp = 0.85 + r() * 0.35 - gr * 0.12; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
       pts.push([x, y, d]);
