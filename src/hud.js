@@ -1,29 +1,36 @@
 // Interfaz (HUD) del juego, en HTML/CSS sobre el canvas.
 import { iconoRecurso } from './arte.js';
 import { NOMBRES_REC } from './niveles.js';
+import { Sonido } from './audio.js';
 const $ = (id) => document.getElementById(id);
 const REC = ['comida', 'madera', 'piedra', 'oro'];
+const SVG = {
+  rayo: '<svg viewBox="0 0 32 32"><path d="M18 2 6 18h8l-3 12 13-17h-8z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  mitad: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#c28a00" stroke-width="1.2"/><text x="16" y="21" text-anchor="middle" font-size="13" font-weight="900" font-family="Georgia,serif" fill="#7a4a00">½</text></svg>',
+  sonido: '<svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff4d6" stroke="#3a2008" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 11c2.5 3 2.5 7 0 10M25 7c4.5 5 4.5 13 0 18" fill="none" stroke="#fff4d6" stroke-width="2" stroke-linecap="round"/></svg>',
+  mudo: '<svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff4d6" stroke="#3a2008" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 12l7 8M29 12l-7 8" stroke="#ff7a6a" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  pausa: '<svg viewBox="0 0 32 32"><rect x="8" y="6" width="5.5" height="20" rx="1.5" fill="#fff4d6" stroke="#3a2008" stroke-width="1.4"/><rect x="18.5" y="6" width="5.5" height="20" rx="1.5" fill="#fff4d6" stroke="#3a2008" stroke-width="1.4"/></svg>',
+};
 
 export class Hud {
-  constructor(acciones) {
-    this.acc = acciones; this.juego = null; this.crear();
-  }
+  constructor(acciones) { this.acc = acciones; this.juego = null; this.crear(); }
   crear() {
-    $('panel-rec').innerHTML = REC.map((r) => `<div class="rec" id="rec-${r}" title="${NOMBRES_REC[r]}"><img src="${iconoRecurso(r)}" alt=""><b>0</b><i></i></div>`).join('');
-    $('bonus').innerHTML = `<button class="bonus-btn" id="bonus-vel" title="Velocidad"><span class="ico">⚡</span><em>Velocidad</em><u></u></button>
-      <button class="bonus-btn" id="bonus-mitad" title="Mitad de coste"><span class="ico">½</span><em>Mitad de coste</em><u></u></button>`;
+    $('panel-rec').innerHTML = REC.map((r) => `<div class="rec" id="rec-${r}" title="${NOMBRES_REC[r]}"><span class="medallon"><img src="${iconoRecurso(r)}" alt=""></span><b>0</b><i></i></div>`).join('');
+    $('bonus').innerHTML = `<button class="bonus-btn" id="bonus-vel" title="Velocidad: los trabajadores van más rápido">${SVG.rayo}<u></u></button><button class="bonus-btn" id="bonus-mitad" title="Mitad de coste">${SVG.mitad}<u></u></button>`;
     $('bonus-vel').onclick = () => this.juego.usarBonus('vel'); $('bonus-mitad').onclick = () => this.juego.usarBonus('mitad');
     $('btn-menu-juego').onclick = () => this.menu();
+    $('btn-sonido').onclick = () => { Sonido.iniciar(); this.iconoSonido(Sonido.alternar()); if (!Sonido.mudo && this.juego?.estado === 'jugando') Sonido.musica(true); };
+    this.iconoSonido(Sonido.mudo);
   }
+  iconoSonido(m) { $('btn-sonido').innerHTML = m ? SVG.mudo : SVG.sonido; }
   reiniciar(j) { this.juego = j; $('overlay').hidden = true; this.rt = {}; }
+  nivel(def) { $('etq-nivel').textContent = `Nivel ${def.id}`; }
   recursos(rec, tipo, n) {
     REC.forEach((r) => { $('rec-' + r).querySelector('b').textContent = rec[r]; });
     if (tipo && n) { const i = $('rec-' + tipo).querySelector('i'); i.textContent = (n > 0 ? '+' : '') + n; i.className = n > 0 ? 'sube' : 'baja'; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; }
   }
   parpadeo(tipo) { const e = $('rec-' + tipo); e.classList.remove('falta'); void e.offsetWidth; e.classList.add('falta'); }
-  objetivos(lista) {
-    $('lista-obj').innerHTML = lista.map((o) => `<li class="${o.ok ? 'ok' : ''}"><span class="marca">${o.ok ? '✔' : '●'}</span> ${o.texto}: <b>${o.ok ? 'listo' : o.falta + ' restantes'}</b></li>`).join('');
-  }
+  objetivos(lista) { $('lista-obj').innerHTML = lista.map((o) => `<li class="${o.ok ? 'ok' : ''}"><span class="marca">${o.ok ? '✔' : '◆'}</span> ${o.texto}: <b>${o.ok ? '¡listo!' : o.falta + ' restantes'}</b></li>`).join(''); }
   puntos(p) { $('puntos').textContent = 'Puntos: ' + p; }
   tiempo(rest, total) {
     const s = Math.max(0, Math.ceil(rest)), txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -34,27 +41,30 @@ export class Hud {
     [['vel', 'bonus-vel'], ['mitad', 'bonus-mitad']].forEach(([k, id]) => {
       const e = $(id), s = b[k], lista = s.carga >= 1 && s.activo <= 0;
       e.classList.toggle('lista', lista); e.classList.toggle('activo', s.activo > 0); e.disabled = !lista;
-      e.querySelector('u').style.width = (s.activo > 0 ? s.activo / cfg[k].dura : s.carga) * 100 + '%';
+      e.querySelector('u').style.height = (s.activo > 0 ? s.activo / cfg[k].dura : s.carga) * 100 + '%';
     });
   }
   toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('ver'); void t.offsetWidth; t.classList.add('ver'); }
+  caja(titulo, html, botones) {
+    $('overlay').hidden = false; $('ov-titulo').textContent = titulo; $('ov-cuerpo').innerHTML = html;
+    $('ov-botones').innerHTML = botones.map(([id, txt, cls]) => `<button class="btn ${cls || ''}" id="${id}">${txt}</button>`).join('');
+  }
+  intro(def, objetivos, cb) {
+    this.caja(`Nivel ${def.id}: ${def.nombre}`, `<p class="sub">Restaura el camino hasta el castillo antes de que se acabe el tiempo.</p><ul class="metas">${objetivos.map((o) => `<li>◆ ${o.texto}: <b>${o.total}</b></li>`).join('')}</ul><p class="consejo">Toca un obstáculo o un recurso para enviar a un trabajador. Arrastra el mapa y usa dos dedos para acercar.</p>`, [['ov-empezar', '¡Empezar!', 'btn-principal']]);
+    $('ov-empezar').onclick = () => { $('overlay').hidden = true; cb(); };
+  }
   resultado(r) {
-    const o = $('overlay'); o.hidden = false;
     if (r.ganado) {
       const min = Math.floor(r.tiempo / 60), seg = Math.round(r.tiempo % 60);
-      $('ov-titulo').textContent = '¡Camino restaurado!'; $('ov-estrellas').innerHTML = [1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}">★</span>`).join('');
-      $('ov-texto').textContent = `Puntos: ${r.puntos} · Tiempo: ${min}:${String(seg).padStart(2, '0')}`;
-      $('ov-botones').innerHTML = `<button class="btn" id="ov-reiniciar">Jugar de nuevo</button><button class="btn" id="ov-menu">Menú principal</button>`;
-    } else {
-      $('ov-titulo').textContent = 'Se acabó el tiempo'; $('ov-estrellas').innerHTML = ''; $('ov-texto').textContent = 'La carroza no pudo llegar. ¡Inténtalo otra vez!';
-      $('ov-botones').innerHTML = `<button class="btn btn-principal" id="ov-reiniciar">Reintentar</button><button class="btn" id="ov-menu">Menú principal</button>`;
-    }
+      this.caja('¡Camino restaurado!', `<div id="ov-estrellas">${[1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</span>`).join('')}</div><p>Puntos: <b>${r.puntos}</b> · Tiempo: <b>${min}:${String(seg).padStart(2, '0')}</b></p>`,
+        [...(r.siguiente ? [['ov-sig', 'Siguiente nivel', 'btn-principal']] : []), ['ov-reiniciar', 'Jugar de nuevo'], ['ov-menu', 'Mapa de niveles']]);
+      if (r.siguiente) $('ov-sig').onclick = () => this.acc.nivel(r.siguiente);
+    } else this.caja('Se acabó el tiempo', '<p>La carroza no pudo llegar. ¡Inténtalo otra vez!</p>', [['ov-reiniciar', 'Reintentar', 'btn-principal'], ['ov-menu', 'Mapa de niveles']]);
     $('ov-reiniciar').onclick = () => this.juego.reiniciar(); $('ov-menu').onclick = () => this.acc.salir();
   }
   menu() {
     const j = this.juego; if (j.estado !== 'jugando') return; j.pausar(true);
-    $('overlay').hidden = false; $('ov-titulo').textContent = 'Pausa'; $('ov-estrellas').innerHTML = ''; $('ov-texto').textContent = '';
-    $('ov-botones').innerHTML = `<button class="btn btn-principal" id="ov-seguir">Continuar</button><button class="btn" id="ov-reiniciar">Reiniciar nivel</button><button class="btn" id="ov-menu">Menú principal</button>`;
+    this.caja('Pausa', '', [['ov-seguir', 'Continuar', 'btn-principal'], ['ov-reiniciar', 'Reiniciar nivel'], ['ov-menu', 'Mapa de niveles']]);
     $('ov-seguir').onclick = () => { $('overlay').hidden = true; j.pausar(false); }; $('ov-reiniciar').onclick = () => { j.estado = 'jugando'; j.reiniciar(); }; $('ov-menu').onclick = () => this.acc.salir();
   }
 }

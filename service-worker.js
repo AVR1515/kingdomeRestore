@@ -1,9 +1,9 @@
 // Service worker: caché offline. Sube VERSION al publicar cambios.
-const VERSION = 'v0.3.0';
+const VERSION = 'v0.4.0';
 const CACHE = `kingdom-restore-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',
-  'src/styles.css', 'src/main.js', 'src/escena.js', 'src/version.js', 'src/util.js', 'src/niveles.js', 'src/arte.js', 'src/render.js', 'src/juego.js', 'src/hud.js',
+  'src/styles.css', 'src/main.js', 'src/escena.js', 'src/version.js', 'src/util.js', 'src/niveles.js', 'src/arte.js', 'src/render.js', 'src/juego.js', 'src/hud.js', 'src/audio.js',
   'assets/icons/icon.svg', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
 ];
 

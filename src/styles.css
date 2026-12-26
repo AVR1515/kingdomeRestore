@@ -64,3 +64,39 @@ html,body { margin:0; height:100%; overflow:hidden; background:var(--azul);
 #ov-estrellas { font-size:min(9vmin,64px); letter-spacing:.1em; color:#4a3a28; text-shadow:0 .05em 0 #1a1008; } #ov-estrellas .on { color:#ffd23f; animation:pop .5s backwards; }
 @keyframes pop { from { transform:scale(0);} }
 .caja .botones { display:flex; flex-direction:column; gap:1.4vmin; align-items:center; }
+
+/* ===== Pulido v3: marcos metálicos y madera ===== */
+:root { --oro:#f0c24a; --oro2:#a86f12; --madera1:#7a5028; --madera2:#3f2710; }
+h1,h2,.panel .cab,.btn,.btn-mini { font-family:"Palatino Linotype",Palatino,Georgia,"Times New Roman",serif; }
+.panel { background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(0,0,0,0) 40%),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 3px,rgba(255,255,255,.03) 3px 7px),linear-gradient(var(--madera1),var(--madera2));
+  border:.2em solid transparent; border-image:linear-gradient(135deg,#ffe896,var(--oro) 30%,var(--oro2) 55%,#ffe27a 80%,var(--oro2)) 1; border-radius:0; box-shadow:0 .35em .8em rgba(0,0,0,.55), inset 0 0 0 .12em #24140a, inset 0 .2em .3em rgba(255,255,255,.14); backdrop-filter:blur(1px); }
+.panel::before,.panel::after { content:""; position:absolute; width:.7em; height:.7em; border-radius:50%; background:radial-gradient(circle at 35% 30%,#fff3b0,var(--oro) 45%,var(--oro2)); box-shadow:0 .05em .1em rgba(0,0,0,.6); }
+.panel::before { top:.2em; left:.2em; } .panel::after { top:.2em; right:.2em; }
+#panel-obj .cab { font-weight:900; color:var(--oro); font-size:1.05em; letter-spacing:.06em; text-transform:uppercase; border-bottom:.08em solid rgba(240,194,74,.4); margin-bottom:.3em; padding-bottom:.15em; text-shadow:0 .08em 0 #24140a; }
+.medallon { display:grid; place-items:center; width:2.7em; height:2.7em; border-radius:50%; background:radial-gradient(circle at 35% 30%,#8a6234,#2f1c0a); border:.14em solid var(--oro); box-shadow:inset 0 0 .4em rgba(0,0,0,.7),0 .1em .2em rgba(0,0,0,.5); }
+.rec img { width:2.2em; height:2.2em; filter:drop-shadow(0 .06em .06em rgba(0,0,0,.6)); }
+.rec b { font-family:Georgia,serif; font-size:1.5em; }
+#barra-tiempo { border:.22em solid transparent; border-image:linear-gradient(#ffe896,var(--oro2)) 1; border-radius:0; background:#1d1008; clip-path:inset(0 round .7em); box-shadow:none; filter:drop-shadow(0 .2em .3em rgba(0,0,0,.55)); }
+#tiempo-fill { background:linear-gradient(#c9ff8a,#5cc236 55%,#3a9a22); box-shadow:inset 0 .25em .3em rgba(255,255,255,.4); }
+.btn-redondo,.bonus-btn { border:.2em solid var(--oro); box-shadow:0 .25em .5em rgba(0,0,0,.55), inset 0 0 .6em rgba(0,0,0,.6), inset 0 .15em .2em rgba(255,255,255,.25); }
+.btn-redondo { position:absolute; left:max(1vmin,env(safe-area-inset-left,0)); bottom:calc(max(1vmin,env(safe-area-inset-bottom,0)) + 8.5vmin); width:min(7.6vmin,56px); height:min(7.6vmin,56px); border-radius:50%; background:radial-gradient(circle at 35% 30%,#8a6234,#2f1c0a); cursor:pointer; padding:.7em; display:grid; place-items:center; }
+.btn-redondo svg { width:100%; height:100%; }
+.bonus-btn { display:grid; place-items:center; padding:0; } .bonus-btn svg { width:62%; height:62%; filter:drop-shadow(0 .06em .06em rgba(0,0,0,.6)); position:relative; z-index:1; }
+.bonus-btn u { position:absolute; left:0; right:0; bottom:0; width:auto!important; height:0; background:linear-gradient(rgba(120,230,80,.55),rgba(60,160,40,.75)); }
+.bonus-btn.lista { animation:pulso 1s infinite; box-shadow:0 0 1.2em #ffd23f, 0 .25em .5em rgba(0,0,0,.55); } .bonus-btn.activo u { background:linear-gradient(rgba(255,200,80,.6),rgba(230,140,30,.8)); }
+.btn-mini,.btn { text-shadow:0 .08em 0 rgba(0,0,0,.35); }
+.caja { position:relative; background:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 3px,rgba(255,255,255,.03) 3px 7px),linear-gradient(var(--madera1),var(--madera2)); border:.5vmin solid transparent; border-image:linear-gradient(135deg,#ffe896,var(--oro) 30%,var(--oro2) 55%,#ffe27a 80%,var(--oro2)) 1; border-radius:0; animation:entra .35s cubic-bezier(.2,1.3,.4,1); max-width:min(92vw,560px); }
+@keyframes entra { from { transform:scale(.8); opacity:0; } }
+.caja h2 { font-family:"Palatino Linotype",Georgia,serif; letter-spacing:.02em; }
+.caja .sub { margin:.2em 0 .6em; opacity:.95; } .metas { list-style:none; padding:0; margin:0 0 .6em; text-align:left; display:inline-block; font-weight:700; color:#fff4d6; font-size:min(3vmin,19px); } .metas b { color:var(--oro); }
+.caja .consejo { font-size:min(2.4vmin,15px); opacity:.8; font-weight:600; max-width:30em; }
+#ov-cuerpo p { margin:.4em 0; }
+/* ===== Mapa de niveles ===== */
+#mapa-niveles { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:3vmin 2vw; z-index:3; }
+#mapa-niveles header { text-align:center; background:linear-gradient(var(--madera1),var(--madera2)); border:.4vmin solid var(--oro); padding:1vmin 4vmin; border-radius:1.2vmin; box-shadow:0 .8vmin 2vmin rgba(0,0,0,.5); }
+#mapa-niveles h2 { margin:0; color:var(--oro); font-size:min(6vmin,40px); text-shadow:0 .08em 0 #24140a; } #mapa-niveles p { margin:.2em 0 0; color:#fff4d6; font-weight:700; font-size:min(2.6vmin,17px); }
+#ruta-niveles { position:relative; flex:1; width:min(96vw,1000px); } #ruta-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+.nodo { position:absolute; transform:translate(-50%,-50%); width:min(11vmin,86px); height:min(11vmin,86px); border-radius:50%; border:.3vmin solid var(--oro); font:inherit; font-family:Georgia,serif; font-weight:900; font-size:min(5vmin,34px); color:#fff; cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#a8f26b,#3d9a22); box-shadow:0 .5vmin 1vmin rgba(0,0,0,.5), inset 0 -.5vmin .8vmin rgba(0,0,0,.25); text-shadow:0 .08em 0 #1e4a0e; transition:transform .12s; }
+.nodo:hover:not(:disabled) { transform:translate(-50%,-50%) scale(1.1); } .nodo:disabled { background:radial-gradient(circle at 35% 30%,#9a9a9a,#555); cursor:not-allowed; color:#ddd; text-shadow:none; }
+.nodo.actual { animation:pulso 1.2s infinite; box-shadow:0 0 1.5em #ffd23f,0 .5vmin 1vmin rgba(0,0,0,.5); } .nodo .est { position:absolute; left:50%; top:96%; transform:translateX(-50%); font-size:.42em; letter-spacing:.05em; white-space:nowrap; color:#4a3a28; text-shadow:0 .05em 0 #1a1008; } .nodo .est .on { color:#ffd23f; }

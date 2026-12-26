@@ -25,15 +25,21 @@
 </main>
 <canvas id="juego" hidden></canvas>
 <div id="hud" hidden>
-  <div id="panel-obj" class="panel"><ul id="lista-obj"></ul></div>
+  <div id="panel-obj" class="panel"><div class="cab" id="etq-nivel">Nivel</div><ul id="lista-obj"></ul></div>
   <div id="panel-rec" class="panel"></div>
   <div id="puntos" class="etiqueta">Puntos: 0</div>
   <div id="barra-tiempo"><div id="tiempo-fill"></div><span id="tiempo-txt"></span></div>
   <div id="bonus"></div>
   <button id="btn-menu-juego" class="btn-mini">Menú</button>
+  <button id="btn-sonido" class="btn-redondo" aria-label="Sonido"></button>
   <div id="toast"></div>
 </div>
-<div id="overlay" hidden><div class="caja"><h2 id="ov-titulo"></h2><div id="ov-estrellas"></div><p id="ov-texto"></p><div class="botones" id="ov-botones"></div></div></div>
+<main id="mapa-niveles" hidden>
+  <header><h2>Praderas del Reino</h2><p>Restaura los caminos y rescata a la princesa</p></header>
+  <div id="ruta-niveles"><svg id="ruta-svg" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></div>
+  <button class="btn" id="btn-volver">Volver</button>
+</main>
+<div id="overlay" hidden><div class="caja"><h2 id="ov-titulo"></h2><div id="ov-cuerpo"></div><div class="botones" id="ov-botones"></div></div></div>
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

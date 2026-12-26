@@ -112,3 +112,7 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 - [MobyGames](https://mobygames.com/game/42228/my-kingdom-for-the-princess)
 - [148Apps – reseña iOS](https://www.148apps.com/reviews/kingdom-princess-review) · [Android Headlines](https://www.androidheadlines.com/2012/10/featured-game-review-my-kingdom-for-the-princess.html)
 - [App Store – versión HD](https://apps.apple.com/us/app/id377182568)
+
+## Estado actual (v0.4.0)
+- Hecho: motor de juego, cámara con zoom/arrastre, tarjeta de inicio, sonido sintetizado, efectos ambientales (humo, banderas, hojas, nieve), HUD con marcos, mapa de niveles, 10 niveles generados y verificados con bot (primavera, otoño, nieve).
+- Siguiente: más regiones, logros, minijuegos, modos de juego (fase futura), más pulido gráfico de rocas, troncos y puentes.
