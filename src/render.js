@@ -1,7 +1,7 @@
 // Capas estáticas del mundo, todo con formas orgánicas: río con meandros, caminos curvos, bosque natural.
 import { rng, crearCanvas, clamp } from './util.js';
 import * as A from './arte.js';
-const rr = A.rr;
+const rr = A.rr; const lgr = (c, x, y) => { const g = c.createRadialGradient(x - 0.04, y - 0.05, 0, x, y, 0.15); g.addColorStop(0, '#f0d878'); g.addColorStop(1, '#c0993a'); return g; };
 import { nodo, muestrearRio, radialLago, dentroLago, vecAgua } from './niveles.js';
 
 export const PAD = 2; // casillas de bosque alrededor del mapa
@@ -20,7 +20,7 @@ export class Mundo {
     [this.caminos, this.cc] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
     [this.copas, this.ck] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
     [this.cs, this.cc, this.ck].forEach((c) => { c.setTransform(dpr * T, 0, 0, dpr * T, PAD * dpr * T, PAD * dpr * T); });
-    this.geometria(); this.planificarTerreno(); this.dibujarSuelo(); this.dibujarRelieve(); this.dibujarCaminos(); this.dibujarBosque();
+    this.semilla = (m0 => { let h = 0; for (const ch of String(m0.def.id)) h = (h * 31 + ch.charCodeAt(0)) % 997; return h; })(mapa); this.geometria(); this.planificarTerreno(); this.dibujarSuelo(); this.dibujarRelieve(); this.dibujarCaminos(); this.dibujarBosque();
   }
   esCamino(x, y) { const m = this.mapa; if (x < 0 || y < 0 || x >= m.cols || y >= m.rows) return false; const t = m.terreno[y][x]; return t === 'c' || t === 'u'; }
 
@@ -54,6 +54,8 @@ export class Mundo {
     v.lagos.forEach((l) => { const n = Math.ceil((l.rx + l.ry) * 4); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, f = radialLago(l, a), ex = Math.cos(a) * l.rx * f, ey = Math.sin(a) * l.ry * f, ca = Math.cos(l.ang), sa = Math.sin(l.ang), x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca; const nx = Math.cos(a) / l.rx, ny = Math.sin(a) / l.ry, nl = Math.hypot(nx, ny), ux = (nx * ca - ny * sa) / nl, uy = (nx * sa + ny * ca) / nl; if (inM(x, y)) this.orillas.push({ x, y, tx: -uy, ty: ux, nx: ux, ny: uy, ph: k * 0.9 }); } });
   }
   dAgua(x, y) { const g = this.dg, i = clamp(Math.floor((x - g.gx0) * g.S), 0, g.gw - 1), j = clamp(Math.floor((y - g.gy0) * g.S), 0, g.gh - 1); return g.d[j * g.gw + i]; }
+  // densidad de bosque: manchas grandes y suaves (arboledas y praderas abiertas)
+  arboleda(x, y) { const v = (Math.sin(x * 0.37 + 1.3 + this.semilla) * Math.cos(y * 0.45 + 0.4) + 0.7 * Math.sin(x * 0.83 - y * 0.69 + 2 + this.semilla * 2) + 0.35 * Math.sin(x * 1.7 + y * 1.3)) / 2.05; return clamp((v * 0.5 + 0.5 - 0.3) * 2.6, 0, 1); }
   punto(s, t) { const u = 1 - t; if (s.c) return [u * u * s.a[0] + 2 * u * t * s.c[0] + t * t * s.b[0], u * u * s.a[1] + 2 * u * t * s.c[1] + t * t * s.b[1]]; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; }
   distCamino(x, y) { let d = 9; for (const p of this.vial) { const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) d = q; } return d; }
 
@@ -74,6 +76,8 @@ export class Mundo {
     for (let i = 0; i < 280; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.55 || dd > 1.4) continue; A.roca(c, x, y, 0.03 + r() * 0.05, i, false); }
     for (let i = 0; i < 150; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y), s = r() > 0.5 ? 1 : -1; if (dd < 0.5 || dd > 0.68) continue;
       for (let k = 0; k < 5; k++) { c.beginPath(); c.moveTo(x + k * 0.03, y); c.quadraticCurveTo(x + k * 0.03 + s * 0.04, y - 0.15, x + k * 0.03 + s * 0.08, y - 0.3 - r() * 0.15); c.strokeStyle = '#4d9a3a'; c.lineWidth = 0.02; c.stroke(); c.beginPath(); c.ellipse(x + k * 0.03 + s * 0.08, y - 0.33, 0.015, 0.05, 0, 0, 7); c.fillStyle = '#6b4220'; c.fill(); } }
+    // manchas de flores en las praderas
+    { const cols = ['#ff6b8b', '#ffffff', '#ffb347', '#b69cff', '#ff5252', '#ffe066']; for (let n = 0; n < 420 && th.hierba; n++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H; if (this.arboleda(x, y) > 0.3 || this.dAgua(x, y) < 1.7) continue; const col = cols[Math.floor(r() * cols.length)], k = 5 + Math.floor(r() * 8); for (let q = 0; q < k; q++) A.flor(c, x + (r() - 0.5) * 0.8, y + (r() - 0.5) * 0.5, 1.1 + r() * 0.5, col); } }
     // patios de tierra bajo los edificios
     [...m.productores, ...m.decorados].forEach((e) => { for (let i = 0; i < 14; i++) mancha(e.x + e.w / 2 + (r() - 0.5) * e.w * 1.2, e.y + e.h * 0.8 + (r() - 0.5) * 0.7, 0.45 + r() * 0.4, ['#8a6c3e', '#a38552', '#7a5c32'][i % 3], '77'); });
     // matas, flores y hierba suelta (posiciones libres, sin patrón de casillas)
@@ -116,9 +120,9 @@ export class Mundo {
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
       if (this.enMeseta(x, y, 1.18) || this.enCampo(x, y)) continue;
       const d = this.distCamino(x, y); if (d < 0.78) continue;
-      let prob = d < 1.7 ? 0.2 : d < 3.2 ? 0.48 : 1; if (this.claros.some((o) => Math.hypot(x - o.x, (y - o.y) * 1.2) < o.rad)) prob *= 0.07;
+      const fuera = x < -0.2 || y < -0.2 || x > m.cols + 0.2 || y > m.rows + 0.2, gr = this.arboleda(x, y); let prob = (d < 1.7 ? 0.1 : d < 3.2 ? 0.3 : 0.7) * (fuera ? 0.55 + gr * 0.6 : 0.1 + gr * 0.9); if (this.claros.some((o) => Math.hypot(x - o.x, (y - o.y) * 1.2) < o.rad)) prob *= 0.05;
       if (r() > prob) continue;
-      const sp = 0.8 + r() * 0.3; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
+      const sp = 0.85 + r() * 0.35 - gr * 0.12; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
       pts.push([x, y, d]);
     }
     this.arboles = [];
@@ -136,6 +140,9 @@ export class Mundo {
     // rocas sueltas, tocones y arbustos a media sombra
     for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.dAgua(x, y) < 1.2 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
       items.push({ y, f: () => (k < 0.5 ? A.roca(c, x, y + 0.1, 0.1 + r() * 0.14, n) : k < 0.8 ? A.arbusto(c, x, y, 0.6 + r() * 0.4, n) : A.tronco(c, x, y, 0.35, 0.07, r() * 0.4 - 0.2)) }); }
+    // praderas abiertas: matorrales y rocas agrupadas
+    for (let n = 0; n < 90; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.arboleda(x, y) > 0.25 || this.dAgua(x, y) < 1.3 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.8) continue;
+      const g = 1 + Math.floor(r() * 3); for (let q = 0; q < g; q++) { const bx = x + (r() - 0.5) * 0.9, by = y + (r() - 0.5) * 0.6, kk = r(), sz = 0.5 + r() * 0.5; items.push({ y: by, f: () => (kk < 0.6 ? A.arbusto(c, bx, by, sz, n * 7 + q) : A.roca(c, bx, by + 0.1, 0.08 + r() * 0.12, n + q))}); } }
     ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
     this.humos = A.efectos.humos.slice(); this.banderas = A.efectos.banderas.slice(); this.molinos = A.efectos.molinos.slice();
@@ -187,6 +194,11 @@ export class Mundo {
       rr(c, -w / 2, -h / 2, w, h, 0.08); c.fillStyle = nieve ? '#eef3f7' : o.tipo === 'trigo' ? '#b39648' : '#775a39'; c.fill();
       for (let i = 0; i < Math.floor(w / 0.15); i++) { const x = -w / 2 + 0.08 + i * 0.15; c.strokeStyle = nieve ? 'rgba(150,170,190,.5)' : o.tipo === 'trigo' ? (i % 2 ? '#8e7433' : '#cdb25f') : '#4a3622'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(x, -h / 2 + 0.06); c.lineTo(x, h / 2 - 0.06); c.stroke();
         if (!nieve) for (let k = 0; k < Math.floor(h / 0.17); k++) { const y = -h / 2 + 0.12 + k * 0.17 + rr2() * 0.03; c.beginPath(); if (o.tipo === 'trigo') { c.moveTo(x, y); c.lineTo(x + 0.02, y - 0.09); c.strokeStyle = '#e3cf86'; c.lineWidth = 0.018; c.stroke(); } else { c.arc(x, y, 0.045, 0, 7); c.fillStyle = k % 2 ? '#6f9a3c' : '#8cb64e'; c.fill(); } } }
+      // valla de madera con huecos y fardos de paja
+      const post = (x, y) => { c.fillStyle = '#5a3a1c'; c.fillRect(x - 0.025, y - 0.16, 0.05, 0.2); c.fillStyle = '#8a6030'; c.fillRect(x - 0.025, y - 0.16, 0.02, 0.2); };
+      const lado = (x0, y0, x1, y1) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.round(L / 0.42); c.strokeStyle = '#7a5528'; c.lineWidth = 0.035; for (let i = 0; i < n; i++) { if (rr2() < 0.12) continue; const ax = x0 + (x1 - x0) * i / n, ay = y0 + (y1 - y0) * i / n, bx = x0 + (x1 - x0) * (i + 1) / n, by = y0 + (y1 - y0) * (i + 1) / n; c.beginPath(); c.moveTo(ax, ay - 0.1); c.lineTo(bx, by - 0.1); c.moveTo(ax, ay - 0.04); c.lineTo(bx, by - 0.04); c.stroke(); } for (let i = 0; i <= n; i++) post(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); };
+      lado(-w / 2 - 0.2, h / 2 + 0.2, w / 2 + 0.2, h / 2 + 0.2); lado(-w / 2 - 0.2, -h / 2 - 0.2, -w / 2 - 0.2, h / 2 + 0.2);
+      if (o.tipo === 'trigo' && !nieve) for (let i = 0; i < 2; i++) { const hx = w / 2 + 0.35 + i * 0.3, hy = h / 2 - 0.1 - i * 0.12; c.beginPath(); c.ellipse(hx + 0.03, hy + 0.1, 0.16, 0.06, 0, 0, 7); c.fillStyle = 'rgba(0,0,0,.25)'; c.fill(); c.beginPath(); c.ellipse(hx, hy, 0.14, 0.13, 0, 0, 7); c.fillStyle = lgr(c, hx, hy); c.fill(); c.strokeStyle = 'rgba(110,80,20,.7)'; c.lineWidth = 0.014; c.stroke(); c.beginPath(); c.moveTo(hx - 0.1, hy - 0.02); c.lineTo(hx + 0.1, hy - 0.02); c.moveTo(hx - 0.09, hy + 0.04); c.lineTo(hx + 0.09, hy + 0.04); c.stroke(); }
       c.restore(); });
     // mesetas con acantilado
     this.mesetas.forEach((o) => {
