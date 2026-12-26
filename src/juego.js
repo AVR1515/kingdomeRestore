@@ -41,11 +41,16 @@ export class Juego {
     this.bonus = { vel: { carga: 0, activo: 0 }, mitad: { carga: 0, activo: 0 } };
     this.trabajadores = Array.from({ length: this.def.trabajadores + P.equipo }, (_, i) => { const [nx, ny] = nodo(m.inicio[0], m.inicio[1] - i); return { id: i, x: nx, y: ny, tx: m.inicio[0], ty: m.inicio[1] - i, camino: [], tarea: null, estado: 'libre', dir: 1, fase: 0, prog: 0, color: ['#3b6fd4', '#c8503a', '#3b9a5a'][i % 3] }; });
     this.guia = Perfil.datos.stats.partidas === 0 && this.def.id === '1.1' && this.modo === 'normal'; this.asignaciones = 0;
-    this.indexar(); this.hud.reiniciar(this); this.initAmbiente();
+    this.indexar(); this.puentes = this.calcPuentes(); this.hud.reiniciar(this); this.initAmbiente();
     this.hud.recursos(this.rec); this.hud.objetivos(this.listaObjetivos()); this.hud.puntos(0); this.hud.bonus(this.bonus, BONUS); this.hud.nivel(this.def);
     this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo);
   }
   empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
+  calcPuentes() {
+    const m = this.mapa, vis = new Set(), out = [];
+    for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) { if (m.terreno[y][x] !== 'u' || vis.has(x + ',' + y)) continue; const tiles = []; let cx = x; while (cx < m.cols && m.terreno[y][cx] === 'u') { vis.add(cx + ',' + y); tiles.push([cx, y]); cx++; } out.push({ tiles }); }
+    return out;
+  }
   indexar() { this.obsMap = new Map(); this.mapa.obstaculos.forEach((o) => { if (o.estado === 'activo') this.obsMap.set(o.x + ',' + o.y, o); }); }
   initAmbiente() {
     const tema = this.def.tema; this.amb = Array.from({ length: tema === 'nieve' ? 90 : 36 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.04, ph: Math.random() * 6.28, s: 0.5 + Math.random() }));
@@ -248,7 +253,8 @@ export class Juego {
     for (let i = 0; i < 90; i++) { const y = ((i * 0.41 + this.t * 0.18) % (m.rows + 4)) - 2, s = i % 2 ? 1 : -1, w = 1.28 + Math.sin(this.t * 1.6 + i) * 0.05, x = M.rx(y) + s * w + Math.sin(y * 2.1 + 0.3 + (s > 0 ? 2.5 : 0)) * 0.1;
       g.globalAlpha = 0.35 + 0.3 * Math.sin(this.t * 2 + i * 1.7); g.beginPath(); g.moveTo(x, y - 0.18); g.quadraticCurveTo(x + s * 0.06, y, x, y + 0.18); g.stroke(); }
     g.globalAlpha = 1;
-    for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) if (m.terreno[y][x] === 'u' && !this.obsMap.has(x + ',' + y)) { const [nx, ny] = nodo(x, y); this.poner('puente', nx, ny, 1.3, 1.3, 0.65, 0.65, (c) => A.dibujarPuente(c, false)); }
+    this.puentes.forEach((pt) => { const a = nodo(...pt.tiles[0]), b = nodo(...pt.tiles[pt.tiles.length - 1]), n = pt.tiles.length, mask = pt.tiles.map(([x, y]) => this.obsMap.has(x + ',' + y)), ang = Math.max(-0.25, Math.min(0.25, Math.atan2(b[1] - a[1], b[0] - a[0] || 1))), mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, Ln = n + 0.5;
+      const s = this.spr('pte' + n + mask.map(Number).join(''), Ln + 0.6, 2.4, (Ln + 0.6) / 2, 1.2, (c) => A.puenteLargo(c, n, mask)); g.save(); g.translate(mx, my); g.rotate(ang); g.drawImage(s.c, -s.ox, -s.oy, s.w, s.h); g.restore(); });
     this.reparados.forEach((o) => { if (o.tipo === 'camino_roto') { const [nx, ny] = nodo(o.x, o.y); this.poner('rep', nx, ny, 1, 1, 0.5, 0.5, A.dibujarCaminoReparado); } });
     g.drawImage(M.copas, -PAD, -PAD, M.W, M.H);
     M.dibujarArboles(g, this.baja ? 0 : this.t, { x0: -this.cam.x / k - PAD, x1: (W - this.cam.x) / k - PAD, y0: -this.cam.y / k - PAD, y1: (H - this.cam.y) / k - PAD });
@@ -292,12 +298,15 @@ export class Juego {
     g.globalCompositeOperation = 'lighter';
     if (!this.baja) for (let i = 0; i < 4; i++) { const x0 = W * (0.05 + i * 0.27) + Math.sin(this.t * 0.2 + i) * 20, wd = W * 0.07, a = 0.035 + 0.025 * Math.sin(this.t * 0.6 + i * 2); g.fillStyle = `rgba(255,236,170,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wd, 0); g.lineTo(x0 + wd + H * 0.55, H); g.lineTo(x0 + H * 0.55, H); g.closePath(); g.fill(); }
     g.globalCompositeOperation = 'source-over';
+    // gradación de color: menos saturación y un tono cálido, como una pintura envejecida
+    g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.22)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,244,226,.32)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : cre ? 'rgba(190,140,255,.5)' : cen ? 'rgba(255,150,80,.5)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, cre ? 'rgba(30,20,110,.55)' : cen ? 'rgba(90,30,20,.5)' : 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,15,30,.42)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
   dibujarObs(o) {
     const k = o.tipo, sac = o.sacudir > 0 ? Math.sin(o.sacudir * 40) * 0.04 : 0, [nx, ny] = nodo(o.x, o.y), x = nx + sac, y = ny + 0.05;
-    const fn = { arbol: A.obsArbol, roca: A.obsRoca, camino_roto: A.obsCaminoRoto, puente_roto: (c) => A.dibujarPuente(c, true), maleza: A.obsMaleza, barricada: A.obsBarricada, hielo: A.obsHielo }[k];
+    const fn = { arbol: A.obsArbol, roca: A.obsRoca, camino_roto: A.obsCaminoRoto, puente_roto: () => {}, maleza: A.obsMaleza, barricada: A.obsBarricada, hielo: A.obsHielo }[k];
     this.poner('obs-' + k, x, y, 1.9, 1.9, 0.95, 1.1, fn);
   }
   dibujarPila(p) {

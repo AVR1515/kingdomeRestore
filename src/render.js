@@ -1,12 +1,13 @@
 // Capas estáticas del mundo, todo con formas orgánicas: río con meandros, caminos curvos, bosque natural.
 import { rng, crearCanvas, clamp } from './util.js';
 import * as A from './arte.js';
+const rr = A.rr;
 import { nodo } from './niveles.js';
 
 export const PAD = 2; // casillas de bosque alrededor del mapa
 const TEMAS = {
-  primavera: { base: '#4d8d34', grandes: ['#3a7a2b', '#6cae45', '#5a9b3a', '#2f6a27', '#7bbb4d'], finas: ['#3f7a2c', '#63a83f', '#4e9334', '#7abd4d', '#2f6a27'], arena: ['#e4cd92', '#d3b878', '#b9a474'], hierba: true },
-  otono: { base: '#718a2f', grandes: ['#8a7a2a', '#a8892e', '#6b8a2e', '#7a6a25', '#9a6b2a'], finas: ['#8a7a2a', '#a8892e', '#6b8a2e', '#b5762a', '#7a6a25'], arena: ['#e0c68a', '#cfb070', '#b59c68'], hierba: true },
+  primavera: { base: '#56753a', grandes: ['#486531', '#6a8845', '#5d7d3c', '#3d5629', '#788f4c'], finas: ['#4b6b33', '#668543', '#567537', '#7b9650', '#3d5629'], arena: ['#e4cd92', '#d3b878', '#b9a474'], hierba: true },
+  otono: { base: '#6c7338', grandes: ['#7e7234', '#9a8038', '#66783a', '#725f2c', '#8a6232'], finas: ['#7e7234', '#9a8038', '#66783a', '#a06c30', '#725f2c'], arena: ['#e0c68a', '#cfb070', '#b59c68'], hierba: true },
   crepusculo: { base: '#3f7a6a', grandes: ['#2f6a5f', '#4f9a80', '#3a7a78', '#2a5a63', '#6ab59a'], finas: ['#2f6a5f', '#4f9a80', '#5a7ab0', '#7a60b0', '#2a5a63'], arena: ['#d9c8e6', '#bfa9d3', '#9f8cb8'], hierba: true },
   ceniza: { base: '#6b5a4c', grandes: ['#5a4a3e', '#7a6656', '#4c3e34', '#8a7260', '#6a4a3a'], finas: ['#5a4a3e', '#7a6656', '#8a5a3a', '#a06a42', '#4c3e34'], arena: ['#c9a878', '#b08a5c', '#8f7048'], hierba: true },
   nieve: { base: '#dde8f1', grandes: ['#ffffff', '#cfdeed', '#eaf2fa', '#b9cce0', '#f6fbff'], finas: ['#ffffff', '#d6e4f1', '#c4d6e8', '#eef5fb', '#b9cce0'], arena: ['#f1f5f9', '#d8e2ec', '#bccad8'], hierba: false },
@@ -19,7 +20,7 @@ export class Mundo {
     [this.caminos, this.cc] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
     [this.copas, this.ck] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
     [this.cs, this.cc, this.ck].forEach((c) => { c.setTransform(dpr * T, 0, 0, dpr * T, PAD * dpr * T, PAD * dpr * T); });
-    this.geometria(); this.dibujarSuelo(); this.dibujarCaminos(); this.dibujarBosque();
+    this.geometria(); this.planificarTerreno(); this.dibujarSuelo(); this.dibujarRelieve(); this.dibujarCaminos(); this.dibujarBosque();
   }
   esCamino(x, y) { const m = this.mapa; if (x < 0 || y < 0 || x >= m.cols || y >= m.rows) return false; const t = m.terreno[y][x]; return t === 'c' || t === 'u'; }
 
@@ -107,13 +108,15 @@ export class Mundo {
       const x = -PAD + r() * this.W, y = -PAD + r() * this.H;
       if (Math.abs(x - this.rx(y)) < 2.35 || enEdificio(x, y) || ed.some((e) => x > e.x - 1.3 && x < e.x + e.w + 1.3 && y > e.y - 0.3 && y < e.y + e.h + 1.9)) continue;
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
-      const d = this.distCamino(x, y); if (d < 0.62) continue;
-      if (r() > clamp((d - 0.62) / 2.4, 0.04, 1)) continue;
-      const sp = 0.5 + r() * 0.14; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
+      if (this.enMeseta(x, y, 1.18) || this.enCampo(x, y)) continue;
+      const d = this.distCamino(x, y); if (d < 0.78) continue;
+      let prob = d < 1.7 ? 0.2 : d < 3.2 ? 0.48 : 1; if (this.claros.some((o) => Math.hypot(x - o.x, (y - o.y) * 1.2) < o.rad)) prob *= 0.07;
+      if (r() > prob) continue;
+      const sp = 0.8 + r() * 0.3; if (pts.some((p) => Math.hypot(p[0] - x, p[1] - y) < sp)) continue;
       pts.push([x, y, d]);
     }
     this.arboles = [];
-    pts.forEach(([x, y, d], i) => { const k = r(), s = Math.round((1.0 + r() * 0.55) * 4) / 4, v = i % 4, rb = r();
+    pts.forEach(([x, y, d], i) => { const k = r(), s = Math.round((0.8 + r() * 0.5) * 4) / 4, v = i % 4, rb = r();
       let tipo, pal = null, sz = s;
       if (tema === 'nieve') { if (k < 0.6) tipo = 'pinoNieve'; else { tipo = 'arbol'; pal = 'nieve'; sz = s * 0.95; } }
       else if (tema === 'crepusculo' || tema === 'ceniza') { if (d < 1.4 && k > 0.6) { tipo = 'arbusto'; sz = Math.round((0.8 + rb * 0.5) * 4) / 4; } else if (k < 0.18) tipo = 'pino'; else { tipo = 'arbol'; pal = tema === 'crepusculo' ? (k < 0.45 ? 'magia' : k < 0.75 ? 'azul' : 'oscuro') : (k < 0.5 ? 'brasa' : k < 0.85 ? 'seco' : 'otono'); } }
@@ -121,10 +124,11 @@ export class Mundo {
       else if (k < (tema === 'otono' ? 0.12 : 0.2)) tipo = 'pino';
       else { tipo = 'arbol'; pal = tema === 'otono' ? (k < 0.4 ? 'otono' : k < 0.65 ? 'oro' : k < 0.85 ? 'verde' : 'oscuro') : (k < 0.58 ? 'verde' : k < 0.86 ? 'oscuro' : (k < 0.94 ? 'oro' : 'otono')); }
       this.arboles.push({ x, y, tipo, pal, v, s: sz, ph: r() * 6.28 }); });
+    this.mesetas.forEach((o, i) => { const rm = rng(300 + i); for (let k = 0; k < 2 + Math.floor(o.rx * 1.6); k++) { const a = rm() * 6.28, d = rm() * 0.62; const px = o.x + Math.cos(a) * o.rx * d, py = o.y + Math.sin(a) * o.ry * d + 0.05; const sc = rm(); this.arboles.push({ x: px, y: py, tipo: sc < 0.25 ? 'pino' : sc < 0.45 ? 'arbusto' : 'arbol', pal: tema === 'nieve' ? 'nieve' : tema === 'otono' ? 'otono' : tema === 'crepusculo' ? 'azul' : tema === 'ceniza' ? 'seco' : 'oscuro', v: k % 4, s: sc < 0.45 && sc >= 0.25 ? 0.75 : 0.9, ph: rm() * 6.28 }); } });
     this.arboles.sort((p, q) => p.y - q.y);
     this.arboles.forEach((a) => { const k = a.tipo === 'arbusto' ? 0.55 : 1; A.suave(c, a.x + 0.38 * a.s * k, a.y + 0.03, 0.8 * a.s * k, 0.2 * a.s * k, 0.3); });
     // rocas sueltas, tocones y arbustos a media sombra
-    for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (Math.abs(x - this.rx(y)) < 2.2 || enEdificio(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
+    for (let n = 0; n < 160; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (Math.abs(x - this.rx(y)) < 2.2 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.7) continue; const k = r();
       items.push({ y, f: () => (k < 0.5 ? A.roca(c, x, y + 0.1, 0.1 + r() * 0.14, n) : k < 0.8 ? A.arbusto(c, x, y, 0.6 + r() * 0.4, n) : A.tronco(c, x, y, 0.35, 0.07, r() * 0.4 - 0.2)) }); }
     ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
@@ -148,5 +152,49 @@ export class Mundo {
       const sp = this.spriteArbol(a), sk = (Math.sin(t * 1.5 + a.ph + a.x * 0.35) * 0.65 + Math.sin(t * 0.55 - a.x * 0.15 + a.y * 0.1) * 0.9) * amp[a.tipo];
       g.save(); g.translate(a.x, a.y); g.transform(1, 0, sk, 1, 0, 0); g.drawImage(sp.cv, -sp.hw, -sp.up, sp.w, sp.h); g.restore();
     }
+  }
+
+  // ----- relieve y cultivos -----
+  planificarTerreno() {
+    const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo]; this.mesetas = []; this.campos = []; this.claros = [];
+    const cerca = (x, y, mx) => ed.some((e) => x > e.x - mx && x < e.x + e.w + mx && y > e.y - mx && y < e.y + e.h + mx);
+    for (let n = 0; n < 900 && this.mesetas.length < 5 && n < 900; n++) {
+      const rx = 1.3 + r() * 1.2, ry = rx * 0.72, x = 3 + r() * (m.cols - 6), y = 2.5 + r() * (m.rows - 5);
+      if (Math.abs(x - this.rx(y)) < rx + 3.4 || Math.hypot(x - 2, y - 16) < rx + 3.5 || cerca(x, y, rx + 1.4) || this.mesetas.some((o) => Math.hypot(o.x - x, (o.y - y) * 1.4) < o.rx + rx + 1.6) || this.distCamino(x, y) < rx + 1.5) continue;
+      this.mesetas.push({ x, y, rx, ry, ph: r() * 6, ph2: r() * 6 });
+    }
+    for (let n = 0; n < 600 && this.campos.length < 3; n++) {
+      const w = 2.4 + r() * 0.8, h = 1.5 + r() * 0.5, x = r() * m.cols, y = 2 + r() * (m.rows - 3), d = this.distCamino(x, y);
+      if (Math.abs(x - this.rx(y)) < w / 2 + 2.8 || d < 1.7 || d > 3.6 || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
+      this.campos.push({ x, y, w, h, ang: (r() - 0.5) * 0.3, tipo: r() < 0.55 ? 'trigo' : 'huerto' });
+    }
+    for (let i = 0; i < 9; i++) this.claros.push({ x: -PAD + r() * this.W, y: -PAD + r() * this.H, rad: 2 + r() * 2.2 });
+  }
+  enMeseta(x, y, k = 1) { return this.mesetas.some((o) => ((x - o.x) / (o.rx * k)) ** 2 + ((y - o.y - 0.3) / (o.ry * k + 0.55)) ** 2 < 1); }
+  enCampo(x, y) { return this.campos.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.5 && Math.abs(y - o.y) < o.h / 2 + 0.5); }
+  dibujarRelieve() {
+    const c = this.cs, nieve = this.mapa.def.tema === 'nieve', rr2 = rng(55);
+    const forma = (o, dy, k = 1) => { c.beginPath(); for (let i = 0; i <= 56; i++) { const a = i / 56 * 6.2832, rad = (1 + 0.1 * Math.sin(3 * a + o.ph) + 0.07 * Math.sin(5 * a + o.ph2)) * k, x = o.x + Math.cos(a) * o.rx * rad, y = o.y + dy + Math.sin(a) * o.ry * rad; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); };
+    // cultivos
+    this.campos.forEach((o) => { c.save(); c.translate(o.x, o.y); c.rotate(o.ang); const w = o.w, h = o.h;
+      rr(c, -w / 2 - 0.12, -h / 2 - 0.12, w + 0.24, h + 0.24, 0.12); c.fillStyle = nieve ? '#d9d4c8' : '#6a5233'; c.fill();
+      rr(c, -w / 2, -h / 2, w, h, 0.08); c.fillStyle = nieve ? '#eef3f7' : o.tipo === 'trigo' ? '#b39648' : '#775a39'; c.fill();
+      for (let i = 0; i < Math.floor(w / 0.15); i++) { const x = -w / 2 + 0.08 + i * 0.15; c.strokeStyle = nieve ? 'rgba(150,170,190,.5)' : o.tipo === 'trigo' ? (i % 2 ? '#8e7433' : '#cdb25f') : '#4a3622'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(x, -h / 2 + 0.06); c.lineTo(x, h / 2 - 0.06); c.stroke();
+        if (!nieve) for (let k = 0; k < Math.floor(h / 0.17); k++) { const y = -h / 2 + 0.12 + k * 0.17 + rr2() * 0.03; c.beginPath(); if (o.tipo === 'trigo') { c.moveTo(x, y); c.lineTo(x + 0.02, y - 0.09); c.strokeStyle = '#e3cf86'; c.lineWidth = 0.018; c.stroke(); } else { c.arc(x, y, 0.045, 0, 7); c.fillStyle = k % 2 ? '#6f9a3c' : '#8cb64e'; c.fill(); } } }
+      c.restore(); });
+    // mesetas con acantilado
+    this.mesetas.forEach((o) => {
+      const gs = c.createRadialGradient(o.x + 0.3, o.y + 0.9, 0, o.x + 0.3, o.y + 0.9, o.rx * 1.5); gs.addColorStop(0, 'rgba(10,20,8,.45)'); gs.addColorStop(1, 'rgba(10,20,8,0)'); c.save(); c.translate(0, 0); c.fillStyle = gs; c.beginPath(); c.ellipse(o.x + 0.3, o.y + 0.9, o.rx * 1.5, o.ry * 1.3, 0, 0, 7); c.fill(); c.restore();
+      const H = 0.8, N = 18, claro = [166, 154, 128], oscuro = [78, 68, 54];
+      for (let k = N; k >= 0; k--) { const t = k / N, col = claro.map((v, i) => Math.round(v + (oscuro[i] - v) * Math.min(1, t * 1.1))); forma(o, H * t); c.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`; c.fill(); }
+      for (let i = 1; i < 5; i++) { forma(o, H * i / 5); c.strokeStyle = 'rgba(40,30,20,.28)'; c.lineWidth = 0.018; c.stroke(); }
+      for (let i = 0; i < 16; i++) { const a = 0.15 + rr2() * 2.85, px = o.x + Math.cos(a) * o.rx * 0.98, py = o.y + Math.sin(a) * o.ry * 0.98; c.beginPath(); c.moveTo(px, py); c.lineTo(px + (rr2() - 0.5) * 0.06, py + H * (0.5 + rr2() * 0.5)); c.strokeStyle = 'rgba(30,22,14,.38)'; c.lineWidth = 0.016; c.stroke(); }
+      forma(o, H); c.strokeStyle = 'rgba(25,18,10,.5)'; c.lineWidth = 0.03; c.stroke();
+      forma(o, 0); const gt = c.createRadialGradient(o.x - o.rx * 0.3, o.y - o.ry * 0.3, 0, o.x, o.y, o.rx * 1.1); gt.addColorStop(0, nieve ? '#f8fbfd' : '#86a05a'); gt.addColorStop(1, nieve ? '#dfe9f1' : '#5f7d3f'); c.fillStyle = gt; c.fill();
+      forma(o, 0); c.strokeStyle = 'rgba(214,204,170,.75)'; c.lineWidth = 0.05; c.stroke();
+      for (let i = 0; i < 30; i++) { const a = rr2() * 6.28, d = Math.sqrt(rr2()) * 0.88; const x = o.x + Math.cos(a) * o.rx * d, y = o.y + Math.sin(a) * o.ry * d; c.beginPath(); c.arc(x, y, 0.05 + rr2() * 0.1, 0, 7); c.fillStyle = rr2() < 0.5 ? 'rgba(50,80,30,.35)' : 'rgba(160,190,100,.3)'; c.fill(); }
+      for (let i = 0; i < 4; i++) { const a = rr2() * 6.28, d = 0.4 + rr2() * 0.5; A.roca(c, o.x + Math.cos(a) * o.rx * d, o.y + Math.sin(a) * o.ry * d, 0.09 + rr2() * 0.1, i + 120, false); }
+      for (let i = 0; i < 6; i++) { const a = 0.2 + rr2() * 2.7, px = o.x + Math.cos(a) * o.rx * 1.0, py = o.y + H + Math.sin(a) * o.ry * 1.0 + 0.04; A.roca(c, px, py, 0.07 + rr2() * 0.1, i + 140, false); }
+    });
   }
 }
