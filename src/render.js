@@ -101,10 +101,10 @@ export class Mundo {
     capa(0.12, 'rgba(25,35,8,.22)'); capa(0.045, '#8a6a3a'); capa(0.0, '#b99a62'); capa(-0.05, '#c8ab72'); capa(-0.16, '#d3b87f', 0.9); capa(-0.3, 'rgba(228,208,160,.5)', 0.8);
     // plazas de tierra pisada en las bifurcaciones y explanada empedrada ante el castillo
     { const cr = rng(31), plaza = (x, y, R, emp) => { const g = (rr2, col) => { c.beginPath(); for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.2832, q = rr2 * (1 + Math.sin(an * 3 + x) * 0.07 + Math.sin(an * 5 + y) * 0.05); k ? c.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q * 0.9) : c.moveTo(x + q, y); } c.closePath(); c.fillStyle = col; c.fill(); };
-        g(R + 0.1, emp ? 'rgba(60,45,25,.45)' : '#8a6a3a'); g(R, emp ? '#9a948a' : '#b99a62'); g(R * 0.9, emp ? '#b7b1a4' : '#c8ab72');
+        g(R + 0.12, emp ? 'rgba(90,70,40,.35)' : '#8a6a3a'); g(R, emp ? '#a8a091' : '#b99a62'); g(R * 0.9, emp ? '#bcb4a2' : '#c8ab72');
         if (emp) { for (let i = 0; i < 70; i++) { const an = cr() * 6.28, d = Math.sqrt(cr()) * R * 0.88, sx = 0.1 + cr() * 0.07; c.save(); c.translate(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.9); c.rotate(cr() * 0.4); rr(c, -sx, -sx * 0.6, sx * 2, sx * 1.2, 0.03); c.fillStyle = ['#cdc8bb', '#a9a396', '#bfb9ab', '#d8d3c6'][Math.floor(cr() * 4)]; c.fill(); c.strokeStyle = 'rgba(50,45,38,.55)'; c.lineWidth = 0.012; c.stroke(); c.restore(); } } };
       for (let y = 0; y < m0.rows; y++) for (let x = 0; x < m0.cols; x++) { if (!this.esCamino(x, y)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.esCamino(x + dx, y + dy)) n++; }); if (n >= 3 && m0.terreno[y][x] === 'c') { const P = nodo(x, y); plaza(P[0], P[1], 0.78, false); } }
-      if (m0.castillo) { const P = nodo(m0.castillo.x + 1, m0.castillo.y + 3); plaza(P[0], P[1] + 0.2, 1.25, true); } }
+      if (m0.castillo) { const P = nodo(m0.castillo.x + 1, m0.castillo.y + 3); plaza(P[0], P[1] + 0.1, 0.95, true); } }
     // rodadas de carreta y hierba en el centro
     segs.forEach((sg) => { if (sg.len < 0.3) return; const n = Math.max(4, Math.ceil(sg.len / 0.1)); for (const off of [-0.15, 0.15]) { c.beginPath(); let pr = null; for (let i = 0; i <= n; i++) { const t0 = i / n, p0 = this.punto(sg, t0), p1 = this.punto(sg, Math.min(1, t0 + 0.02)), q0 = this.punto(sg, Math.max(0, t0 - 0.02)), dx = p1[0] - q0[0], dy = p1[1] - q0[1], l = Math.hypot(dx, dy) || 1, f = F(p0[0], p0[1]), x = p0[0] + f[0] - dy / l * off, y = p0[1] + f[1] + dx / l * off; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = 'rgba(105,78,40,.32)'; c.lineWidth = 0.05; c.lineCap = 'round'; c.stroke(); c.strokeStyle = 'rgba(240,222,175,.22)'; c.lineWidth = 0.015; c.stroke(); } });
     const rn = rng(17), pal = ['#d9cba9', '#c4b18b', '#b09d77', '#e5dabb', '#a8946c'];
@@ -187,7 +187,6 @@ export class Mundo {
     const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo]; this.mesetas = []; this.campos = []; this.claros = [];
     const cerca = (x, y, mx) => ed.some((e) => x > e.x - mx && x < e.x + e.w + mx && y > e.y - mx && y < e.y + e.h + mx);
     // colina del castillo
-    if (m.castillo) this.mesetas.push({ x: m.castillo.x + 1.5, y: m.castillo.y + 1.4, rx: 3.3, ry: 2.0, ph: 2.1, ph2: 4.3, castillo: true });
     for (let n = 0; n < 900 && this.mesetas.length < 5 && n < 900; n++) {
       const rx = 1.3 + r() * 1.2, ry = rx * 0.72, x = 3 + r() * (m.cols - 6), y = 2.5 + r() * (m.rows - 5);
       if (this.dAgua(x, y) < rx + 2.4 || Math.hypot(x - m.inicio[0], y - m.inicio[1]) < rx + 3.5 || cerca(x, y, rx + 1.4) || this.mesetas.some((o) => Math.hypot(o.x - x, (o.y - y) * 1.4) < o.rx + rx + 1.6) || this.distCamino(x, y) < rx + 1.5) continue;

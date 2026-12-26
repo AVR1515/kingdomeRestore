@@ -426,7 +426,25 @@ export function pozo(c, d) {
   [-0.3, 0.3].forEach((dx) => { c.fillStyle = '#6a4120'; c.fillRect(cx + dx - 0.025, cy - 0.5, 0.05, 0.5); }); c.beginPath(); c.moveTo(cx - 0.42, cy - 0.46); c.lineTo(cx, cy - 0.72); c.lineTo(cx + 0.42, cy - 0.46); c.closePath(); c.fillStyle = '#c04630'; c.fill(); c.strokeStyle = '#4a1a0a'; c.lineWidth = 0.02; c.stroke();
   c.strokeStyle = '#3a2410'; c.lineWidth = 0.014; c.beginPath(); c.moveTo(cx, cy - 0.46); c.lineTo(cx, cy - 0.12); c.stroke(); rr(c, cx - 0.05, cy - 0.14, 0.1, 0.09, 0.02); c.fillStyle = '#8a5a2b'; c.fill();
 }
-export function dibujarEdificio(c, tipo, d) { ({ casa, granja, aserradero, cantera, mina, castillo, molino, pozo })[tipo](c, d); }
+// Volumen 3D falso: el edificio se dibuja en un lienzo aparte; después se extruye hacia atrás-derecha (cara lateral oscurecida)
+// y se proyecta una sombra alargada sobre el suelo con la forma real del edificio.
+export function dibujarEdificio(c, tipo, d) {
+  const f = ({ casa, granja, aserradero, cantera, mina, castillo, molino, pozo })[tipo], tm = c.getTransform ? c.getTransform() : null;
+  if (!tm || typeof document === 'undefined' || tipo === 'pozo' && false) { f(c, d); return; }
+  const s = Math.hypot(tm.a, tm.b), cast = tipo === 'castillo', bx = d.x - 1.5, by = d.y - (cast ? 3.4 : 2.1), bw = d.w + 3.4, bh = d.y + d.h + 1.1 - by;
+  const mk = () => { const k = document.createElement('canvas'); k.width = Math.ceil(bw * s); k.height = Math.ceil(bh * s); return k; };
+  const A0 = mk(), g0 = A0.getContext('2d'); g0.setTransform(s, 0, 0, s, -bx * s, -by * s); f(g0, d);
+  const lado = mk(), gl = lado.getContext('2d'); gl.drawImage(A0, 0, 0); gl.globalCompositeOperation = 'source-atop'; gl.fillStyle = 'rgba(18,24,48,.52)'; gl.fillRect(0, 0, lado.width, lado.height);
+  const som = mk(), gs = som.getContext('2d'); gs.drawImage(A0, 0, 0); gs.globalCompositeOperation = 'source-in'; gs.fillStyle = '#0a1405'; gs.fillRect(0, 0, som.width, som.height);
+  const bxm = d.x + d.w * 0.5, bym = d.y + d.h * 0.97;
+  c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = 0.14; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
+  const N = cast ? 11 : 9, dx = cast ? 0.034 : 0.03, dy = cast ? 0.017 : 0.015;
+  for (let i = N; i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
+  c.drawImage(A0, bx, by, bw, bh);
+  // hierba y matas que abrazan la base para fundirla con el terreno
+  const r = rng(Math.floor(d.x * 31 + d.y * 17)), n = Math.round(d.w * 5);
+  for (let i = 0; i < n; i++) mataHierba(c, d.x - 0.1 + r() * (d.w + 0.5), d.y + d.h * (0.94 + r() * 0.1), 0.9 + r() * 0.7, i + 3);
+}
 
 // ---------- obrero v2 (más grande, con contorno suave y detalles) ----------
 export function obrero(c, x, y, dir, fase, trabajando, t, camisa = '#3b6fd4') {
