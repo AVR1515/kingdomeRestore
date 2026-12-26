@@ -25,7 +25,7 @@ export function arbol(c, x, y, s, pal, seed) {
   for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.0 + Math.sin(a) * d * 0.7, 0.22 + r() * 0.09, pal[0], pal[1], pal[2]); }
   for (let i = 0; i < 8; i++) { const a = -2.6 + r() * 1.7, d = 0.1 + r() * 0.26; blob(Math.cos(a) * d, -0.06 + Math.sin(a) * d * 0.7, 0.14 + r() * 0.07, '#ffffff22', pal[0], pal[1]); }
   c.save(); c.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 26; i++) { const a = -2.7 + r() * 2.0, d = r() * 0.42; c.beginPath(); c.ellipse(x + Math.cos(a) * d * s, cy + Math.sin(a) * d * 0.75 * s, 0.045 * s, 0.025 * s, a, 0, 7); c.fillStyle = 'rgba(235,255,170,.42)'; c.fill(); }
+  for (let i = 0; i < 26; i++) { const a = -2.7 + r() * 2.0, d = r() * 0.42; c.beginPath(); c.ellipse(x + Math.cos(a) * d * s, cy + Math.sin(a) * d * 0.75 * s, 0.045 * s, 0.025 * s, a, 0, 7); c.fillStyle = pal[0][1] === 'f' ? 'rgba(255,255,255,.55)' : 'rgba(235,255,170,.42)'; c.fill(); }
   c.restore();
   for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * 0.42 * s; c.beginPath(); c.arc(x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75, 0.012 * s, 0, 7); c.fillStyle = r() > 0.5 ? 'rgba(15,50,15,.5)' : 'rgba(215,245,150,.5)'; c.fill(); }
 }
@@ -243,7 +243,7 @@ export function flor(c, x, y, s, col) { for (let i = 0; i < 5; i++) { const a = 
 
 // =====================  ARTE v2 (más detalle, luz y volumen)  =====================
 export const efectos = { humos: [], banderas: [] };
-const suave = (c, x, y, rx, ry, a = 0.4) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(8,24,6,${a})`); g.addColorStop(1, 'rgba(8,24,6,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore(); };
+export const suave = (c, x, y, rx, ry, a = 0.4) => { c.save(); c.translate(x, y); c.scale(1, ry / rx); const g = c.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(8,24,6,${a})`); g.addColorStop(1, 'rgba(8,24,6,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, rx, 0, 7); c.fill(); c.restore(); };
 function piedras(c, x, y, w, h, seed, base = ['#d9ccb0', '#c9ba98', '#b8a784']) {
   const r = rng(seed); c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip();
   c.fillStyle = base[1]; c.fillRect(x, y, w, h);
@@ -399,4 +399,28 @@ export function pinoNieve(c, x, y, s) {
   for (let i = 0; i < 4; i++) { const yy = y - 0.18 * s - i * 0.22 * s, w = (0.4 - i * 0.075) * s, h = 0.4 * s;
     c.beginPath(); c.moveTo(x - w, yy); c.lineTo(x, yy - h); c.lineTo(x + w, yy); c.quadraticCurveTo(x, yy + 0.06 * s, x - w, yy); c.fillStyle = lg(c, x - w, 0, x + w, 0, [[0, '#3f8f6a'], [0.5, '#256a4c'], [1, '#144030']]); c.fill();
     c.beginPath(); c.moveTo(x - w * 0.95, yy - 0.01 * s); c.lineTo(x, yy - h * 0.98); c.lineTo(x + w * 0.5, yy - h * 0.45); c.quadraticCurveTo(x + w * 0.2, yy - h * 0.2, x + w * 0.65, yy - 0.04 * s); c.quadraticCurveTo(x, yy - 0.12 * s, x - w * 0.95, yy - 0.01 * s); c.fillStyle = 'rgba(250,253,255,.93)'; c.fill(); }
+}
+
+// ---------- obstáculos de regiones 2 y 3 ----------
+export function obsMaleza(c) {
+  const r = rng(77); sombra(c, 0.04, 0.2, 0.5, 0.15, 0.35);
+  for (let i = 0; i < 14; i++) { const a = r() * 6.28, d = r() * 0.28; esfera(c, Math.cos(a) * d, 0.05 + Math.sin(a) * d * 0.6, 0.15 + r() * 0.08, '#8ab04a', '#4f7a28', '#243d12'); }
+  c.strokeStyle = '#4a2f18'; c.lineWidth = 0.028; c.lineCap = 'round';
+  for (let i = 0; i < 12; i++) { const a = -3.0 + r() * 2.9, d = 0.2 + r() * 0.2; c.beginPath(); c.moveTo(Math.cos(a) * 0.05, 0.05); c.quadraticCurveTo(Math.cos(a) * d * 0.6, -0.12 + Math.sin(a) * 0.1, Math.cos(a) * d * 1.6, -0.1 + Math.sin(a) * d * 0.9); c.stroke(); }
+  for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * 0.36; c.beginPath(); c.moveTo(Math.cos(a) * d, Math.sin(a) * d * 0.5 - 0.05); c.lineTo(Math.cos(a) * d + 0.04, Math.sin(a) * d * 0.5 - 0.12); c.lineTo(Math.cos(a) * d + 0.07, Math.sin(a) * d * 0.5 - 0.04); c.fillStyle = '#e8dcbc'; c.fill(); }
+  for (let i = 0; i < 6; i++) { const a = r() * 6.28, d = r() * 0.3; esfera(c, Math.cos(a) * d, Math.sin(a) * d * 0.5 - 0.1, 0.04, '#ff8a8a', '#d02a3a', '#5a0a14'); }
+}
+export function obsBarricada(c) {
+  sombra(c, 0.05, 0.22, 0.55, 0.14, 0.38);
+  [[-0.42, 0.4], [-0.15, 0.55], [0.15, 0.5], [0.42, 0.4]].forEach(([x, h]) => { c.beginPath(); c.moveTo(x - 0.06, 0.2); c.lineTo(x - 0.06, 0.2 - h); c.lineTo(x, 0.2 - h - 0.1); c.lineTo(x + 0.06, 0.2 - h); c.lineTo(x + 0.06, 0.2); c.closePath(); c.fillStyle = lg(c, x - 0.06, 0, x + 0.06, 0, [[0, '#b98448'], [1, '#5a3a1a']]); c.fill(); c.strokeStyle = '#2a170a'; c.lineWidth = 0.018; c.stroke(); });
+  [-0.12, 0.1].forEach((y, i) => { c.save(); c.translate(0, y - 0.05); c.rotate(i ? -0.06 : 0.05); rr(c, -0.55, -0.05, 1.1, 0.1, 0.02); c.fillStyle = lg(c, 0, -0.05, 0, 0.05, [[0, '#c48a4a'], [1, '#6e4724']]); c.fill(); c.strokeStyle = '#2a170a'; c.lineWidth = 0.016; c.stroke(); c.restore(); });
+  c.strokeStyle = '#8a8a92'; c.lineWidth = 0.02; [-0.42, -0.15, 0.15, 0.42].forEach((x) => { c.beginPath(); c.arc(x, -0.1, 0.02, 0, 7); c.stroke(); });
+}
+export function obsHielo(c) {
+  const r = rng(91); sombra(c, 0.04, 0.2, 0.5, 0.14, 0.3);
+  [[0, 0, 0.32, 0.55], [-0.28, 0.1, 0.18, 0.32], [0.3, 0.08, 0.2, 0.4], [0.12, 0.14, 0.14, 0.22]].forEach(([x, y, w, h]) => {
+    c.beginPath(); c.moveTo(x - w, y + 0.1); c.lineTo(x - w * 0.6, y - h * 0.5); c.lineTo(x - w * 0.1, y - h); c.lineTo(x + w * 0.5, y - h * 0.6); c.lineTo(x + w, y + 0.1); c.closePath();
+    c.fillStyle = lg(c, x - w, y - h, x + w, y + 0.1, [[0, '#f4fdff'], [0.5, '#a6defa'], [1, '#4c97d4']]); c.fill(); c.strokeStyle = 'rgba(20,60,120,.6)'; c.lineWidth = 0.02; c.stroke();
+    c.beginPath(); c.moveTo(x - w * 0.5, y - h * 0.4); c.lineTo(x - w * 0.1, y - h * 0.9); c.lineTo(x + w * 0.1, y - h * 0.2); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); });
+  for (let i = 0; i < 6; i++) { const x = (r() - 0.5) * 0.7, y = -0.2 - r() * 0.3; c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(x - 0.012, y - 0.04, 0.024, 0.08); c.fillRect(x - 0.04, y - 0.012, 0.08, 0.024); }
 }

@@ -32,7 +32,8 @@ export class Hud {
   parpadeo(tipo) { const e = $('rec-' + tipo); e.classList.remove('falta'); void e.offsetWidth; e.classList.add('falta'); }
   objetivos(lista) { $('lista-obj').innerHTML = lista.map((o) => `<li class="${o.ok ? 'ok' : ''}"><span class="marca">${o.ok ? '✔' : '◆'}</span> ${o.texto}: <b>${o.ok ? '¡listo!' : o.falta + ' restantes'}</b></li>`).join(''); }
   puntos(p) { $('puntos').textContent = 'Puntos: ' + p; }
-  tiempo(rest, total) {
+  tiempo(rest, total, relajado = false, usado = 0) {
+    if (relajado) { const u = Math.floor(usado), txt = '∞  ' + Math.floor(u / 60) + ':' + String(u % 60).padStart(2, '0'); if (this.rt.txt !== txt) { $('tiempo-txt').textContent = txt; this.rt.txt = txt; } $('tiempo-fill').style.width = '100%'; $('tiempo-fill').classList.remove('poco'); return; }
     const s = Math.max(0, Math.ceil(rest)), txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
     if (this.rt.txt !== txt) { $('tiempo-txt').textContent = txt; this.rt.txt = txt; }
     const f = Math.max(0, rest / total); $('tiempo-fill').style.width = (f * 100).toFixed(1) + '%'; $('tiempo-fill').classList.toggle('poco', f < 0.2);
@@ -49,19 +50,21 @@ export class Hud {
     $('overlay').hidden = false; $('ov-titulo').textContent = titulo; $('ov-cuerpo').innerHTML = html;
     $('ov-botones').innerHTML = botones.map(([id, txt, cls]) => `<button class="btn ${cls || ''}" id="${id}">${txt}</button>`).join('');
   }
-  intro(def, objetivos, cb) {
-    this.caja(`Nivel ${def.id}: ${def.nombre}`, `<p class="sub">Restaura el camino hasta el castillo antes de que se acabe el tiempo.</p><ul class="metas">${objetivos.map((o) => `<li>◆ ${o.texto}: <b>${o.total}</b></li>`).join('')}</ul><p class="consejo">Toca un obstáculo o un recurso para enviar a un trabajador. Arrastra el mapa y usa dos dedos para acercar.</p>`, [['ov-empezar', '¡Empezar!', 'btn-principal']]);
+  intro(def, objetivos, cb, modo = 'normal') {
+    const MODOS = { normal: '', relajado: '<p class="modo">Modo relajado: sin límite de tiempo (máximo 2 estrellas, recompensa a la mitad)</p>', contrarreloj: '<p class="modo">Contrarreloj: 25% menos de tiempo, puntos y monedas ×1,5</p>' };
+    this.caja(`${String(def.id).startsWith('D') ? '' : 'Nivel ' + def.id + ': '}${def.nombre}`, `${MODOS[modo] || ''}<p class="sub">Restaura el camino hasta el castillo antes de que se acabe el tiempo.</p><ul class="metas">${objetivos.map((o) => `<li>◆ ${o.texto}: <b>${o.total}</b></li>`).join('')}</ul><p class="consejo">Toca un obstáculo o un recurso para enviar a un trabajador. Arrastra el mapa y usa dos dedos para acercar.</p>`, [['ov-empezar', '¡Empezar!', 'btn-principal']]);
     $('ov-empezar').onclick = () => { $('overlay').hidden = true; cb(); };
   }
   resultado(r) {
     if (r.ganado) {
       const min = Math.floor(r.tiempo / 60), seg = Math.round(r.tiempo % 60);
-      this.caja('¡Camino restaurado!', `<div id="ov-estrellas">${[1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</span>`).join('')}</div><p>Puntos: <b>${r.puntos}</b> · Tiempo: <b>${min}:${String(seg).padStart(2, '0')}</b></p>`,
+      this.caja('¡Camino restaurado!', `<div id="ov-estrellas">${[1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</span>`).join('')}</div><p>Puntos: <b>${r.puntos}</b> · Tiempo: <b>${min}:${String(seg).padStart(2, '0')}</b></p><p class="monedas">+${r.monedas} monedas</p>${this.logros(r.logros)}`,
         [...(r.siguiente ? [['ov-sig', 'Siguiente nivel', 'btn-principal']] : []), ['ov-reiniciar', 'Jugar de nuevo'], ['ov-menu', 'Mapa de niveles']]);
       if (r.siguiente) $('ov-sig').onclick = () => this.acc.nivel(r.siguiente);
-    } else this.caja('Se acabó el tiempo', '<p>La carroza no pudo llegar. ¡Inténtalo otra vez!</p>', [['ov-reiniciar', 'Reintentar', 'btn-principal'], ['ov-menu', 'Mapa de niveles']]);
+    } else this.caja('Se acabó el tiempo', '<p>La carroza no pudo llegar. ¡Inténtalo otra vez!</p>' + this.logros(r.logros), [['ov-reiniciar', 'Reintentar', 'btn-principal'], ['ov-menu', 'Mapa de niveles']]);
     $('ov-reiniciar').onclick = () => this.juego.reiniciar(); $('ov-menu').onclick = () => this.acc.salir();
   }
+  logros(l) { return l && l.length ? `<div class="logros-nuevos">${l.map((x) => `<div class="logro-n">★ <b>${x.nombre}</b> <span>+25 monedas</span></div>`).join('')}</div>` : ''; }
   menu() {
     const j = this.juego; if (j.estado !== 'jugando') return; j.pausar(true);
     this.caja('Pausa', '', [['ov-seguir', 'Continuar', 'btn-principal'], ['ov-reiniciar', 'Reiniciar nivel'], ['ov-menu', 'Mapa de niveles']]);

@@ -6,6 +6,9 @@ export const DEF_OBSTACULOS = {
   roca:        { nombre: 'Roca grande',     coste: { comida: 1 },              tiempo: 2.6, da: { piedra: 2 }, puntos: 50 },
   camino_roto: { nombre: 'Camino roto',     coste: { comida: 1, piedra: 2 },   tiempo: 3.0, da: {}, puntos: 120, objetivo: 'camino' },
   puente_roto: { nombre: 'Puente roto',     coste: { comida: 1, madera: 3 },   tiempo: 3.2, da: {}, puntos: 150, objetivo: 'puente' },
+  maleza:      { nombre: 'Maleza espinosa', coste: { comida: 1 },              tiempo: 2.0, da: { madera: 1 }, puntos: 45 },
+  barricada:   { nombre: 'Barricada',       coste: { madera: 2 },              tiempo: 2.8, da: { piedra: 1 }, puntos: 70 },
+  hielo:       { nombre: 'Bloque de hielo', coste: { piedra: 1, comida: 1 },   tiempo: 3.2, da: { madera: 2 }, puntos: 80 },
 };
 export const NOMBRES_REC = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', oro: 'Oro' };
 
@@ -135,9 +138,9 @@ function intentar(r, idx, o) {
   // obstáculos
   const reservados = new Set(); ramas.forEach((b) => reservados.add(tiles[b.i].join(',')));
   const elegibles = tiles.map((t2, i) => i).filter((i) => i >= 3 && i <= tiles.length - 3 && !esCruce(...tiles[i]) && !reservados.has(tiles[i].join(',')));
-  const kmain = 3 + Math.floor(idx / 2), elegidos = []; for (let t = 0; t < 300 && elegidos.length < kmain; t++) { const i = elegibles[Math.floor(r() * elegibles.length)]; if (elegidos.every((e) => Math.abs(e - i) >= 3)) elegidos.push(i); }
+  const kmain = Math.min(11, 3 + Math.floor(idx / 2), Math.floor(elegibles.length / 3.4)), elegidos = []; for (let t = 0; t < 300 && elegidos.length < kmain; t++) { const i = elegibles[Math.floor(r() * elegibles.length)]; if (elegidos.every((e) => Math.abs(e - i) >= 3)) elegidos.push(i); }
   if (elegidos.length < kmain) return null; elegidos.sort((a, b) => a - b);
-  const mezcla = ['camino_roto', 'camino_roto', 'roca', 'arbol', 'camino_roto', 'camino_roto', 'roca']; let nCamino = 0;
+  const mezcla = ['camino_roto', 'camino_roto', 'roca', 'arbol', 'camino_roto', 'camino_roto', 'roca', ...(o.extras || [])]; let nCamino = 0;
   const obstaculos = elegidos.map((i, k) => { const tipo = k === 0 ? (r() < 0.5 ? 'arbol' : 'roca') : mezcla[Math.floor(r() * mezcla.length)]; if (tipo === 'camino_roto') nCamino++; return [tipo, ...tiles[i]]; });
   if (nCamino < 2) return null;
   obstaculos.push(['puente_roto', cb, yb], ['puente_roto', cb + 1, yb]);
@@ -146,17 +149,30 @@ function intentar(r, idx, o) {
   const salidas = new Set(productores.map((p) => p.sale.join(',')));
   const disp = [...tiles, ...ramas.flatMap((b) => b.rama)].filter((t2) => !ocupObs.has(t2.join(',')) && !salidas.has(t2.join(',')) && !reservados.has(t2.join(',')) && !(t2[1] === yb && t2[0] >= cb && t2[0] <= cb + 1));
   const pilas = [], usar = (tipo, n, veces) => { for (let k = 0; k < veces; k++) { const t2 = disp.splice(Math.floor(r() * disp.length), 1)[0]; if (t2) { pilas.push([tipo, t2[0], t2[1], n]); } } };
-  const oroMeta = 3 + Math.floor(idx * 0.6);
+  const oroMeta = Math.min(12, 3 + Math.floor(idx * 0.6));
   usar('comida', 3, 2); usar('madera', 2, 3); usar('piedra', 2, 3); usar('oro', 1, oroMeta); usar('oro', 2, 2); usar('comida', 2, 1);
-  const tema = idx >= 8 ? 'nieve' : idx >= 5 ? 'otono' : 'primavera';
-  return { id: '1.' + (idx + 1), nombre: o.nombre, cols, rows, tiempo: 0, trabajadores: idx >= 5 ? 3 : 2, inicio: [2, 16], recursos: { comida: Math.max(4, 7 - Math.floor(idx / 3)), madera: 0, piedra: 0, oro: 0 },
+  const tema = o.tema || (idx >= 8 ? 'nieve' : idx >= 5 ? 'otono' : 'primavera');
+  return { id: o.id || ('1.' + (idx + 1)), nombre: o.nombre, cols, rows, tiempo: 0, trabajadores: idx >= 5 ? 3 : 2, inicio: [2, 16], recursos: { comida: Math.max(4, 7 - Math.floor(idx / 3)), madera: 0, piedra: 0, oro: 0 },
     rio, caminos, obstaculos, pilas, productores, decorados, castillo: { x: 26, y: 1, w: 3, h: 3 },
     objetivos: [{ tipo: 'camino', texto: 'Reparar tramos de camino' }, { tipo: 'puente', texto: 'Reparar puentes' }, { tipo: 'oro', n: oroMeta, texto: 'Reunir oro' }], estrellas: { plata: 0.2, oro: 0.4 }, tema };
 }
-function generarNivel(idx, nombre) {
-  for (let k = 0; k < 600; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13), idx, { nombre }); if (d && resolver(d)) { d.tiempo = 80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n; return d; } }
+function generarNivel(idx, nombre, extra = {}) {
+  for (let k = 0; k < 900; k++) { const d = intentar(rng(idx * 7919 + k * 104729 + 13 + (extra.semilla || 0)), idx, { nombre, ...extra }); if (d && resolver(d)) { d.tiempo = 80 + 7 * d.obstaculos.length + 4 * d.objetivos[2].n; return d; } }
   throw new Error('No se pudo generar el nivel ' + idx);
 }
 const NOMBRES = ['El camino del puerto', 'Bosque de los nogales', 'Orillas del río', 'La cantera olvidada', 'Camino de las tormentas', 'Otoño en el valle', 'Colinas doradas', 'El puente viejo', 'Primera nevada', 'Senda helada'];
-NIVELES[0].nombre = NOMBRES[0];
-for (let i = 1; i < 10; i++) NIVELES.push(generarNivel(i, NOMBRES[i]));
+const NOMBRES2 = ['Hojas caídas', 'El claro de los zorros', 'Maleza del molino', 'Sendero de bellotas', 'La senda ambarina', 'Tras la niebla', 'El roble milenario', 'Puente de musgo', 'Lluvia de oro', 'Atardecer en el bosque'];
+const NOMBRES3 = ['Aliento de invierno', 'Pinos escarchados', 'Barricada del paso', 'Lago de cristal', 'La ventisca', 'Cuevas de hielo', 'El desfiladero', 'Noche de estrellas', 'Aurora boreal', 'La cumbre del reino'];
+export const REGIONES = [
+  { id: 1, nombre: 'Praderas del Reino', sub: 'Restaura los caminos y rescata a la princesa', ids: [] },
+  { id: 2, nombre: 'Bosque Dorado', sub: 'El otoño oculta peligros entre la maleza', ids: [] },
+  { id: 3, nombre: 'Cumbres Heladas', sub: 'La última etapa: hielo, barricadas y ventiscas', ids: [] },
+];
+NIVELES[0].nombre = NOMBRES[0]; REGIONES[0].ids.push('1.1');
+for (let i = 1; i < 10; i++) { const n = generarNivel(i, NOMBRES[i]); NIVELES.push(n); REGIONES[0].ids.push(n.id); }
+for (let i = 0; i < 10; i++) { const n = generarNivel(10 + i, NOMBRES2[i], { id: '2.' + (i + 1), tema: 'otono', extras: ['maleza', 'maleza', 'arbol'], semilla: 5 }); NIVELES.push(n); REGIONES[1].ids.push(n.id); }
+for (let i = 0; i < 10; i++) { const n = generarNivel(20 + i, NOMBRES3[i], { id: '3.' + (i + 1), tema: 'nieve', extras: ['barricada', 'hielo', 'hielo', 'roca'], semilla: 9 }); NIVELES.push(n); REGIONES[2].ids.push(n.id); }
+export function nivelDiario(fecha) { // desafío diario: nivel generado con la fecha como semilla
+  let h = 0; for (const ch of fecha) h = (h * 31 + ch.charCodeAt(0)) | 0; const tema = ['primavera', 'otono', 'nieve'][Math.abs(h) % 3], g = 8 + (Math.abs(h) % 14);
+  const d = generarNivel(g, 'Desafío del día', { id: 'D' + fecha, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'otono' ? ['maleza', 'maleza'] : [], semilla: Math.abs(h) % 1000 }); return d;
+}

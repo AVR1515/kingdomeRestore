@@ -19,6 +19,9 @@
   <p class="lema">Reconstruye el camino. Rescata a la princesa.</p>
   <div class="botones">
     <button class="btn btn-principal" id="btn-jugar">Jugar</button>
+    <div class="fila-menu"><button class="btn btn-sec" id="btn-modos">Modos</button><button class="btn btn-sec" id="btn-taller">Taller</button></div>
+    <div class="fila-menu"><button class="btn btn-sec" id="btn-logros">Logros</button><button class="btn btn-sec" id="btn-ajustes">Ajustes</button></div>
+    <button class="btn btn-sec" id="btn-ayuda">Cómo se juega</button>
     <button class="btn" id="btn-instalar" hidden>Instalar en este dispositivo</button>
   </div>
   <p class="version" id="version"></p>
@@ -35,10 +38,11 @@
   <div id="toast"></div>
 </div>
 <main id="mapa-niveles" hidden>
-  <header><h2>Praderas del Reino</h2><p>Restaura los caminos y rescata a la princesa</p></header>
+  <header><button class="flecha" id="reg-prev" aria-label="Región anterior">◀</button><div><h2 id="reg-nombre">Praderas del Reino</h2><p id="reg-sub"></p><p class="etq-modo" id="etq-modo-mapa"></p></div><button class="flecha" id="reg-next" aria-label="Región siguiente">▶</button></header>
   <div id="ruta-niveles"><svg id="ruta-svg" viewBox="0 0 100 60" preserveAspectRatio="none"></svg></div>
   <button class="btn" id="btn-volver">Volver</button>
 </main>
+<div id="modal" hidden><div class="caja caja-grande"><h2 id="m-titulo"></h2><div id="m-cuerpo"></div><div class="botones" id="m-botones"></div></div></div>
 <div id="overlay" hidden><div class="caja"><h2 id="ov-titulo"></h2><div id="ov-cuerpo"></div><div class="botones" id="ov-botones"></div></div></div>
 <script type="module" src="src/main.js"></script>
 </body>

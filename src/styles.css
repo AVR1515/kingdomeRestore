@@ -100,3 +100,23 @@ h1,h2,.panel .cab,.btn,.btn-mini { font-family:"Palatino Linotype",Palatino,Geor
   background:radial-gradient(circle at 35% 30%,#a8f26b,#3d9a22); box-shadow:0 .5vmin 1vmin rgba(0,0,0,.5), inset 0 -.5vmin .8vmin rgba(0,0,0,.25); text-shadow:0 .08em 0 #1e4a0e; transition:transform .12s; }
 .nodo:hover:not(:disabled) { transform:translate(-50%,-50%) scale(1.1); } .nodo:disabled { background:radial-gradient(circle at 35% 30%,#9a9a9a,#555); cursor:not-allowed; color:#ddd; text-shadow:none; }
 .nodo.actual { animation:pulso 1.2s infinite; box-shadow:0 0 1.5em #ffd23f,0 .5vmin 1vmin rgba(0,0,0,.5); } .nodo .est { position:absolute; left:50%; top:96%; transform:translateX(-50%); font-size:.42em; letter-spacing:.05em; white-space:nowrap; color:#4a3a28; text-shadow:0 .05em 0 #1a1008; } .nodo .est .on { color:#ffd23f; }
+
+/* ===== Menús, tienda, logros, modos ===== */
+#modal { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(10,20,10,.6); backdrop-filter:blur(3px); z-index:7; }
+.caja-grande { width:min(92vw,640px); max-height:90vh; display:flex; flex-direction:column; }
+.caja-grande #m-cuerpo { overflow-y:auto; flex:1; padding:0 .5em; -webkit-overflow-scrolling:touch; }
+.lista-m { display:flex; flex-direction:column; gap:1vmin; text-align:left; }
+.fila { display:flex; align-items:center; justify-content:space-between; gap:2vmin; background:rgba(0,0,0,.28); border:.2vmin solid rgba(240,194,74,.45); border-radius:1.4vmin; padding:1.2vmin 2vmin; color:#fff4d6; }
+.fila.hecho { background:rgba(120,200,70,.22); border-color:#9ae05a; }
+.fila .info { display:flex; flex-direction:column; gap:.2em; min-width:0; } .fila b { font-size:min(3.2vmin,20px); color:#ffe9a8; } .fila small { font-size:min(2.5vmin,15px); opacity:.85; font-weight:600; }
+.niv { display:flex; gap:.35em; margin-top:.2em; } .niv i { width:1.1em; height:.5em; border-radius:.3em; background:#2a1808; border:1px solid #a86f12; } .niv i.on { background:linear-gradient(#ffe27a,#e0a020); }
+.monedero { font-weight:900; color:#ffd23f; font-size:min(3.2vmin,20px); white-space:nowrap; }
+.btn-mini-c { font-size:min(2.8vmin,18px); padding:.45em 1.1em; white-space:nowrap; } .btn.inactivo { opacity:.55; } .btn:disabled { opacity:.7; cursor:default; }
+.dos { display:flex; gap:1vmin; } .pasos { text-align:left; color:#fff4d6; font-weight:600; font-size:min(2.9vmin,18px); line-height:1.45; padding-left:1.4em; } .pasos li { margin-bottom:.6em; } .pasos b { color:#ffd23f; }
+.fila-menu { display:flex; gap:1.4vmin; } .btn-sec { font-size:min(3vmin,20px); padding:.5em 1.2em; background:linear-gradient(#fff2c8,#e8c36a 60%,#c99a35); }
+#menu .botones { gap:1.2vmin; }
+#minijuego { position:fixed; inset:0; z-index:9; touch-action:none; }
+.monedas { color:#ffd23f!important; font-size:min(3.6vmin,24px)!important; } .modo { color:#9fe0ff!important; font-size:min(2.6vmin,16px)!important; margin:0 0 .4em!important; }
+.logros-nuevos { margin:.6em 0; display:flex; flex-direction:column; gap:.4em; } .logro-n { background:rgba(255,210,63,.18); border:.2vmin solid #ffd23f; border-radius:1.2vmin; padding:.4em .8em; color:#fff4d6; font-size:min(2.8vmin,17px); animation:entra .5s; } .logro-n span { color:#ffd23f; font-size:.85em; margin-left:.5em; }
+#mapa-niveles header { display:flex; align-items:center; gap:3vmin; } .flecha { font:inherit; font-size:min(5vmin,32px); color:var(--oro); background:rgba(0,0,0,.3); border:.3vmin solid var(--oro); border-radius:50%; width:1.6em; height:1.6em; cursor:pointer; } .flecha:disabled { opacity:.3; cursor:default; }
+.etq-modo { color:#9fe0ff!important; margin:.1em 0 0!important; font-size:min(2.4vmin,15px)!important; }

@@ -1,0 +1,80 @@
+// Menús: modos, tienda, logros, ajustes, ayuda y minijuego "Lluvia de oro".
+import { Perfil, MEJORAS, LOGROS } from './perfil.js';
+import { Sonido } from './audio.js';
+const $ = (id) => document.getElementById(id);
+
+export function modal(titulo, html, botones = [['m-cerrar', 'Cerrar', '']]) {
+  const m = $('modal'); m.hidden = false; $('m-titulo').textContent = titulo; $('m-cuerpo').innerHTML = html;
+  $('m-botones').innerHTML = botones.map(([id, t, c]) => `<button class="btn ${c || ''}" id="${id}">${t}</button>`).join('');
+  const cerrar = $('m-cerrar'); if (cerrar) cerrar.onclick = () => { m.hidden = true; };
+  return m;
+}
+export const cerrar = () => { $('modal').hidden = true; };
+const mon = () => `<span class="monedero">${Perfil.datos.monedas} monedas</span>`;
+
+export function tienda() {
+  const d = Perfil.datos;
+  const filas = MEJORAS.map((m) => { const n = d.mejoras[m.id], lleno = n >= m.max, c = lleno ? 0 : m.coste(n);
+    return `<div class="fila"><div class="info"><b>${m.nombre}</b><small>${m.desc}</small><div class="niv">${Array.from({ length: m.max }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn btn-mini-c ${lleno ? '' : d.monedas >= c ? 'btn-principal' : 'inactivo'}" data-m="${m.id}" ${lleno ? 'disabled' : ''}>${lleno ? 'Máximo' : c + ' ◉'}</button></div>`; }).join('');
+  modal('Taller del reino', `<p class="sub">Tienes ${mon()}. Gánalas completando niveles.</p><div class="lista-m">${filas}</div>`);
+  $('m-cuerpo').querySelectorAll('button[data-m]').forEach((b) => { b.onclick = () => { const r = Perfil.comprar(b.dataset.m); if (r) { Sonido.reparar(); tienda(); } else Sonido.error(); }; });
+}
+export function logros() {
+  const d = Perfil.datos, n = Object.keys(d.logros).length;
+  modal('Logros', `<p class="sub">${n} de ${LOGROS.length} conseguidos</p><div class="lista-m">${LOGROS.map((l) => `<div class="fila ${d.logros[l.id] ? 'hecho' : ''}"><div class="info"><b>${d.logros[l.id] ? '★ ' : ''}${l.nombre}</b><small>${l.desc}</small></div></div>`).join('')}</div>`);
+}
+export function estadisticas() {
+  const s = Perfil.datos.stats, p = Perfil.progreso(), est = Object.values(p).reduce((a, x) => a + (x.estrellas || 0), 0);
+  const f = (k, v) => `<div class="fila"><div class="info"><b>${k}</b></div><span class="monedero">${v}</span></div>`;
+  return f('Estrellas', est + ' / 90') + f('Niveles completados', s.niveles) + f('Caminos reparados', s.caminos) + f('Puentes reparados', s.puentes) + f('Oro reunido', s.oro) + f('Partidas', s.partidas);
+}
+export function ajustes(alCambiar) {
+  const sonido = !Sonido.mudo;
+  modal('Ajustes', `<div class="lista-m"><div class="fila"><div class="info"><b>Sonido y música</b></div><button class="btn btn-mini-c" id="a-sonido">${sonido ? 'Activado' : 'Silenciado'}</button></div>
+    <div class="fila"><div class="info"><b>Respaldo de partida</b><small>Guarda tu progreso en un archivo o cárgalo en otro dispositivo.</small></div><div class="dos"><button class="btn btn-mini-c" id="a-exp">Exportar</button><button class="btn btn-mini-c" id="a-imp">Importar</button></div></div>
+    <div class="fila"><div class="info"><b>Borrar progreso</b><small>Elimina estrellas, monedas y logros.</small></div><button class="btn btn-mini-c" id="a-bor">Borrar</button></div>${estadisticas()}</div><input type="file" id="a-file" accept=".json,application/json" hidden>`);
+  $('a-sonido').onclick = () => { Sonido.iniciar(); Sonido.alternar(); ajustes(alCambiar); };
+  $('a-exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Perfil.exportar()], { type: 'application/json' })); a.download = 'kingdom-restore-partida.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  $('a-imp').onclick = () => $('a-file').click();
+  $('a-file').onchange = (e) => { const f = e.target.files[0]; if (!f) return; f.text().then((t) => { modal('Importar', Perfil.importar(t) ? '<p>¡Partida cargada correctamente!</p>' : '<p>El archivo no es válido.</p>'); alCambiar && alCambiar(); }); };
+  let confirmar = false; $('a-bor').onclick = () => { if (!confirmar) { confirmar = true; $('a-bor').textContent = '¿Seguro?'; return; } Perfil.borrar(); alCambiar && alCambiar(); ajustes(alCambiar); };
+}
+export function ayuda() {
+  modal('Cómo se juega', `<ol class="pasos"><li><b>Toca un obstáculo</b> (árbol, roca, camino roto…) para enviar a un trabajador. Cuesta los recursos que muestra su etiqueta.</li>
+    <li><b>Toca las pilas</b> de madera, piedra, comida y oro para recogerlas. Las granjas, aserraderos, canteras y minas generan más con el tiempo.</li>
+    <li><b>Repara caminos y puentes</b> hasta llegar al castillo y reúne el oro pedido antes de que se acabe el tiempo.</li>
+    <li>Usa los <b>bonus</b> (rayo y ½) cuando estén cargados. Arrastra el mapa y usa dos dedos para acercar.</li>
+    <li>Gasta tus monedas en el <b>Taller</b> para mejorar a tus trabajadores.</li></ol>`);
+}
+export function modos(accion) {
+  const hoy = new Date().toISOString().slice(0, 10), rec = Perfil.datos.diario['D' + hoy];
+  modal('Modos de juego', `<div class="lista-m">
+    <div class="fila"><div class="info"><b>Relajado</b><small>Sin límite de tiempo. Elige un nivel y juega a tu ritmo.</small></div><button class="btn btn-mini-c btn-principal" data-modo="relajado">Jugar</button></div>
+    <div class="fila"><div class="info"><b>Contrarreloj</b><small>25% menos de tiempo. Puntos y monedas ×1,5.</small></div><button class="btn btn-mini-c btn-principal" data-modo="contrarreloj">Jugar</button></div>
+    <div class="fila"><div class="info"><b>Desafío del día</b><small>Un nivel nuevo cada día${rec ? ' · Récord: ' + rec : ''}.</small></div><button class="btn btn-mini-c btn-principal" data-modo="diario">Jugar</button></div>
+    <div class="fila"><div class="info"><b>Lluvia de oro</b><small>Minijuego de 30 segundos: atrapa monedas para ganar monedas.</small></div><button class="btn btn-mini-c btn-principal" data-modo="minijuego">Jugar</button></div></div>`);
+  $('m-cuerpo').querySelectorAll('button[data-modo]').forEach((b) => { b.onclick = () => { cerrar(); accion(b.dataset.modo); }; });
+}
+
+// ---- minijuego ----
+export function lluviaDeOro(fin) {
+  const cv = document.createElement('canvas'); cv.id = 'minijuego'; document.body.appendChild(cv); const g = cv.getContext('2d');
+  let W, H, ancho = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; ancho(); addEventListener('resize', ancho);
+  const items = [], pop = []; let t = 0, ptos = 0, vidas = 3, sig = 0, activo = true, ultimo = performance.now(); const DUR = 30;
+  const tocar = (e) => { const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    for (let i = items.length - 1; i >= 0; i--) { const it = items[i]; if (Math.hypot(it.x - x, it.y - y) < it.r * 1.4) { items.splice(i, 1); if (it.mala) { vidas--; Sonido.error(); pop.push({ x, y, txt: '¡Ay!', v: 0.8, c: '#ff7a6a' }); } else { ptos += it.v; Sonido.moneda(); pop.push({ x, y, txt: '+' + it.v, v: 0.8, c: '#ffe27a' }); } return; } } };
+  cv.addEventListener('pointerdown', tocar);
+  const cerrarJ = () => { activo = false; removeEventListener('resize', ancho); cv.remove(); const m = Math.round(ptos * 1.5); Perfil.datos.monedas += m; Perfil.registrar('oro', ptos); Perfil.evaluar(); fin(m); };
+  const bucle = (ms) => { if (!activo) return; const dt = Math.min(0.05, (ms - ultimo) / 1000); ultimo = ms; t += dt; sig -= dt;
+    if (sig <= 0) { sig = 0.35 + Math.random() * 0.4 - t * 0.006; const mala = Math.random() < 0.2, r = Math.min(W, H) * (mala ? 0.05 : 0.045 + Math.random() * 0.02); items.push({ x: r + Math.random() * (W - 2 * r), y: -r, r, vy: (H * 0.22) + t * H * 0.006 + Math.random() * H * 0.1, mala, v: Math.random() < 0.2 ? 5 : 1, rot: Math.random() * 6 }); }
+    items.forEach((it) => { it.y += it.vy * dt; it.rot += dt * 2; }); for (let i = items.length - 1; i >= 0; i--) if (items[i].y > H + 60) items.splice(i, 1);
+    pop.forEach((p) => { p.v -= dt; p.y -= dt * 40; }); for (let i = pop.length - 1; i >= 0; i--) if (pop[i].v <= 0) pop.splice(i, 1);
+    const cielo = g.createLinearGradient(0, 0, 0, H); cielo.addColorStop(0, '#3b6fd4'); cielo.addColorStop(1, '#8ad0ff'); g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+    items.forEach((it) => { g.save(); g.translate(it.x, it.y); g.scale(Math.cos(it.rot) * 0.4 + 0.6, 1); g.beginPath(); g.arc(0, 0, it.r, 0, 7);
+      if (it.mala) { g.fillStyle = '#4a4a58'; g.fill(); g.strokeStyle = '#1a1a22'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ff5a4a'; g.font = `bold ${it.r}px Georgia`; g.textAlign = 'center'; g.fillText('✕', 0, it.r * 0.35); }
+      else { const gr = g.createRadialGradient(-it.r * 0.3, -it.r * 0.3, 1, 0, 0, it.r); gr.addColorStop(0, it.v > 1 ? '#fffbe0' : '#fff3a0'); gr.addColorStop(1, it.v > 1 ? '#e08a00' : '#e8b020'); g.fillStyle = gr; g.fill(); g.strokeStyle = '#7a4a00'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#9a6400'; g.font = `bold ${it.r}px Georgia`; g.textAlign = 'center'; g.fillText(it.v > 1 ? '5' : '$', 0, it.r * 0.35); } g.restore(); });
+    g.textAlign = 'center'; g.font = 'bold 22px Georgia'; pop.forEach((p) => { g.globalAlpha = Math.min(1, p.v * 2); g.fillStyle = p.c; g.strokeStyle = '#3a2410'; g.lineWidth = 4; g.strokeText(p.txt, p.x, p.y); g.fillText(p.txt, p.x, p.y); }); g.globalAlpha = 1;
+    g.textAlign = 'left'; g.font = 'bold 28px Georgia'; g.fillStyle = '#fff'; g.strokeStyle = '#3a2410'; g.lineWidth = 5; const txt = `Oro: ${ptos}   Tiempo: ${Math.max(0, Math.ceil(DUR - t))}   Vidas: ${'♥'.repeat(Math.max(0, vidas))}`; g.strokeText(txt, 20, 44); g.fillText(txt, 20, 44);
+    if (t >= DUR || vidas <= 0) { cerrarJ(); return; } requestAnimationFrame(bucle); };
+  requestAnimationFrame(bucle);
+}
