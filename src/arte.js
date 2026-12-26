@@ -226,9 +226,19 @@ export function mina(c, d) {
   const { x, y, w, h } = d; sombra(c, x + w * 0.5, y + h * 0.95, w * 0.6, h * 0.1, 0.3);
   c.beginPath(); c.moveTo(x, y + h * 0.9); c.quadraticCurveTo(x + w * 0.05, y + h * 0.1, x + w * 0.5, y + h * 0.05); c.quadraticCurveTo(x + w * 0.95, y + h * 0.1, x + w, y + h * 0.9); c.closePath();
   c.fillStyle = lg(c, x, y, x + w, y + h, [[0, '#b0a898'], [1, '#5f5a50']]); c.fill();
+  c.save(); c.beginPath(); c.moveTo(x, y + h * 0.9); c.quadraticCurveTo(x + w * 0.05, y + h * 0.1, x + w * 0.5, y + h * 0.05); c.quadraticCurveTo(x + w * 0.95, y + h * 0.1, x + w, y + h * 0.9); c.closePath(); c.clip(); piedras(c, x, y, w, h * 0.9, 9, ['#c4bcab', '#9f988a', '#6c675c']); c.fillStyle = 'rgba(0,0,0,.18)'; c.fillRect(x, y, w, h); c.restore(); c.beginPath(); c.moveTo(x, y + h * 0.9); c.quadraticCurveTo(x + w * 0.05, y + h * 0.1, x + w * 0.5, y + h * 0.05); c.quadraticCurveTo(x + w * 0.95, y + h * 0.1, x + w, y + h * 0.9); c.strokeStyle = 'rgba(30,25,18,.6)'; c.lineWidth = 0.03; c.stroke();
   c.beginPath(); c.moveTo(x + w * 0.25, y + h * 0.9); c.lineTo(x + w * 0.25, y + h * 0.5); c.quadraticCurveTo(x + w * 0.5, y + h * 0.28, x + w * 0.75, y + h * 0.5); c.lineTo(x + w * 0.75, y + h * 0.9); c.closePath(); c.fillStyle = '#17110c'; c.fill();
   c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.06; c.beginPath(); c.moveTo(x + w * 0.25, y + h * 0.9); c.lineTo(x + w * 0.25, y + h * 0.5); c.quadraticCurveTo(x + w * 0.5, y + h * 0.28, x + w * 0.75, y + h * 0.5); c.lineTo(x + w * 0.75, y + h * 0.9); c.stroke();
   rr(c, x + w * 0.38, y + h * 0.7, w * 0.26, h * 0.2, 0.03); c.fillStyle = '#6b6f78'; c.fill(); for (let i = 0; i < 4; i++) esfera(c, x + w * 0.42 + i * 0.07, y + h * 0.69, 0.05, '#fff2a0', '#ffc928', '#b8780f');
+  // piedras de la montaña, vigas de madera, farol, raíles y hierba
+  { const r = rng(d.x * 5 + d.y); 
+    c.strokeStyle = '#5a3a1c'; c.lineWidth = 0.075; c.beginPath(); c.moveTo(x + w * 0.22, y + h * 0.9); c.lineTo(x + w * 0.22, y + h * 0.5); c.moveTo(x + w * 0.78, y + h * 0.9); c.lineTo(x + w * 0.78, y + h * 0.5); c.moveTo(x + w * 0.18, y + h * 0.5); c.lineTo(x + w * 0.82, y + h * 0.5); c.stroke();
+    c.strokeStyle = '#a0733b'; c.lineWidth = 0.025; c.beginPath(); c.moveTo(x + w * 0.2, y + h * 0.9); c.lineTo(x + w * 0.2, y + h * 0.5); c.moveTo(x + w * 0.76, y + h * 0.9); c.lineTo(x + w * 0.76, y + h * 0.5); c.stroke();
+    c.strokeStyle = '#3a3a40'; c.lineWidth = 0.02; for (let k = 0; k < 2; k++) { c.beginPath(); c.moveTo(x + w * (0.4 + k * 0.2), y + h * 0.9); c.lineTo(x + w * (0.34 + k * 0.32), y + h * 1.04); c.stroke(); }
+    for (let k = 0; k < 4; k++) { c.fillStyle = '#6a4a24'; c.fillRect(x + w * (0.38 + k * 0.05) - 0.02, y + h * (0.93 + k * 0.03), 0.18, 0.02); }
+    const lx = x + w * 0.3, ly = y + h * 0.56, gl = c.createRadialGradient(lx, ly, 0, lx, ly, 0.35); gl.addColorStop(0, 'rgba(255,190,70,.7)'); gl.addColorStop(1, 'rgba(255,190,70,0)'); c.fillStyle = gl; c.beginPath(); c.arc(lx, ly, 0.35, 0, 7); c.fill();
+    c.strokeStyle = '#2a1a0a'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(lx, y + h * 0.5); c.lineTo(lx, ly - 0.05); c.stroke(); rr(c, lx - 0.035, ly - 0.05, 0.07, 0.1, 0.015); c.fillStyle = '#ffb02e'; c.fill(); c.stroke();
+    for (let k = 0; k < 7; k++) mataHierba(c, x + w * (0.2 + r() * 0.6), y + h * (0.1 + r() * 0.1), 0.9, k + 5); }
 }
 export function castilloViejo(c, d) {
   const { x, y, w, h } = d, u = w / 6; sombra(c, x + w / 2, y + h * 0.96, w * 0.6, h * 0.1, 0.34);
@@ -263,7 +273,7 @@ function piedras(c, x, y, w, h, seed, base = ['#d9ccb0', '#c9ba98', '#b8a784']) 
 }
 function tejado(c, x0, y0, x1, y1, xb0, xb1, tipo, seed) {
   const r = rng(seed), poli = () => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.lineTo(xb1, y1); c.lineTo(xb0, y1); c.closePath(); };
-  const paleta = tipo === 'paja' ? ['#f2d56e', '#d6aa3c', '#9a7020'] : tipo === 'roja' ? ['#dc7a5c', '#b44c32', '#782c1c'] : ['#b98750', '#8c5f33', '#5c3a1b'];
+  const paleta = tipo === 'pizarra' ? ['#9db0c4', '#6c809a', '#3f4f66'] : tipo === 'terracota' ? ['#f0a05e', '#cc6c2e', '#8a3d16'] : tipo === 'paja' ? ['#f2d56e', '#d6aa3c', '#9a7020'] : tipo === 'roja' ? ['#dc7a5c', '#b44c32', '#782c1c'] : ['#b98750', '#8c5f33', '#5c3a1b'];
   poli(); c.fillStyle = lg(c, xb0, 0, xb1, 0, [[0, paleta[0]], [0.55, paleta[1]], [1, paleta[2]]]); c.fill();
   c.save(); poli(); c.clip();
   const filas = 7, alto = (y1 - y0) / filas;
@@ -287,14 +297,14 @@ function ventanaPostigos(c, x, y, s = 1) {
   for (let i = 0; i < 4; i++) esfera(c, x - 0.07 * s + i * 0.047 * s, y + 0.09 * s, 0.026 * s, ['#ff9ab0', '#ffffff', '#ffd23f', '#ff7a8a'][i], ['#ff5a7a', '#e8e8e8', '#e8a800', '#e0405a'][i], '#2a6a2a');
 }
 export function casa(c, d) {
-  const { x, y, w, h } = d, r = rng(x * 17 + y * 5);
+  const { x, y, w, h } = d, r = rng(x * 17 + y * 5), vr = d.var !== undefined ? d.var : (d.teja && d.esGranja ? 0 : Math.abs(Math.floor(x * 7 + y * 13)) % 3);
   suave(c, x + w * 0.52, y + h * 0.98, w * 0.75, h * 0.16, 0.5);
   const py = y + h * 0.56, ph = h * 0.42;
-  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = lg(c, x, 0, x + w, 0, [[0, '#f4ead0'], [0.6, '#e2d3ae'], [1, '#b9a47a']]); c.fill();
-  piedras(c, x + w * 0.04, py + ph * 0.72, w * 0.92, ph * 0.28, x + y);
+  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = vr === 1 ? lg(c, x, 0, x + w, 0, [[0, '#c9c4b6'], [0.6, '#a9a496'], [1, '#79756a']]) : vr === 2 ? lg(c, x, 0, x + w, 0, [[0, '#fffaf0'], [0.6, '#f0e6d2'], [1, '#c9bfa6']]) : lg(c, x, 0, x + w, 0, [[0, '#f4ead0'], [0.6, '#e2d3ae'], [1, '#b9a47a']]); c.fill();
+  piedras(c, x + w * 0.04, vr === 1 ? py : py + ph * 0.72, w * 0.92, vr === 1 ? ph : ph * 0.28, x + y, vr === 1 ? ['#d3cfc2', '#b4afa1', '#8d897d'] : undefined);
   c.fillStyle = '#4b2e14';
-  [0.04, 0.3, 0.7, 0.96].forEach((f) => c.fillRect(x + w * f - 0.02, py, 0.04, ph * 0.74)); c.fillRect(x + w * 0.04, py, w * 0.92, 0.04); c.fillRect(x + w * 0.04, py + ph * 0.36, w * 0.92, 0.03);
-  c.beginPath(); c.moveTo(x + w * 0.3, py + ph * 0.36); c.lineTo(x + w * 0.04, py + 0.02); c.moveTo(x + w * 0.7, py + ph * 0.36); c.lineTo(x + w * 0.96, py + 0.02); c.strokeStyle = '#4b2e14'; c.lineWidth = 0.035; c.stroke();
+  if (vr !== 1) [0.04, 0.3, 0.7, 0.96].forEach((f) => c.fillRect(x + w * f - 0.02, py, 0.04, ph * 0.74)); if (vr !== 1) { c.fillRect(x + w * 0.04, py, w * 0.92, 0.04); c.fillRect(x + w * 0.04, py + ph * 0.36, w * 0.92, 0.03);
+  c.beginPath(); c.moveTo(x + w * 0.3, py + ph * 0.36); c.lineTo(x + w * 0.04, py + 0.02); c.moveTo(x + w * 0.7, py + ph * 0.36); c.lineTo(x + w * 0.96, py + 0.02); c.strokeStyle = '#4b2e14'; c.lineWidth = 0.035; c.stroke(); }
   rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.strokeStyle = 'rgba(40,25,10,.55)'; c.lineWidth = 0.02; c.stroke();
   ventanaPostigos(c, x + w * 0.19, py + ph * 0.28, 0.9); ventanaPostigos(c, x + w * 0.82, py + ph * 0.28, 0.9);
   c.beginPath(); c.moveTo(x + w * 0.4, py + ph * 0.98); c.lineTo(x + w * 0.4, py + ph * 0.52); c.arc(x + w * 0.5, py + ph * 0.52, w * 0.1, Math.PI, 0); c.lineTo(x + w * 0.6, py + ph * 0.98); c.closePath();
@@ -304,7 +314,12 @@ export function casa(c, d) {
   // chimenea
   rr(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 0.01); c.fillStyle = '#8f8d86'; c.fill(); piedras(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 4, ['#a8a69e', '#8f8d86', '#77756e']); c.strokeStyle = 'rgba(30,25,20,.6)'; c.lineWidth = 0.014; c.stroke();
   efectos.humos.push([x + w * 0.75, y - h * 0.04]);
-  tejado(c, x + w * 0.22, y + h * 0.06, x + w * 0.78, y + h * 0.64, x - w * 0.08, x + w * 1.08, d.teja === 'roja' ? 'roja' : 'paja', x * 3 + y);
+  // macetero con flores / barril y calabazas
+  if (vr === 2) [0.19, 0.82].forEach((f) => { rr(c, x + w * f - 0.09, py + ph * 0.5, 0.18, 0.05, 0.01); c.fillStyle = '#8a5a2b'; c.fill(); for (let k = 0; k < 6; k++) esfera(c, x + w * f - 0.07 + k * 0.028, py + ph * 0.49, 0.022, ['#ff6b8b', '#ffd23f', '#ffffff'][k % 3], ['#e03a5c', '#e0a800', '#d8d8d8'][k % 3], '#7a2030'); });
+  else { rr(c, x + w * 0.84, py + ph * 0.66, 0.1, 0.13, 0.02); c.fillStyle = lg(c, 0, py, 0, py + ph, [[0, '#a0733b'], [1, '#583519']]); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 0.012; c.stroke(); c.beginPath(); c.moveTo(x + w * 0.84, py + ph * 0.72); c.lineTo(x + w * 0.84 + 0.1, py + ph * 0.72); c.moveTo(x + w * 0.84, py + ph * 0.78); c.lineTo(x + w * 0.84 + 0.1, py + ph * 0.78); c.stroke(); esfera(c, x + w * 0.12, py + ph * 0.92, 0.05, '#ffb347', '#e07a10', '#8a3a08'); }
+  // hiedra en las casas de piedra
+  if (vr === 1) for (let k = 0; k < 9; k++) esfera(c, x + w * (0.06 + r() * 0.2), py + ph * (0.2 + r() * 0.7), 0.04 + r() * 0.03, '#8fc05a', '#4a8a30', '#244a18');
+  tejado(c, x + w * 0.22, y + h * 0.06, x + w * 0.78, y + h * 0.64, x - w * 0.08, x + w * 1.08, vr === 1 ? 'pizarra' : vr === 2 ? 'terracota' : d.teja === 'roja' ? 'roja' : 'paja', x * 3 + y);
   c.beginPath(); c.arc(x + w * 0.5, y + h * 0.4, 0.028, 0, 7); c.fillStyle = '#2f1a08'; c.fill();
 }
 export function granja(c, d) {
@@ -313,7 +328,9 @@ export function granja(c, d) {
   for (let i = 0; i < 6; i++) { const yy = y + h * 0.5 + i * h * 0.085; c.beginPath(); c.moveTo(x + 0.06, yy); c.quadraticCurveTo(x + w / 2, yy - 0.02, x + w - 0.06, yy); c.strokeStyle = 'rgba(30,15,5,.5)'; c.lineWidth = 0.03; c.stroke();
     for (let k = 0; k < 9; k++) { const px = x + 0.12 + k * (w - 0.26) / 8; esfera(c, px, yy - 0.03, 0.045, i % 2 ? '#c8f07a' : '#b5ea60', i % 2 ? '#5cb83a' : '#4aa82e', '#2a7a22'); } }
   for (let i = 0; i < 11; i++) { c.fillStyle = '#c99a5a'; c.fillRect(x + i * w / 10, y + h * 0.3, 0.03, 0.1); }
-  casa(c, { x: x + w * 0.04, y: y - h * 0.22, w: w * 0.5, h: h * 0.55, teja: 'roja' });
+  casa(c, { x: x + w * 0.04, y: y - h * 0.22, w: w * 0.5, h: h * 0.55, teja: 'roja', var: 0 });
+  // espantapájaros
+  { const sx = x + w * 0.86, sy = y + h * 0.9; c.strokeStyle = '#5a3a1c'; c.lineWidth = 0.03; c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx, sy - 0.5); c.moveTo(sx - 0.2, sy - 0.38); c.lineTo(sx + 0.2, sy - 0.38); c.stroke(); c.fillStyle = '#c0452f'; c.beginPath(); c.moveTo(sx - 0.14, sy - 0.4); c.lineTo(sx + 0.14, sy - 0.4); c.lineTo(sx + 0.08, sy - 0.16); c.lineTo(sx - 0.08, sy - 0.16); c.closePath(); c.fill(); esfera(c, sx, sy - 0.56, 0.07, '#f1d9a0', '#c9a560', '#7a5a20'); c.fillStyle = '#6a4a24'; c.fillRect(sx - 0.11, sy - 0.62, 0.22, 0.03); c.beginPath(); c.moveTo(sx - 0.07, sy - 0.62); c.lineTo(sx, sy - 0.76); c.lineTo(sx + 0.07, sy - 0.62); c.closePath(); c.fill(); }
   for (let i = 0; i < 2; i++) { esfera(c, x + w * (0.72 + i * 0.16), y + h * 0.33, 0.13, '#fbe58a', '#e0b838', '#8a6a1e'); c.beginPath(); c.ellipse(x + w * (0.72 + i * 0.16), y + h * 0.36, 0.12, 0.03, 0, 0, 7); c.fillStyle = 'rgba(80,50,10,.3)'; c.fill(); }
 }
 export function aserradero(c, d) {
