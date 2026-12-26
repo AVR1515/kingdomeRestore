@@ -296,31 +296,52 @@ function ventanaPostigos(c, x, y, s = 1) {
   rr(c, x - 0.1 * s, y + 0.1 * s, 0.2 * s, 0.045 * s, 0.01); c.fillStyle = '#7a4a21'; c.fill();
   for (let i = 0; i < 4; i++) esfera(c, x - 0.07 * s + i * 0.047 * s, y + 0.09 * s, 0.026 * s, ['#ff9ab0', '#ffffff', '#ffd23f', '#ff7a8a'][i], ['#ff5a7a', '#e8e8e8', '#e8a800', '#e0405a'][i], '#2a6a2a');
 }
+// Casa en proyección oblicua: fachada, pared lateral con hastial y tejado a dos aguas con la cresta paralela a la fachada.
+const poly = (c, pts, fill, stroke, lw = 0.015) => { c.beginPath(); pts.forEach((q, i) => (i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]))); c.closePath(); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.lineJoin = 'round'; c.stroke(); } };
+const lerp2 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 export function casa(c, d) {
-  const { x, y, w, h } = d, r = rng(x * 17 + y * 5), vr = d.var !== undefined ? d.var : (d.teja && d.esGranja ? 0 : Math.abs(Math.floor(x * 7 + y * 13)) % 3);
-  suave(c, x + w * 0.52, y + h * 0.98, w * 0.75, h * 0.16, 0.5);
-  const py = y + h * 0.56, ph = h * 0.42;
-  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.fillStyle = vr === 1 ? lg(c, x, 0, x + w, 0, [[0, '#c9c4b6'], [0.6, '#a9a496'], [1, '#79756a']]) : vr === 2 ? lg(c, x, 0, x + w, 0, [[0, '#fffaf0'], [0.6, '#f0e6d2'], [1, '#c9bfa6']]) : lg(c, x, 0, x + w, 0, [[0, '#f4ead0'], [0.6, '#e2d3ae'], [1, '#b9a47a']]); c.fill();
-  piedras(c, x + w * 0.04, vr === 1 ? py : py + ph * 0.72, w * 0.92, vr === 1 ? ph : ph * 0.28, x + y, vr === 1 ? ['#d3cfc2', '#b4afa1', '#8d897d'] : undefined);
-  c.fillStyle = '#4b2e14';
-  if (vr !== 1) [0.04, 0.3, 0.7, 0.96].forEach((f) => c.fillRect(x + w * f - 0.02, py, 0.04, ph * 0.74)); if (vr !== 1) { c.fillRect(x + w * 0.04, py, w * 0.92, 0.04); c.fillRect(x + w * 0.04, py + ph * 0.36, w * 0.92, 0.03);
-  c.beginPath(); c.moveTo(x + w * 0.3, py + ph * 0.36); c.lineTo(x + w * 0.04, py + 0.02); c.moveTo(x + w * 0.7, py + ph * 0.36); c.lineTo(x + w * 0.96, py + 0.02); c.strokeStyle = '#4b2e14'; c.lineWidth = 0.035; c.stroke(); }
-  rr(c, x + w * 0.04, py, w * 0.92, ph, 0.03); c.strokeStyle = 'rgba(40,25,10,.55)'; c.lineWidth = 0.02; c.stroke();
-  ventanaPostigos(c, x + w * 0.19, py + ph * 0.28, 0.9); ventanaPostigos(c, x + w * 0.82, py + ph * 0.28, 0.9);
-  c.beginPath(); c.moveTo(x + w * 0.4, py + ph * 0.98); c.lineTo(x + w * 0.4, py + ph * 0.52); c.arc(x + w * 0.5, py + ph * 0.52, w * 0.1, Math.PI, 0); c.lineTo(x + w * 0.6, py + ph * 0.98); c.closePath();
-  c.fillStyle = lg(c, x + w * 0.4, 0, x + w * 0.6, 0, [[0, '#8a5a2b'], [1, '#5a3515']]); c.fill(); c.strokeStyle = '#2f1a08'; c.lineWidth = 0.02; c.stroke();
-  c.fillStyle = '#e8c15a'; c.beginPath(); c.arc(x + w * 0.57, py + ph * 0.78, 0.012, 0, 7); c.fill();
-  rr(c, x + w * 0.38, py + ph * 0.97, w * 0.24, 0.04, 0.01); c.fillStyle = '#9a9a92'; c.fill();
-  // chimenea
-  rr(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 0.01); c.fillStyle = '#8f8d86'; c.fill(); piedras(c, x + w * 0.7, y - h * 0.02, w * 0.1, h * 0.3, 4, ['#a8a69e', '#8f8d86', '#77756e']); c.strokeStyle = 'rgba(30,25,20,.6)'; c.lineWidth = 0.014; c.stroke();
-  efectos.humos.push([x + w * 0.75, y - h * 0.04]);
-  // macetero con flores / barril y calabazas
-  if (vr === 2) [0.19, 0.82].forEach((f) => { rr(c, x + w * f - 0.09, py + ph * 0.5, 0.18, 0.05, 0.01); c.fillStyle = '#8a5a2b'; c.fill(); for (let k = 0; k < 6; k++) esfera(c, x + w * f - 0.07 + k * 0.028, py + ph * 0.49, 0.022, ['#ff6b8b', '#ffd23f', '#ffffff'][k % 3], ['#e03a5c', '#e0a800', '#d8d8d8'][k % 3], '#7a2030'); });
-  else { rr(c, x + w * 0.84, py + ph * 0.66, 0.1, 0.13, 0.02); c.fillStyle = lg(c, 0, py, 0, py + ph, [[0, '#a0733b'], [1, '#583519']]); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 0.012; c.stroke(); c.beginPath(); c.moveTo(x + w * 0.84, py + ph * 0.72); c.lineTo(x + w * 0.84 + 0.1, py + ph * 0.72); c.moveTo(x + w * 0.84, py + ph * 0.78); c.lineTo(x + w * 0.84 + 0.1, py + ph * 0.78); c.stroke(); esfera(c, x + w * 0.12, py + ph * 0.92, 0.05, '#ffb347', '#e07a10', '#8a3a08'); }
-  // hiedra en las casas de piedra
-  if (vr === 1) for (let k = 0; k < 9; k++) esfera(c, x + w * (0.06 + r() * 0.2), py + ph * (0.2 + r() * 0.7), 0.04 + r() * 0.03, '#8fc05a', '#4a8a30', '#244a18');
-  tejado(c, x + w * 0.22, y + h * 0.06, x + w * 0.78, y + h * 0.64, x - w * 0.08, x + w * 1.08, vr === 1 ? 'pizarra' : vr === 2 ? 'terracota' : d.teja === 'roja' ? 'roja' : 'paja', x * 3 + y);
-  c.beginPath(); c.arc(x + w * 0.5, y + h * 0.4, 0.028, 0, 7); c.fillStyle = '#2f1a08'; c.fill();
+  const { x, y, w, h } = d, u = w / 2, r = rng(Math.floor(x * 17 + y * 5)), vr = d.var !== undefined ? d.var : Math.abs(Math.floor(x * 7 + y * 13)) % 3;
+  const fx = x + 0.06 * u, fy = y + h * 0.98, Wd = 1.58 * u, Hw = 0.86 * u, Rr = 0.78 * u, v = [0.46 * u, -0.26 * u], ov = 0.12 * u;
+  const tipo = vr === 1 ? 'pizarra' : vr === 2 ? 'terracota' : d.teja === 'roja' ? 'roja' : 'paja';
+  const pal = { pizarra: ['#a9bbd0', '#6f849f', '#3f506a'], terracota: ['#f0a05e', '#cf6d30', '#8a3d16'], roja: ['#e0634a', '#b8402a', '#702418'], paja: ['#f0d27a', '#caa043', '#8a6420'] }[tipo];
+  const muro = vr === 1 ? ['#cbc6b8', '#9a9588', '#6c685d'] : vr === 2 ? ['#fffaf0', '#e9dfc8', '#b9ad92'] : ['#f3e8c8', '#ddcca2', '#a89570'];
+  const A = [fx, fy], B = [fx + Wd, fy], C = [fx + Wd, fy - Hw], D = [fx, fy - Hw], Bp = [B[0] + v[0], B[1] + v[1]], Cp = [C[0] + v[0], C[1] + v[1]];
+  const G = [C[0] + v[0] * 0.5, C[1] + v[1] * 0.5 - Rr], Gl = [D[0] + v[0] * 0.5, D[1] + v[1] * 0.5 - Rr];
+  suave(c, fx + Wd * 0.7, fy + 0.02, Wd * 0.95, 0.2 * u, 0.5);
+  // pared lateral y hastial
+  poly(c, [B, Bp, Cp, C], lg(c, B[0], 0, Bp[0], 0, [[0, muro[1]], [1, muro[2]]]), 'rgba(40,25,10,.55)');
+  poly(c, [C, G, Cp], lg(c, C[0], 0, Cp[0], 0, [[0, muro[1]], [1, muro[2]]]), 'rgba(40,25,10,.55)');
+  if (vr !== 1) { c.strokeStyle = '#4b2e14'; c.lineWidth = 0.035 * u; c.beginPath(); c.moveTo(...lerp2(B, Bp, 0.5)); c.lineTo(...lerp2(C, Cp, 0.5)); c.moveTo(...C); c.lineTo(...Cp); c.moveTo(...lerp2(C, Cp, 0.5)); c.lineTo(...G); c.stroke(); }
+  // ventana lateral (paralelogramo) y óculo del hastial
+  { const w0 = lerp2(B, Bp, 0.3), w1 = lerp2(B, Bp, 0.7), a = 0.28 * Hw, b = 0.74 * Hw; poly(c, [[w0[0], w0[1] - a], [w1[0], w1[1] - a], [w1[0], w1[1] - b], [w0[0], w0[1] - b]], lg(c, 0, w0[1] - b, 0, w0[1] - a, [[0, '#e8c070'], [1, '#a8742a']]), '#3a2410', 0.02 * u); c.beginPath(); c.moveTo((w0[0] + w1[0]) / 2, w0[1] - a); c.lineTo((w0[0] + w1[0]) / 2, (w0[1] + w1[1]) / 2 - b + (w1[1] - w0[1]) / 2 * 0 + 0.0); c.strokeStyle = '#3a2410'; c.lineWidth = 0.012; c.stroke();
+    const gc = [(C[0] + Cp[0]) / 2, (C[1] + Cp[1]) / 2 - Rr * 0.38]; c.beginPath(); c.ellipse(gc[0], gc[1], 0.06 * u, 0.07 * u, 0, 0, 7); c.fillStyle = '#e8c070'; c.fill(); c.strokeStyle = '#3a2410'; c.lineWidth = 0.014; c.stroke(); }
+  // fachada
+  poly(c, [A, B, C, D], lg(c, A[0], 0, B[0], 0, [[0, muro[0]], [0.65, muro[1]], [1, muro[2]]]), null);
+  const wx = (f) => fx + Wd * f, py = fy - Hw;
+  if (vr === 1) piedras(c, fx, py, Wd, Hw, Math.floor(x + y), ['#d6d1c4', '#b5b0a2', '#8d897d']);
+  else { piedras(c, fx, fy - Hw * 0.26, Wd, Hw * 0.26, Math.floor(x + y), vr === 2 ? ['#cfc7b4', '#b5ab94', '#968c76'] : undefined);
+    if (vr === 0) { c.strokeStyle = '#4b2e14'; c.lineWidth = 0.04 * u; c.beginPath(); [0.02, 0.34, 0.66, 0.98].forEach((f) => { c.moveTo(wx(f), py); c.lineTo(wx(f), fy - Hw * 0.26); }); c.moveTo(fx, py + 0.02); c.lineTo(B[0], py + 0.02); c.moveTo(fx, fy - Hw * 0.5); c.lineTo(B[0], fy - Hw * 0.5); c.moveTo(wx(0.34), fy - Hw * 0.5); c.lineTo(wx(0.02), py); c.moveTo(wx(0.66), fy - Hw * 0.5); c.lineTo(wx(0.98), py); c.stroke(); } }
+  poly(c, [A, B, C, D], null, 'rgba(40,25,10,.55)', 0.02 * u);
+  c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(fx, py, Wd, 0.07 * u); // sombra del alero sobre la pared
+  ventanaPostigos(c, wx(0.17), fy - Hw * 0.58, 0.8 * u); ventanaPostigos(c, wx(0.83), fy - Hw * 0.58, 0.8 * u);
+  c.beginPath(); c.moveTo(wx(0.4), fy - 0.01); c.lineTo(wx(0.4), fy - Hw * 0.5); c.arc(wx(0.5), fy - Hw * 0.5, Wd * 0.1, Math.PI, 0); c.lineTo(wx(0.6), fy - 0.01); c.closePath(); c.fillStyle = lg(c, wx(0.4), 0, wx(0.6), 0, [[0, '#8a5a2b'], [1, '#5a3515']]); c.fill(); c.strokeStyle = '#2f1a08'; c.lineWidth = 0.02 * u; c.stroke();
+  c.fillStyle = '#e8c15a'; c.beginPath(); c.arc(wx(0.57), fy - Hw * 0.28, 0.012 * u, 0, 7); c.fill(); rr(c, wx(0.38), fy - 0.03, Wd * 0.24, 0.04, 0.01); c.fillStyle = '#9a9a92'; c.fill();
+  if (vr === 2) [0.17, 0.83].forEach((f) => { rr(c, wx(f) - 0.1 * u, fy - Hw * 0.58 + 0.1 * u, 0.2 * u, 0.05 * u, 0.01); c.fillStyle = '#8a5a2b'; c.fill(); for (let k = 0; k < 6; k++) esfera(c, wx(f) - 0.08 * u + k * 0.032 * u, fy - Hw * 0.58 + 0.09 * u, 0.024 * u, ['#ff6b8b', '#ffd23f', '#ffffff'][k % 3], ['#e03a5c', '#e0a800', '#d8d8d8'][k % 3], '#7a2030'); });
+  if (vr === 1) for (let k = 0; k < 10; k++) esfera(c, fx + Wd * (0.02 + r() * 0.2), fy - Hw * (0.1 + r() * 0.8), (0.04 + r() * 0.03) * u, '#8fc05a', '#4a8a30', '#244a18');
+  // tejado: plano frontal (de alero a cresta) con filas de tejas, y borde del hastial
+  const P = [[D[0] - ov, D[1] + 0.08 * u], [C[0] + ov, C[1] + 0.08 * u], [G[0] + ov, G[1]], [Gl[0] - ov, Gl[1]]];
+  poly(c, P, lg(c, 0, G[1], 0, C[1], [[0, pal[0]], [0.55, pal[1]], [1, pal[2]]]), 'rgba(30,18,8,.7)', 0.025 * u);
+  const filas = 9; for (let k = 1; k < filas; k++) { const t = k / filas, a = lerp2(P[3], P[0], t), b = lerp2(P[2], P[1], t); c.strokeStyle = 'rgba(30,18,8,.3)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke();
+    const nt = Math.floor(Wd / (0.15 * u)); for (let q = 0; q < nt; q++) { const f = (q + (k % 2 ? 0.5 : 0)) / nt, p0 = lerp2(a, b, f), p1 = lerp2(lerp2(P[3], P[0], t + 1 / filas), lerp2(P[2], P[1], t + 1 / filas), f); c.beginPath(); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.strokeStyle = 'rgba(30,18,8,.16)'; c.stroke(); } }
+  c.beginPath(); c.moveTo(P[3][0], P[3][1] + 0.01); c.lineTo(P[2][0], P[2][1] + 0.01); c.strokeStyle = pal[0]; c.lineWidth = 0.05 * u; c.lineCap = 'round'; c.stroke();
+  c.beginPath(); c.moveTo(P[1][0], P[1][1]); c.lineTo(P[2][0], P[2][1]); c.strokeStyle = pal[2]; c.lineWidth = 0.05 * u; c.stroke();
+  // chimenea sobre el plano del tejado
+  { const t = 0.68, cb = lerp2(lerp2(P[2], P[1], t), lerp2(P[3], P[0], 0.0), 0), cx = fx + Wd * 0.58 + v[0] * 0.25, ry = G[1] + (C[1] + 0.08 * u - G[1]) * 0.4, cw = 0.17 * u, ch = 0.42 * u;
+    poly(c, [[cx + cw, ry + 0.03], [cx + cw + 0.07 * u, ry - 0.02 * u], [cx + cw + 0.07 * u, ry - ch - 0.02 * u], [cx + cw, ry - ch]], '#6f6d66', 'rgba(30,25,20,.6)', 0.012);
+    rr(c, cx, ry - ch, cw, ch + 0.03, 0.008); c.fillStyle = lg(c, cx, 0, cx + cw, 0, [[0, '#b2b0a8'], [1, '#85837b']]); c.fill(); piedras(c, cx, ry - ch, cw, ch, 4, ['#bcbab2', '#9a9890', '#7d7b74']); c.strokeStyle = 'rgba(30,25,20,.6)'; c.lineWidth = 0.014; c.stroke(); rr(c, cx - 0.02 * u, ry - ch - 0.04 * u, cw + 0.04 * u, 0.05 * u, 0.008); c.fillStyle = '#9d9b94'; c.fill(); c.stroke();
+    efectos.humos.push([cx + cw / 2, ry - ch - 0.05 * u]); }
+  // barril / calabazas en el suelo
+  if (vr !== 2) { rr(c, wx(0.86), fy - 0.17 * u, 0.12 * u, 0.15 * u, 0.02); c.fillStyle = lg(c, 0, fy - 0.17, 0, fy, [[0, '#a0733b'], [1, '#583519']]); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 0.012; c.stroke(); esfera(c, wx(0.1), fy + 0.0, 0.055 * u, '#ffb347', '#e07a10', '#8a3a08'); }
 }
 export function granja(c, d) {
   const { x, y, w, h } = d; suave(c, x + w * 0.5, y + h * 0.98, w * 0.7, h * 0.12, 0.4);
@@ -439,7 +460,7 @@ export function dibujarEdificio(c, tipo, d) {
   const bxm = d.x + d.w * 0.5, bym = d.y + d.h * 0.97;
   c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = 0.14; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
   const N = cast ? 11 : 9, dx = cast ? 0.034 : 0.03, dy = cast ? 0.017 : 0.015;
-  for (let i = N; i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
+  if (tipo !== 'casa') for (let i = N; i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
   c.drawImage(A0, bx, by, bw, bh);
   // hierba y matas que abrazan la base para fundirla con el terreno
   const r = rng(Math.floor(d.x * 31 + d.y * 17)), n = Math.round(d.w * 5);
