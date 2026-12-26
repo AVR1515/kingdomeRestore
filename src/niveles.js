@@ -182,3 +182,8 @@ export function nivelDiario(fecha) { // desafío diario: nivel generado con la f
   let h = 0; for (const ch of fecha) h = (h * 31 + ch.charCodeAt(0)) | 0; const tema = ['primavera', 'otono', 'nieve', 'crepusculo', 'ceniza'][Math.abs(h) % 5], g = 8 + (Math.abs(h) % 14);
   const d = generarNivel(g, 'Desafío del día', { id: 'D' + fecha, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'primavera' ? [] : ['maleza', 'barricada'], semilla: Math.abs(h) % 1000 }); return d;
 }
+
+export function nivelPersonal(codigo, tema = 'primavera', dif = 1) { // niveles personalizados: el mismo código genera siempre el mismo nivel
+  let h = 7; for (const ch of String(codigo).trim().toLowerCase()) h = (h * 33 + ch.charCodeAt(0)) | 0;
+  return generarNivel([4, 14, 26][dif] + (Math.abs(h) % 4), 'Nivel personalizado', { id: 'D' + codigo, tema, extras: tema === 'nieve' ? ['barricada', 'hielo'] : tema === 'primavera' ? [] : ['maleza', 'barricada'], semilla: Math.abs(h) % 5000 });
+}
