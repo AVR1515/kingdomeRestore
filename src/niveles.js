@@ -197,7 +197,12 @@ function ruta(r, ag, bloq, ruido, a, b, cols, rows) {
 }
 
 function intentar(r, idx, o) {
-  const cols = 30, rows = 18, rio = crearRio(r, cols, rows), ag = celdasRio(rio, cols, rows), dW = distAgua(ag, cols, rows);
+  const cols = 30, rows = 18, rio = crearRio(r, cols, rows), rios = [rio];
+  // afluente: nace en un borde y desemboca en el río principal
+  if (r() < 0.6) { const mm = muestrearRio(rio.pts, 0.5).filter((q) => q.x > 3 && q.x < cols - 3 && q.y > 3 && q.y < rows - 3); if (mm.length) { const q = mm[Math.floor(r() * mm.length)], lado = Math.floor(r() * 4), E = lado === 0 ? [2 + r() * (cols - 4), -3] : lado === 1 ? [2 + r() * (cols - 4), rows + 3] : lado === 2 ? [-3, 2 + r() * (rows - 4)] : [cols + 3, 2 + r() * (rows - 4)], mx = (E[0] + q.x) / 2 + (r() - 0.5) * 6, my = (E[1] + q.y) / 2 + (r() - 0.5) * 5, ex = E[0] + (E[0] - mx) * 0.15, ey = E[1] + (E[1] - my) * 0.15;
+    rios.push({ pts: [[ex, ey, 1.4], [E[0], E[1], 1.4], [clamp(mx, 1.5, cols - 1.5), clamp(my, 1.5, rows - 1.5), 1.5 + r() * 0.4], [q.x, q.y, 2.0]] }); } }
+  const ag = new Set(); rios.forEach((rv) => celdasRio(rv, cols, rows).forEach((k) => ag.add(k)));
+  const dW = distAgua(ag, cols, rows);
   // regiones de tierra
   const comp = Array.from({ length: rows }, () => Array(cols).fill(-1)); let nc = 0; const tam = [];
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { if (ag.has(x + ',' + y) || comp[y][x] >= 0) continue; const q = [[x, y]]; comp[y][x] = nc; for (let i = 0; i < q.length; i++) D4.forEach(([dx, dy]) => { const a = q[i][0] + dx, b = q[i][1] + dy; if (a >= 0 && b >= 0 && a < cols && b < rows && comp[b][a] < 0 && !ag.has(a + ',' + b)) { comp[b][a] = nc; q.push([a, b]); } }); tam.push(q.length); nc++; }
@@ -267,7 +272,7 @@ function intentar(r, idx, o) {
   usar('comida', 3, 2); usar('madera', 2, 3); usar('piedra', 2, 3); usar('oro', 1, oroMeta); usar('oro', 2, 2); usar('comida', 2, 1);
   const tema = o.tema || (idx >= 8 ? 'nieve' : idx >= 5 ? 'otono' : 'primavera');
   const def = { id: o.id || ('1.' + (idx + 1)), nombre: o.nombre, cols, rows, tiempo: 0, trabajadores: idx >= 5 ? 3 : 2, inicio: S, recursos: { comida: Math.max(4, 7 - Math.floor(idx / 3)), madera: 0, piedra: 0, oro: 0 },
-    agua: [...ag].map((k) => k.split(',').map(Number)), rios: [rio],
+    agua: [...ag].map((k) => k.split(',').map(Number)), rios,
     caminos, obstaculos, pilas, productores, decorados, castillo: cast,
     objetivos: [{ tipo: 'camino', texto: 'Reparar tramos de camino' }, { tipo: 'puente', texto: 'Reparar puentes' }, { tipo: 'oro', n: oroMeta, texto: 'Reunir oro' }], estrellas: { plata: 0.2, oro: 0.4 }, tema };
   decorarAgua(def, r); return def;
