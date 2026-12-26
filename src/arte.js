@@ -11,9 +11,9 @@ const lg = (c, x0, y0, x1, y1, st) => { const g = c.createLinearGradient(x0, y0,
 export function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 
 export const PALETAS = {
-  verde: ['#86a85a', '#4d7237', '#24432a'], oscuro: ['#648c48', '#31592f', '#16311f'],
-  oro: ['#a9b25c', '#6e8336', '#3e5226'], otono: ['#c59a48', '#8f5f2a', '#58381a'],
-  magia: ['#c79ae0', '#7e4fae', '#43286f'], azul: ['#88b4d8', '#4a739f', '#243e66'], brasa: ['#d98a52', '#a14a22', '#5e2410'], seco: ['#b3a07c', '#7a6446', '#463622'],
+  verde: ['#a6d65a', '#5fa83a', '#2c6e2c'], oscuro: ['#7cba4c', '#3f8f3a', '#1d5430'],
+  oro: ['#d2d764', '#8fb23a', '#4e7228'], otono: ['#e8ae48', '#c0742a', '#703c1a'],
+  magia: ['#c79ae0', '#7e4fae', '#43286f'], azul: ['#88b4d8', '#4a739f', '#243e66'], brasa: ['#e08a52', '#a84a22', '#5e2410'], seco: ['#b3a07c', '#7a6446', '#463622'],
 };
 
 export function arbol(c, x, y, s, pal, seed) {
@@ -25,6 +25,7 @@ export function arbol(c, x, y, s, pal, seed) {
   for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.12 + Math.sin(a) * d * 0.6, 0.27 + r() * 0.1, pal[1], pal[2], '#0b2412'); }
   for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.0 + Math.sin(a) * d * 0.7, 0.22 + r() * 0.09, pal[0], pal[1], pal[2]); }
   for (let i = 0; i < 8; i++) { const a = -2.6 + r() * 1.7, d = 0.1 + r() * 0.26; blob(Math.cos(a) * d, -0.06 + Math.sin(a) * d * 0.7, 0.14 + r() * 0.07, '#ffffff22', pal[0], pal[1]); }
+  if (seed % 5 === 0 && (pal === PALETAS.verde || pal === PALETAS.oscuro)) for (let i = 0; i < 9; i++) { const a2 = r() * 6.28, d2 = 0.1 + r() * 0.3, fx = x + Math.cos(a2) * d2 * s, fy = cy + Math.sin(a2) * d2 * 0.7 * s; c.beginPath(); c.arc(fx, fy, 0.03 * s, 0, 7); c.fillStyle = '#e23a2a'; c.fill(); c.beginPath(); c.arc(fx - 0.008 * s, fy - 0.009 * s, 0.011 * s, 0, 7); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill(); }
   c.save(); c.globalCompositeOperation = 'source-atop';
   for (let i = 0; i < 26; i++) { const a = -2.7 + r() * 2.0, d = r() * 0.42; c.beginPath(); c.ellipse(x + Math.cos(a) * d * s, cy + Math.sin(a) * d * 0.75 * s, 0.045 * s, 0.025 * s, a, 0, 7); c.fillStyle = pal[0][1] === 'f' ? 'rgba(255,255,255,.55)' : 'rgba(235,255,170,.42)'; c.fill(); }
   c.restore();
@@ -262,7 +263,7 @@ function piedras(c, x, y, w, h, seed, base = ['#d9ccb0', '#c9ba98', '#b8a784']) 
 }
 function tejado(c, x0, y0, x1, y1, xb0, xb1, tipo, seed) {
   const r = rng(seed), poli = () => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y0); c.lineTo(xb1, y1); c.lineTo(xb0, y1); c.closePath(); };
-  const paleta = tipo === 'paja' ? ['#e0c46c', '#bf9a3c', '#8a6a22'] : tipo === 'roja' ? ['#c4694e', '#9c4630', '#6a2a1c'] : ['#b98750', '#8c5f33', '#5c3a1b'];
+  const paleta = tipo === 'paja' ? ['#f2d56e', '#d6aa3c', '#9a7020'] : tipo === 'roja' ? ['#dc7a5c', '#b44c32', '#782c1c'] : ['#b98750', '#8c5f33', '#5c3a1b'];
   poli(); c.fillStyle = lg(c, xb0, 0, xb1, 0, [[0, paleta[0]], [0.55, paleta[1]], [1, paleta[2]]]); c.fill();
   c.save(); poli(); c.clip();
   const filas = 7, alto = (y1 - y0) / filas;

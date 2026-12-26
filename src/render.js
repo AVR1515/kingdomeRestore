@@ -6,8 +6,8 @@ import { nodo, muestrearRio, radialLago, dentroLago, vecAgua } from './niveles.j
 
 export const PAD = 2; // casillas de bosque alrededor del mapa
 const TEMAS = {
-  primavera: { base: '#56753a', grandes: ['#486531', '#6a8845', '#5d7d3c', '#3d5629', '#788f4c'], finas: ['#4b6b33', '#668543', '#567537', '#7b9650', '#3d5629'], arena: ['#e4cd92', '#d3b878', '#b9a474'], hierba: true },
-  otono: { base: '#6c7338', grandes: ['#7e7234', '#9a8038', '#66783a', '#725f2c', '#8a6232'], finas: ['#7e7234', '#9a8038', '#66783a', '#a06c30', '#725f2c'], arena: ['#e0c68a', '#cfb070', '#b59c68'], hierba: true },
+  primavera: { base: '#5f9a3c', grandes: ['#4f8a33', '#7ab84a', '#69a63f', '#437d2c', '#8cc552'], finas: ['#528c34', '#74b045', '#5f9a38', '#88c050', '#437d2c'], arena: ['#e4cd92', '#d3b878', '#b9a474'], hierba: true },
+  otono: { base: '#7c8238', grandes: ['#948436', '#b39238', '#718a38', '#826a2a', '#a06c30'], finas: ['#948436', '#b39238', '#718a38', '#b8782c', '#826a2a'], arena: ['#e0c68a', '#cfb070', '#b59c68'], hierba: true },
   crepusculo: { base: '#3f7a6a', grandes: ['#2f6a5f', '#4f9a80', '#3a7a78', '#2a5a63', '#6ab59a'], finas: ['#2f6a5f', '#4f9a80', '#5a7ab0', '#7a60b0', '#2a5a63'], arena: ['#d9c8e6', '#bfa9d3', '#9f8cb8'], hierba: true },
   ceniza: { base: '#6b5a4c', grandes: ['#5a4a3e', '#7a6656', '#4c3e34', '#8a7260', '#6a4a3a'], finas: ['#5a4a3e', '#7a6656', '#8a5a3a', '#a06a42', '#4c3e34'], arena: ['#c9a878', '#b08a5c', '#8f7048'], hierba: true },
   nieve: { base: '#dde8f1', grandes: ['#ffffff', '#cfdeed', '#eaf2fa', '#b9cce0', '#f6fbff'], finas: ['#ffffff', '#d6e4f1', '#c4d6e8', '#eef5fb', '#b9cce0'], arena: ['#f1f5f9', '#d8e2ec', '#bccad8'], hierba: false },
@@ -70,7 +70,7 @@ export class Mundo {
     const ruidoR = (q, ph, amp) => Math.sin(q.s * 1.9 + ph) * amp + Math.sin(q.s * 4.3 + ph * 2) * amp * 0.55 + Math.sin(q.s * 8.7 + ph * 3) * amp * 0.25;
     const capaRio = (extra, esc, col, ph, amp) => { c.beginPath(); this.vec.rios.forEach((rio) => rio.dense.forEach((q) => { const rad = Math.max(0.05, q.w / 2 * esc + extra + ruidoR(q, ph, amp)); c.moveTo(q.x + rad, q.y); c.arc(q.x, q.y, rad, 0, 6.2832); })); c.fillStyle = col; c.fill(); };
     const capaLago = (extra, esc, col, ph, amp) => { this.vec.lagos.forEach((l) => { const ca = Math.cos(l.ang), sa = Math.sin(l.ang); c.beginPath(); for (let k = 0; k <= 72; k++) { const a = k / 72 * 6.2832, f = radialLago(l, a) * esc, nn = Math.sin(a * 6 + ph) * amp + Math.sin(a * 11 + ph * 2) * amp * 0.5, ex = Math.cos(a) * (l.rx * f + extra + nn), ey = Math.sin(a) * (l.ry * f + extra + nn); const x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fillStyle = col; c.fill(); }); };
-    [[1.15, 1, th.arena[0], 0.3, 0.2], [0.85, 1, th.arena[1], 1.1, 0.15], [0.55, 1, th.arena[2], 2.0, 0.1], [0.12, 1, '#f3fbff', 3.0, 0.05], [0, 1, '#7fd2f3', 4.0, 0.04], [0, 0.78, '#4aaae8', 5.0, 0.05], [0, 0.5, '#3a98e0', 6.0, 0.05], [0, 0.22, '#2f86d2', 7.0, 0.04]].forEach((L) => { capaRio(...L); capaLago(...L); });
+    [[1.1, 1, th.arena[0], 0.3, 0.2], [0.76, 1, th.arena[1], 1.1, 0.16], [0.44, 1, th.arena[2], 2.0, 0.13], [0.1, 1, 'rgba(235,248,250,.85)', 3.0, 0.1], [0, 1, '#62aac6', 4.0, 0.09], [0, 0.82, '#3584b8', 5.0, 0.11], [0, 0.58, '#2a6ba3', 6.0, 0.14], [0, 0.3, '#1d5088', 7.0, 0.14]].forEach((L) => { capaRio(...L); capaLago(...L); });
     // arena: pintitas, guijarros y juncos
     for (let i = 0; i < 1400; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.5 || dd > 1.45) { r(); continue; } mancha(x, y, 0.1 + r() * 0.2, ['#c9ac68', '#f1dfaa', '#b99a58'][i % 3], '88'); }
     for (let i = 0; i < 280; i++) { const x = X0 + r() * this.W, y = Y0 + r() * this.H, dd = this.dAgua(x, y); if (dd < 0.55 || dd > 1.4) continue; A.roca(c, x, y, 0.03 + r() * 0.05, i, false); }
@@ -87,25 +87,18 @@ export class Mundo {
   // ----- caminos curvos -----
   dibujarCaminos() {
     const c = this.cc, segs = this.segs; c.clearRect(-PAD, -PAD, this.W, this.H);
-    const trazar = (w, col) => { c.lineWidth = w; c.strokeStyle = col; c.lineCap = 'round'; c.lineJoin = 'round'; segs.forEach((s) => { c.beginPath(); c.moveTo(s.a[0], s.a[1]); if (s.c) c.quadraticCurveTo(s.c[0], s.c[1], s.b[0], s.b[1]); else c.lineTo(s.b[0], s.b[1]); c.stroke(); }); };
-    trazar(1.12, 'rgba(25,40,10,.25)'); trazar(1.0, '#6f5832'); trazar(0.92, '#8f7647'); trazar(0.82, '#b6a27a'); trazar(0.56, 'rgba(210,195,160,.35)');
-    const rn = rng(17), pal = ['#d9cba9', '#c4b18b', '#b09d77', '#e5dabb', '#c2b190', '#9e8c68'];
-    segs.forEach((s) => {
-      const cnt = Math.ceil(s.len * 24);
-      for (let i = 0; i < cnt; i++) {
-        const t = rn(), p = this.punto(s, t), q = this.punto(s, Math.min(1, t + 0.02)), ang = Math.atan2(q[1] - p[1], q[0] - p[0] || 1e-4), off = (rn() - 0.5) * 0.74;
-        const x = p[0] - Math.sin(ang) * off, y = p[1] + Math.cos(ang) * off, sx = 0.07 + rn() * 0.05, sy = sx * (0.65 + rn() * 0.2);
-        c.save(); c.translate(x, y); c.rotate(ang + (rn() - 0.5) * 0.6);
-        c.beginPath(); c.ellipse(0, 0, sx, sy, 0, 0, 7); c.fillStyle = pal[Math.floor(rn() * pal.length)]; c.fill(); c.strokeStyle = 'rgba(55,38,16,.55)'; c.lineWidth = 0.012; c.stroke();
-        c.beginPath(); c.ellipse(-sx * 0.2, -sy * 0.3, sx * 0.55, sy * 0.4, 0, 0, 7); c.fillStyle = 'rgba(255,255,240,.28)'; c.fill(); c.restore();
-      }
-      const bordes = Math.ceil(s.len * 6);
-      for (let i = 0; i < bordes; i++) {
-        const t = rn(), p = this.punto(s, t), q = this.punto(s, Math.min(1, t + 0.02)), ang = Math.atan2(q[1] - p[1], q[0] - p[0] || 1e-4), lado = rn() > 0.5 ? 1 : -1, off = lado * (0.43 + rn() * 0.06);
-        const x = p[0] - Math.sin(ang) * off, y = p[1] + Math.cos(ang) * off;
-        if (rn() > 0.5) A.mataHierba(c, x, y + 0.04, 0.9, i); else { c.beginPath(); c.arc(x, y, 0.04 + rn() * 0.05, 0, 7); c.fillStyle = 'rgba(95,120,50,.7)'; c.fill(); }
-      }
-    });
+    // línea central densa con ondulación suave (sin tramos rectos perfectos) y ancho irregular
+    const F = (x, y) => [Math.sin(x * 2.1 + y * 1.3) * 0.09 + Math.sin(y * 3.3 - x * 1.1 + 1) * 0.06, Math.cos(x * 1.4 - y * 2.2) * 0.09 + Math.sin(x * 3.1 + y * 1.7) * 0.06];
+    const pts = []; segs.forEach((s) => { const n = Math.max(3, Math.ceil(s.len / 0.07)); for (let i = 0; i <= n; i++) { const p = this.punto(s, i / n), f = F(p[0], p[1]); pts.push([p[0] + f[0], p[1] + f[1]]); } });
+    const rad = (x, y) => 0.45 + Math.sin(x * 2.7 + y * 1.9) * 0.05 + Math.sin(x * 5.3 - y * 4.1) * 0.03 + Math.sin(x * 1.1 + y * 1.6) * 0.04;
+    const capa = (extra, col, sc = 1) => { c.beginPath(); pts.forEach((p) => { const r = Math.max(0.03, rad(p[0], p[1]) * sc + extra); c.moveTo(p[0] + r, p[1]); c.arc(p[0], p[1], r, 0, 6.2832); }); c.fillStyle = col; c.fill(); };
+    capa(0.12, 'rgba(25,35,8,.22)'); capa(0.045, '#8a6a3a'); capa(0.0, '#b99a62'); capa(-0.05, '#c8ab72'); capa(-0.16, '#d3b87f', 0.9); capa(-0.3, 'rgba(228,208,160,.5)', 0.8);
+    const rn = rng(17), pal = ['#d9cba9', '#c4b18b', '#b09d77', '#e5dabb', '#a8946c'];
+    // tierra moteada, guijarros sueltos y piedras planas
+    for (let i = 0; i < pts.length * 1.6; i++) { const p = pts[Math.floor(rn() * pts.length)], a = rn() * 6.28, d = Math.sqrt(rn()) * 0.4, x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d; c.beginPath(); c.arc(x, y, 0.012 + rn() * 0.02, 0, 7); c.fillStyle = rn() < 0.5 ? 'rgba(110,82,44,.45)' : 'rgba(240,225,185,.5)'; c.fill(); }
+    for (let i = 0; i < pts.length * 0.22; i++) { const p = pts[Math.floor(rn() * pts.length)], a = rn() * 6.28, d = Math.sqrt(rn()) * 0.38, sx = 0.05 + rn() * 0.06; c.save(); c.translate(p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d); c.rotate(rn() * 3); c.beginPath(); c.ellipse(0, 0, sx, sx * (0.6 + rn() * 0.2), 0, 0, 7); c.fillStyle = pal[Math.floor(rn() * pal.length)]; c.fill(); c.strokeStyle = 'rgba(55,38,16,.5)'; c.lineWidth = 0.011; c.stroke(); c.beginPath(); c.ellipse(-sx * 0.2, -sx * 0.2, sx * 0.5, sx * 0.3, 0, 0, 7); c.fillStyle = 'rgba(255,255,240,.3)'; c.fill(); c.restore(); }
+    // hierba y matas que invaden los bordes
+    for (let i = 0; i < pts.length; i += 5) { const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], ang = Math.atan2(q[1] - p[1], q[0] - p[0] || 1e-4), lado = rn() > 0.5 ? 1 : -1, r0 = rad(p[0], p[1]) + 0.02 + rn() * 0.08, x = p[0] - Math.sin(ang) * lado * r0, y = p[1] + Math.cos(ang) * lado * r0; if (rn() > 0.55) A.mataHierba(c, x, y + 0.04, 1 + rn() * 0.6, i); else { c.beginPath(); c.arc(x, y, 0.03 + rn() * 0.05, 0, 7); c.fillStyle = 'rgba(105,150,55,.75)'; c.fill(); } }
   }
 
   // ----- bosque natural (puntos sueltos, no una rejilla) -----

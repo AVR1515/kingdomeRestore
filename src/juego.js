@@ -300,8 +300,8 @@ export class Juego {
     if (!this.baja) for (let i = 0; i < 4; i++) { const x0 = W * (0.05 + i * 0.27) + Math.sin(this.t * 0.2 + i) * 20, wd = W * 0.07, a = 0.035 + 0.025 * Math.sin(this.t * 0.6 + i * 2); g.fillStyle = `rgba(255,236,170,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wd, 0); g.lineTo(x0 + wd + H * 0.55, H); g.lineTo(x0 + H * 0.55, H); g.closePath(); g.fill(); }
     g.globalCompositeOperation = 'source-over';
     // gradación de color: menos saturación y un tono cálido, como una pintura envejecida
-    g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.22)'; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,244,226,.32)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.03)'; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,246,230,.1)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : cre ? 'rgba(190,140,255,.5)' : cen ? 'rgba(255,150,80,.5)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, cre ? 'rgba(30,20,110,.55)' : cen ? 'rgba(90,30,20,.5)' : 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,15,30,.42)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }

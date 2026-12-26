@@ -138,8 +138,8 @@ export function construir(def) {
 
 // Posición "visual" de una casilla: el camino serpentea suavemente (la lógica sigue siendo por casillas).
 export function nodo(x, y) {
-  const a = Math.sin(x * 1.13 + y * 0.71) * 0.26 + Math.sin(x * 0.47 - y * 1.29 + 1.7) * 0.2;
-  const b = Math.cos(x * 0.83 - y * 1.07) * 0.26 + Math.sin(x * 1.51 + y * 0.53 + 0.4) * 0.18;
+  const a = Math.sin(x * 1.13 + y * 0.71) * 0.3 + Math.sin(x * 0.47 - y * 1.29 + 1.7) * 0.24;
+  const b = Math.cos(x * 0.83 - y * 1.07) * 0.3 + Math.sin(x * 1.51 + y * 0.53 + 0.4) * 0.22;
   return [x + 0.5 + a, y + 0.5 + b];
 }
 
@@ -288,14 +288,13 @@ export const REGIONES = [
   { id: 4, nombre: 'Valle Encantado', sub: 'Luces de hadas y senderos que brillan al anochecer', ids: [] },
   { id: 5, nombre: 'Reino de Ceniza', sub: 'El último desafío, entre brasas y barricadas', ids: [] },
 ];
-decorarAgua(NIVELES[0], rng(1101)); // Los 49 niveles generados se calculan con tools/generar.mjs y se guardan en mapas.js (así el juego arranca al instante).
-export function generarTodos() {
-  const L = [];
-  for (let i = 1; i < 10; i++) L.push(generarNivel(i, NOMBRES[i]));
-  for (let i = 0; i < 10; i++) L.push(generarNivel(10 + i, NOMBRES2[i], { id: '2.' + (i + 1), tema: 'otono', extras: ['maleza', 'maleza', 'arbol'], semilla: 5 }));
-  for (let i = 0; i < 10; i++) L.push(generarNivel(20 + i, NOMBRES3[i], { id: '3.' + (i + 1), tema: 'nieve', extras: ['barricada', 'hielo', 'hielo', 'roca'], semilla: 9 }));
-  for (let i = 0; i < 10; i++) L.push(generarNivel(30 + i, NOMBRES4[i], { id: '4.' + (i + 1), tema: 'crepusculo', extras: ['maleza', 'barricada', 'arbol'], semilla: 13 }));
-  for (let i = 0; i < 10; i++) L.push(generarNivel(40 + i, NOMBRES5[i], { id: '5.' + (i + 1), tema: 'ceniza', extras: ['barricada', 'barricada', 'maleza', 'roca'], semilla: 17 }));
+// Los 49 niveles generados se calculan con tools/generar.mjs y se guardan en mapas.js (así el juego arranca al instante).
+export function generarTodos(aj = {}) {
+  const L = [], S = (id, base = 0) => base + (aj[id] || 0) * 101;
+  for (let i = 1; i < 10; i++) L.push(generarNivel(i, NOMBRES[i], { id: '1.' + (i + 1), semilla: S('1.' + (i + 1)) }));
+  const reg = (k, ini, nombres, tema, extras, sem) => { for (let i = 0; i < 10; i++) { const id = k + '.' + (i + 1); L.push(generarNivel(ini + i, nombres[i], { id, tema, extras, semilla: S(id, sem) })); } };
+  reg(2, 10, NOMBRES2, 'otono', ['maleza', 'maleza', 'arbol'], 5); reg(3, 20, NOMBRES3, 'nieve', ['barricada', 'hielo', 'hielo', 'roca'], 9);
+  reg(4, 30, NOMBRES4, 'crepusculo', ['maleza', 'barricada', 'arbol'], 13); reg(5, 40, NOMBRES5, 'ceniza', ['barricada', 'barricada', 'maleza', 'roca'], 17);
   return L;
 }
 decorarAgua(NIVELES[0], rng(1101)); NIVELES[0].nombre = NOMBRES[0]; REGIONES[0].ids.push('1.1');
