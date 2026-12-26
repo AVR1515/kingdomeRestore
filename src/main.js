@@ -7,6 +7,7 @@ import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
 import * as Menus from './menus.js';
 import './ajustes.js';
+import { abrirEditor } from './editor.js';
 
 const $ = (id) => document.getElementById(id);
 const escena = iniciarEscena($('escena'));
@@ -53,6 +54,7 @@ $('btn-volver').addEventListener('click', () => mostrar('menu'));
 $('reg-prev').onclick = () => { reg = Math.max(0, reg - 1); construirMapa(); }; $('reg-next').onclick = () => { reg = Math.min(REGIONES.length - 1, reg + 1); construirMapa(); };
 $('btn-taller').onclick = () => { Sonido.iniciar(); Menus.tienda(); }; $('btn-logros').onclick = () => Menus.logros(); $('btn-ajustes').onclick = () => Menus.ajustes(); $('btn-ayuda').onclick = () => Menus.ayuda();
 $('btn-modos').onclick = () => { Sonido.iniciar(); Menus.modos((m, ex) => {
+  if (m === 'editor') { abrirEditor((def) => jugar(null, def)); return; }
   if (m === 'personal') { jugar(null, nivelPersonal(ex.codigo, ex.tema, ex.dif)); return; }
   if (m === 'diario') { jugar(null, nivelDiario(new Date().toISOString().slice(0, 10))); return; }
   if (m === 'minijuego') { Menus.lluviaDeOro((mon) => Menus.modal('¡Lluvia de oro!', `<p class="monedas">+${mon} monedas</p>`)); return; }

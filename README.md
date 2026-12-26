@@ -9,6 +9,7 @@ Juego de gestión de recursos y tiempo en español, estilo cartoon, para navegad
 - 50 niveles en 5 regiones (primavera, otoño, nieve, crepúsculo, ceniza) con obstáculos propios por región.
 - Cámara con zoom y arrastre, árboles que se mueven, ambiente animado, sonido y música sintetizados.
 - Taller de mejoras con monedas, 16 logros, estadísticas, respaldo de partida (exportar/importar).
+- Editor de niveles integrado (pintar, validar y jugar; compartir por código).
 - Modos: relajado, contrarreloj, desafío del día, nivel por código y el minijuego «Lluvia de oro».
 - Accesibilidad (texto grande, reducir movimiento) y calidad gráfica adaptativa.
 

@@ -73,13 +73,13 @@ export function nodo(x, y) {
 }
 
 // ---------- generador de niveles (región 1: Praderas) ----------
-const PROD = {
+export const PROD = {
   granja: { recurso: 'comida', cada: 12, cant: 2, max: 6 }, aserradero: { recurso: 'madera', cada: 16, cant: 2, max: 6 },
   cantera: { recurso: 'piedra', cada: 18, cant: 2, max: 6 }, mina: { recurso: 'oro', cada: 20, cant: 1, max: 4 },
 };
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
-function resolver(def) {
+export function resolver(def) {
   const m = construir(def), rec = { ...def.recursos }, obs = m.obstaculos.map((o) => ({ ...o })), pilas = m.pilas.map((p) => ({ ...p }));
   let oro = 0; const ilim = new Set(), activo = new Set(obs.map((o) => o.x + ',' + o.y));
   const camina = (x, y) => { if (x < 0 || y < 0 || x >= m.cols || y >= m.rows) return false; const t = m.terreno[y][x]; return (t === 'c' || t === 'u') && !activo.has(x + ',' + y); };

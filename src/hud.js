@@ -24,7 +24,7 @@ export class Hud {
   }
   iconoSonido(m) { $('btn-sonido').innerHTML = m ? SVG.mudo : SVG.sonido; }
   reiniciar(j) { this.juego = j; $('overlay').hidden = true; this.rt = {}; }
-  nivel(def) { $('etq-nivel').textContent = `Nivel ${def.id}`; }
+  nivel(def) { $('etq-nivel').textContent = String(def.id).startsWith('D') ? def.nombre : `Nivel ${def.id}`; }
   recursos(rec, tipo, n) {
     REC.forEach((r) => { $('rec-' + r).querySelector('b').textContent = rec[r]; });
     if (tipo && n) { const i = $('rec-' + tipo).querySelector('i'); i.textContent = (n > 0 ? '+' : '') + n; i.className = n > 0 ? 'sube' : 'baja'; i.style.animation = 'none'; void i.offsetWidth; i.style.animation = ''; }

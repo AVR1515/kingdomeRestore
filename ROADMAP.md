@@ -124,3 +124,8 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 ## Estado v0.7.0
 - Hecho además: Regiones 4 (Valle Encantado) y 5 (Reino de Ceniza) → 50 niveles, historia en viñetas, tutorial con aro guía, accesibilidad (texto grande, reducir movimiento), calidad gráfica adaptativa.
 - Pendiente: editor de niveles, pruebas en dispositivos reales, más pulido gráfico.
+
+## Estado v1.0.0 (completado)
+- Fases 0–8 implementadas: motor, interfaz, 50 niveles en 5 regiones, historia, tutorial, taller, logros, estadísticas, respaldo, editor de niveles, modos (relajado, contrarreloj, diario, código, minijuego), accesibilidad y calidad adaptativa.
+- Verificación: bot automático gana los 50 niveles; el editor valida y juega niveles propios.
+- Futuro: más regiones y mecánicas (animales, hielo deslizante), música compuesta, pruebas en dispositivos reales y ajuste de dificultad con jugadores.
