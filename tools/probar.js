@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
   const b = await chromium.launch(); let fallos = 0;
   for (const id of niveles) {
     const p = await b.newPage({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1.5 }), errs = [];
-    if (process.env.CASA) await p.addInitScript(() => localStorage.setItem('kingdomrestore.ajustes', JSON.stringify({ volverACasa: true }))); // CASA=1: los trabajadores vuelven a casa tras cada tarea
+    if (process.env.TV) await p.addInitScript((v) => { globalThis.__TV = v; }, +process.env.TV);
     p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.goto(`http://localhost:${srv.address().port}/#jugar=${id}`); await p.waitForTimeout(1200);
     await p.screenshot({ path: path.join(out, `${pre}-${id}-intro.png`) });

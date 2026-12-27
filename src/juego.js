@@ -6,6 +6,8 @@ import { crearCanvas, clamp } from './util.js';
 import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
 import { Ajustes } from './ajustes.js';
+// Los trabajadores regresan a casa tras cada tarea (mecánica original): el tiempo de cada nivel se amplía para compensar los trayectos de vuelta.
+const TIEMPO_VUELTA = +(globalThis.__TV || 2.2);
 
 const VEL = 2.6;         // casillas por segundo
 const BONUS = { vel: { recarga: 30, dura: 12 }, mitad: { recarga: 40, dura: 15 } };
@@ -35,7 +37,7 @@ export class Juego {
     this.mapa = construir(this.def); const m = this.mapa;
     const P = Perfil.mejoras(); this.vel = VEL * (1 + 0.08 * P.botas); this.recMul = 1 - 0.1 * P.recarga; this.mult = this.modo === 'contrarreloj' ? 1.5 : 1;
     this.rec = { ...this.def.recursos }; this.rec.comida += P.mochila; this.puntos = 0; this.oroGanado = 0; this.usado = 0;
-    this.total = this.def.tiempo * (1 + 0.08 * P.reloj) * (this.modo === 'contrarreloj' ? 0.75 : 1);
+    this.total = this.def.tiempo * TIEMPO_VUELTA * (1 + 0.08 * P.reloj) * (this.modo === 'contrarreloj' ? 0.75 : 1);
     this.restante = this.total; this.estado = 'intro'; this.t = 0;
     this.tareas = []; this.flotantes = []; this.particulas = []; this.reparados = [];
     this.bonus = { vel: { carga: 0, activo: 0 }, mitad: { carga: 0, activo: 0 } };
@@ -143,7 +145,7 @@ export class Juego {
   }
   completar(w) {
     const tarea = w.tarea, o = tarea.obj, [nx, ny] = nodo(o.x, o.y); w.tarea = null; w.estado = 'libre'; w.camino = [];
-    if (Ajustes.datos.volverACasa) { const h = this.mapa.inicio, r = (w.tx !== h[0] || w.ty !== h[1]) ? this.ruta([w.tx, w.ty], new Set([h[0] + ',' + h[1]])) : null; if (r && r.length > 1) { w.camino = this.trazar(r); w.estado = 'regresa'; } } // opción: cada trabajador vuelve a la casa antes de aceptar otra tarea
+    { const h = this.mapa.inicio, r = (w.tx !== h[0] || w.ty !== h[1]) ? this.ruta([w.tx, w.ty], new Set([h[0] + ',' + h[1]])) : null; if (r && r.length > 1) { w.camino = this.trazar(r); w.estado = 'regresa'; } } // mecánica original: cada trabajador vuelve a la casa antes de aceptar otra tarea
     if (tarea.tipo === 'pila') {
       this.cambiar(o.tipo, o.n); if (o.tipo === 'oro') { this.oroGanado += o.n; Perfil.registrar('oro', o.n); Sonido.moneda(); } else Sonido.recoger(); this.puntos += 10 * o.n;
       this.flotantes.push({ x: nx, y: ny - 0.6, txt: '+' + o.n, ico: o.tipo, v: 1.3 }); this.mapa.pilas = this.mapa.pilas.filter((p) => p !== o);
@@ -165,7 +167,7 @@ export class Juego {
   }
   comprobarFin() {
     if (this.listaObjetivos().every((o) => o.ok)) {
-      this.estado = 'ganado'; const fr = this.modo === 'relajado' ? 1 - this.usado / (this.def.tiempo * 1.2) : this.restante / this.total, e = this.def.estrellas;
+      this.estado = 'ganado'; const fr = this.modo === 'relajado' ? 1 - this.usado / (this.def.tiempo * TIEMPO_VUELTA * 1.2) : this.restante / this.total, e = this.def.estrellas;
       let est = fr >= e.oro ? 3 : fr >= e.plata ? 2 : 1; if (this.modo === 'relajado') est = Math.min(2, est);
       this.puntos = Math.round((this.puntos + Math.max(0, Math.round(this.restante)) * 5) * this.mult); const diario = String(this.def.id).startsWith('D');
       if (!diario) this.guardar(est); Sonido.musica(false); Sonido.victoria();
