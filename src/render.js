@@ -161,6 +161,10 @@ export class Mundo {
     for (let n = 0; n < 90; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.arboleda(x, y) > 0.25 || this.dAgua(x, y) < 1.3 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.8) continue;
       const g = 1 + Math.floor(r() * 3); for (let q = 0; q < g; q++) { const bx = x + (r() - 0.5) * 0.9, by = y + (r() - 0.5) * 0.6, kk = r(), sz = 0.5 + r() * 0.5; items.push({ y: by, f: () => (kk < 0.6 ? A.arbusto(c, bx, by, sz, n * 7 + q) : A.roca(c, bx, by + 0.1, 0.08 + r() * 0.12, n + q))}); } }
     ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
+    { const k = m.castillo, yy = k.y + k.h - 0.15; // murallas a los lados del castillo (solo si el hueco está libre de edificios, caminos y agua)
+      const libre = (x0, x1) => { for (let x = x0; x <= x1; x += 0.3) for (let dy = -0.5; dy <= 0.2; dy += 0.35) { const px = x, py = yy + dy; if (px < -0.5 || px > this.W + 0.5) return false; if (this.dAgua(px, py) < 1.3 || this.distCamino(px, py) < 0.75 || this.enMeseta(px, py, 0.5) || this.enCampo(px, py)) return false; if (ed.some((e) => e !== k && px > e.x - 0.4 && px < e.x + e.w + 0.4 && py > e.y - 0.4 && py < e.y + e.h + 0.4)) return false; } return true; };
+      if (libre(k.x - 1.9, k.x - 0.2)) items.push({ y: yy - 0.05, f: () => A.muralla(c, k.x - 1.9, k.x + 0.25, yy, 1) });
+      if (k.x + k.w + 1.2 < this.W - 0.2 && libre(k.x + k.w + 0.2, k.x + k.w + 1.1)) items.push({ y: yy - 0.05, f: () => A.muralla(c, k.x + k.w - 0.25, k.x + k.w + 1.1, yy, -1) }); } // murallas a ambos lados del castillo
     // detalles de aldea: vallas, huertos, fardos y barriles
     [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].forEach((e, i) => { const rv = rng(900 + i * 7);
       const vx0 = e.x - 0.25, vx1 = e.x + e.w + 0.25, vy = e.y + e.h + 0.3, hueco = e.x + e.w / 2;

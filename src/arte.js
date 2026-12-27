@@ -638,3 +638,22 @@ export function castillo(c, d) {
   // hiedra y musgo
   const r = rng(77); for (let i = 0; i < 16; i++) { const px = x0 + W * (0.12 + r() * 0.76), py = by - 0.1 - r() * h * 0.3; esfera(c, px, py, 0.05 + r() * 0.05, '#7da04a', '#46692c', '#243d16'); }
 }
+
+// Muralla baja de piedra con almenas, vista en perspectiva oblicua (cara frontal, cara superior y torreón en el extremo)
+export function muralla(c, x0, x1, y, torre = 1) {
+  const H = 0.36, T = 0.16, L = x1 - x0, r = rng(Math.floor(x0 * 19 + y * 7));
+  suave(c, (x0 + x1) / 2 + 0.1, y + 0.04, L * 0.55, 0.11, 0.5);
+  // cara superior (hacia atrás-derecha) y cara frontal
+  poly(c, [[x0, y - H], [x1, y - H], [x1 + 0.1, y - H - T * 0.5], [x0 + 0.1, y - H - T * 0.5]], lg(c, 0, y - H - T, 0, y - H, [[0, '#e6dcc4'], [1, '#c4b894']]), 'rgba(40,28,14,.7)', 0.018);
+  poly(c, [[x0, y], [x1, y], [x1, y - H], [x0, y - H]], lg(c, 0, y - H, 0, y, [[0, '#cdbf9c'], [1, '#8c7e60']]), 'rgba(40,28,14,.75)', 0.022);
+  piedras(c, x0, y - H, L, H, Math.floor(x0 * 7 + y), ['#d3c6a4', '#b9aa86', '#8f8164']);
+  // almenas
+  const n = Math.max(3, Math.round(L / 0.36)), aw = L / n * 0.55;
+  for (let i = 0; i < n; i++) { const ax = x0 + (i + 0.22) * L / n; poly(c, [[ax, y - H], [ax + aw, y - H], [ax + aw, y - H - 0.12], [ax, y - H - 0.12]], lg(c, ax, 0, ax + aw, 0, [[0, '#dcd0b0'], [1, '#aa9c7a']]), 'rgba(40,28,14,.75)', 0.016); poly(c, [[ax + aw, y - H], [ax + aw + 0.07, y - H - 0.04], [ax + aw + 0.07, y - H - 0.16], [ax + aw, y - H - 0.12]], '#85775b', 'rgba(40,28,14,.7)', 0.012); }
+  // torreón redondo en el extremo exterior
+  if (torre) { const tx = torre > 0 ? x0 : x1, tw = 0.2; rr(c, tx - tw, y - H - 0.34, tw * 2, H + 0.34, 0.06); c.fillStyle = lg(c, tx - tw, 0, tx + tw, 0, [[0, '#e6dcc4'], [0.6, '#bfb08c'], [1, '#85775b']]); c.fill(); c.strokeStyle = 'rgba(40,28,14,.8)'; c.lineWidth = 0.022; c.stroke();
+    piedras(c, tx - tw, y - H - 0.3, tw * 2, H + 0.3, 5, ['#d9ccb0', '#bcae8a', '#8c7e60']);
+    poly(c, [[tx - tw - 0.05, y - H - 0.32], [tx, y - H - 0.62], [tx + tw + 0.05, y - H - 0.32]], lg(c, tx - tw, 0, tx + tw, 0, [[0, '#ff6a52'], [0.6, '#d93a2b'], [1, '#8f1f18']]), 'rgba(40,20,10,.85)', 0.022); }
+  // hierba que abraza la base
+  for (let i = 0; i < Math.round(L * 5); i++) mataHierba(c, x0 + r() * L, y - 0.02 + r() * 0.08, 0.8 + r() * 0.6, i + 9);
+}
