@@ -62,6 +62,10 @@ $('btn-modos').onclick = () => { Sonido.iniciar(); Menus.modos((m, ex) => {
 }); };
 if (location.hash.startsWith('#jugar')) { const q = location.hash.slice(1).split('&'); const id = (q[0].split('=')[1]) || '1.1'; if (q[1]) modo = q[1].split('=')[1]; jugar(id); }
 
+// En la app instalada (sobre todo iOS) la ventana puede medir menos que la pantalla y dejar una franja abajo: se mide la diferencia y el lienzo la cubre.
+{ const medir = () => { const ins = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches, ap = innerWidth > innerHeight, lado = Math.min(screen.width, screen.height), largo = Math.max(screen.width, screen.height), alto = ap ? lado : largo, d = ins ? Math.max(0, Math.min(80, alto - innerHeight)) : 0, ant = document.documentElement.style.getPropertyValue('--extra');
+    if (ant !== d + 'px') { document.documentElement.style.setProperty('--extra', d + 'px'); if (d > 0 || ant) requestAnimationFrame(() => dispatchEvent(new Event('resize'))); } };
+  addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 300)); medir(); setTimeout(medir, 600); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').then((reg) => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {}));
 let pedido = null; const btn = $('btn-instalar');
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedido = e; btn.hidden = false; });
