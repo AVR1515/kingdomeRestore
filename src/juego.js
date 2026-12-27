@@ -111,18 +111,27 @@ export class Juego {
   actualizarPlagas(dt) {
     this.olas.forEach((o) => { if (!o.hecha && this.usado >= o.t) { o.hecha = true; const h = nodo(...this.mapa.inicio), W = this.mapa.cols, H = this.mapa.rows;
       for (let i = 0; i < o.n; i++) { const lado = Math.floor(Math.random() * 4), x = lado === 0 ? -1 : lado === 1 ? W + 1 : Math.random() * W, y = lado === 2 ? -1 : lado === 3 ? H + 1 : Math.random() * H;
-        this.plagas.push({ k: ((rg) => (rg === 3 ? 'avispon' : rg === 4 ? 'polvo' : rg === 5 && i % 2 ? 'avispon' : 'murcielago'))(+String(this.def.id).split('.')[0]), x, y, hx: h[0] + (Math.random() - 0.5) * 6, hy: h[1] + (Math.random() - 0.5) * 4, ph: Math.random() * 6, rt: 0, v: 1 }); }
-      { const k = this.plagas[this.plagas.length - 1].k; this.hud.toast(k === 'avispon' ? '¡Avispones! Tócalos para espantarlos' : k === 'polvo' ? '¡Torbellinos de polvo! Tócalos para disiparlos' : '¡Murciélagos! Tócalos para ahuyentarlos'); } Sonido.error(); } });
+        this.plagas.push({ vidas: 1, k: ((rg) => (rg === 3 ? 'avispon' : rg === 4 ? 'polvo' : rg === 5 ? (i === 0 ? 'leon' : i % 2 ? 'avispon' : 'murcielago') : 'murcielago'))(+String(this.def.id).split('.')[0]), x, y, hx: h[0] + (Math.random() - 0.5) * 6, hy: h[1] + (Math.random() - 0.5) * 4, ph: Math.random() * 6, rt: 0, v: 1 }); }
+      { const l = this.plagas[this.plagas.length - 1]; if (l.k === 'leon') l.vidas = 3; const k = this.plagas.some((q) => q.k === 'leon') ? 'leon' : l.k; this.hud.toast(k === 'leon' ? '¡Un león! Tócalo tres veces para espantarlo' : k === 'avispon' ? '¡Avispones! Tócalos para espantarlos' : k === 'polvo' ? '¡Torbellinos de polvo! Tócalos para disiparlos' : '¡Murciélagos! Tócalos para ahuyentarlos'); } Sonido.error(); } });
     this.plagas.forEach((b) => { b.rt -= dt; if (b.rt <= 0) { const h = nodo(...this.mapa.inicio); b.rt = 1 + Math.random() * 1.5; b.hx = h[0] + (Math.random() - 0.5) * 7; b.hy = h[1] + (Math.random() - 0.5) * 5; }
-      const dx = b.hx - b.x, dy = b.hy - b.y, d = Math.hypot(dx, dy) || 1, vel = 2.6; b.x += dx / d * Math.min(d, vel * dt) + Math.sin(this.t * 7 + b.ph) * dt * 1.2; b.y += dy / d * Math.min(d, vel * dt) + Math.cos(this.t * 6 + b.ph) * dt * 1.2; });
+      if (b.golpe > 0) b.golpe -= dt; const dx = b.hx - b.x, dy = b.hy - b.y, d = Math.hypot(dx, dy) || 1, vel = b.k === 'leon' ? 1.3 : 2.6; b.x += dx / d * Math.min(d, vel * dt) + Math.sin(this.t * 7 + b.ph) * dt * 1.2; b.y += dy / d * Math.min(d, vel * dt) + Math.cos(this.t * 6 + b.ph) * dt * 1.2; });
   }
   matarPlaga(b) { this.plagas = this.plagas.filter((q) => q !== b); this.puntos += 25; Sonido.golpe(); for (let i = 0; i < 8; i++) this.particulas.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, v: 0.7, c: 'rgba(60,40,80,' }); this.flotantes.push({ x: b.x, y: b.y - 0.4, txt: '+25', v: 1.1 }); if (!this.plagas.length) this.hud.toast('¡Plaga eliminada!'); }
   dibujarPlagas(g) {
-    this.plagas.forEach((b) => { if (b.k === 'avispon') return this.dibujarAvispon(g, b); if (b.k === 'polvo') return this.dibujarPolvo(g, b); const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
+    this.plagas.forEach((b) => { if (b.k === 'leon') return this.dibujarLeon(g, b); if (b.k === 'avispon') return this.dibujarAvispon(g, b); if (b.k === 'polvo') return this.dibujarPolvo(g, b); const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.95, 0.16, 0.05, 0, 0, 7); g.fill();
       [-1, 1].forEach((sg) => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sg * 0.22, -0.2 - al * 0.14, sg * 0.4, -0.04 - al * 0.1); g.quadraticCurveTo(sg * 0.32, 0.02, sg * 0.26, 0.04); g.quadraticCurveTo(sg * 0.18, 0.1, sg * 0.1, 0.06); g.quadraticCurveTo(sg * 0.05, 0.12, 0, 0.08); g.closePath(); g.fillStyle = '#4a3a66'; g.fill(); g.strokeStyle = '#1c1430'; g.lineWidth = 0.025; g.stroke(); });
       g.beginPath(); g.ellipse(0, 0.04, 0.1, 0.13, 0, 0, 7); g.fillStyle = '#2c2244'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.07, -0.08); g.lineTo(-0.05, -0.17); g.lineTo(-0.01, -0.1); g.moveTo(0.07, -0.08); g.lineTo(0.05, -0.17); g.lineTo(0.01, -0.1); g.fillStyle = '#2c2244'; g.fill();
       g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(-0.035, -0.02, 0.02, 0, 7); g.arc(0.035, -0.02, 0.02, 0, 7); g.fill(); g.restore(); });
+  }
+  dibujarLeon(g, b) {
+    const sac = b.golpe > 0 ? Math.sin(b.golpe * 60) * 0.05 : 0, dir = b.hx >= b.x ? 1 : -1, an = Math.sin(this.t * 6 + b.ph) * 0.05; g.save(); g.translate(b.x + sac, b.y - 0.35); g.scale(dir * 1.6, 1.6); g.lineJoin = 'round'; g.lineWidth = 0.03; g.strokeStyle = '#4a2a08';
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.3, 0.38, 0.08, 0, 0, 7); g.fill();
+    g.fillStyle = '#d9a040'; [[-0.2, an], [0.18, -an]].forEach(([x, o]) => { g.fillRect(x - 0.04, 0.05, 0.08, 0.25 + o); g.strokeRect(x - 0.04, 0.05, 0.08, 0.25 + o); });
+    g.beginPath(); g.ellipse(0, 0, 0.34, 0.2, 0, 0, 7); g.fillStyle = '#e5ad4a'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.32, -0.02); g.quadraticCurveTo(-0.5, -0.05, -0.46, 0.18); g.strokeStyle = '#4a2a08'; g.stroke(); g.beginPath(); g.arc(-0.46, 0.2, 0.04, 0, 7); g.fillStyle = '#8a4a10'; g.fill();
+    g.beginPath(); g.arc(0.33, -0.1, 0.22, 0, 7); g.fillStyle = '#9a5a18'; g.fill(); g.stroke(); g.beginPath(); g.arc(0.36, -0.08, 0.14, 0, 7); g.fillStyle = '#f0c060'; g.fill(); g.stroke();
+    g.fillStyle = '#2a1a05'; g.beginPath(); g.arc(0.4, -0.12, 0.025, 0, 7); g.arc(0.31, -0.12, 0.025, 0, 7); g.fill(); g.beginPath(); g.ellipse(0.4, -0.03, 0.04, 0.03, 0, 0, 7); g.fill();
+    g.fillStyle = '#fff'; g.font = 'bold 0.12px sans-serif'; g.textAlign = 'center'; g.fillText('♥'.repeat(Math.max(0, b.vidas)), 0.1, -0.42); g.restore();
   }
   dibujarAvispon(g, b) {
     const al = Math.sin(this.t * 45 + b.ph) * 0.4; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 6 + b.ph) * 0.07); g.scale(1.8, 1.8); g.lineJoin = 'round';
@@ -262,7 +271,7 @@ export class Juego {
     if (libres.length && (this.rec.comida > 1 || !this.mapa.pilas.some((p) => p.tipo === 'comida' && !p.tarea))) return libres[0];
     return this.mapa.pilas.find((p) => !p.tarea && this.libreAlguna({ tipo: 'pila', obj: p })) || libres[0] || null;
   }
-  alTocar(cx, cy) { Sonido.iniciar(); const [tx, ty] = this.aTile(cx, cy), b = this.plagas.find((q) => Math.hypot(q.x - tx, q.y - 0.9 - ty) < 1.2 || Math.hypot(q.x - tx, q.y - ty) < 1.2); if (b) { this.matarPlaga(b); return; } const o = this.objetivoEn(tx, ty); if (o) this.asignar(o[0], o[1]); }
+  alTocar(cx, cy) { Sonido.iniciar(); const [tx, ty] = this.aTile(cx, cy), b = this.plagas.find((q) => Math.hypot(q.x - tx, q.y - 0.9 - ty) < 1.2 || Math.hypot(q.x - tx, q.y - ty) < 1.2); if (b) { if (--b.vidas > 0) { b.golpe = 0.25; Sonido.golpe(); this.flotantes.push({ x: b.x, y: b.y - 0.8, txt: '¡Grr!', v: 0.7 }); } else this.matarPlaga(b); return; } const o = this.objetivoEn(tx, ty); if (o) this.asignar(o[0], o[1]); }
   pointerdown(e) { e.preventDefault(); this.canvas.setPointerCapture?.(e.pointerId); this.punt.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mov: false }); this.gesto = { multi: this.punt.size > 1, d0: null, z0: this.cam.z, mueve: false }; }
   pointermove(e) {
     const p = this.punt.get(e.pointerId);
