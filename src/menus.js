@@ -47,7 +47,8 @@ export function ajustes(alCambiar) {
   let confirmar = false; $('a-bor').onclick = () => { if (!confirmar) { confirmar = true; $('a-bor').textContent = '¿Seguro?'; return; } Perfil.borrar(); alCambiar && alCambiar(); ajustes(alCambiar); };
 }
 export function ayuda() {
-  modal('Cómo se juega', `<ol class="pasos"><li><b>Toca un obstáculo</b> (árbol, roca, camino roto…) para enviar a un trabajador. Cuesta los recursos que muestra su etiqueta. <b>Al terminar, el trabajador vuelve a su casa</b> antes de aceptar otra tarea: planifica los trayectos.</li>
+  modal('Cómo se juega', `<ol class="pasos"><li><b>Toca un obstáculo</b> (árbol, roca, camino roto…) para enviar a un trabajador. Cuesta los recursos que muestra su etiqueta. <b>Al terminar, el trabajador vuelve a su casa</b> antes de aceptar otra tarea: planifica los trayectos. No se pueden encolar órdenes: al tocar, el aro te dice si se puede (<b>verde</b>), si faltan recursos (<b>naranja</b>), si no hay trabajador libre (<b>azul</b>) o si está bloqueado (<b>rojo</b>). El reloj arranca con tu primera orden.</li>
+    <li><b>Murciélagos:</b> mientras haya alguno en pantalla, los trabajadores no salen de casa. ¡Tócalos para ahuyentarlos! Los relojes sobre las pilas indican cuándo se reponen.</li>
     <li><b>Toca las pilas</b> de madera, piedra, comida y oro para recogerlas. Las granjas, aserraderos, canteras y minas generan más con el tiempo.</li>
     <li><b>Repara caminos y puentes</b> hasta llegar al castillo y reúne el oro pedido antes de que se acabe el tiempo.</li>
     <li>Usa los <b>bonus</b> (rayo y ½) cuando estén cargados. Arrastra el mapa y usa dos dedos para acercar.</li>

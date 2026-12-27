@@ -17,6 +17,7 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
       const costeOk = (o) => Object.entries(j.coste(o)).every(([k, v]) => j.rec[k] >= v);
       const alcanza = (t) => j.libreAlguna(t) && j.metasDe(t).size > 0;
       for (let it = 0; it < 40000 && j.estado === 'jugando'; it++) {
+        if (j.plagas.length && it % 40 === 0) j.matarPlaga(j.plagas[0]); // el bot tarda un poco en ahuyentar cada murciélago
         if (it % 4 === 0 && j.trabajadores.some((w) => w.estado === 'libre')) {
           const obs = j.mapa.obstaculos.filter((o) => o.estado === 'activo' && !o.tarea && costeOk(o) && alcanza({ tipo: 'obstaculo', obj: o }));
           const pilas = j.mapa.pilas.filter((q) => !q.tarea && alcanza({ tipo: 'pila', obj: q }));

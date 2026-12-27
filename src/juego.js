@@ -39,6 +39,7 @@ export class Juego {
     this.rec = { ...this.def.recursos }; this.rec.comida += P.mochila; this.puntos = 0; this.oroGanado = 0; this.usado = 0;
     this.total = this.def.tiempo * TIEMPO_VUELTA * (1 + 0.08 * P.reloj) * (this.modo === 'contrarreloj' ? 0.75 : 1);
     this.restante = this.total; this.estado = 'intro'; this.t = 0;
+    this.iniciado = false; this.aros = []; this.plagas = []; { const [rg, nv] = String(this.def.id).split('.').map(Number), cuando = rg >= 2 ? (nv % 2 === 0 ? [0.28, 0.6] : [0.42]) : []; this.olas = cuando.map((f) => ({ t: f * this.total * 0.5, n: 2 + rg - 2 + (nv > 6 ? 1 : 0), hecha: false })); }
     this.tareas = []; this.flotantes = []; this.particulas = []; this.reparados = [];
     this.bonus = { vel: { carga: 0, activo: 0 }, mitad: { carga: 0, activo: 0 } };
     this.trabajadores = Array.from({ length: this.def.trabajadores + P.equipo }, (_, i) => { const [nx, ny] = nodo(m.inicio[0], m.inicio[1] - i); return { id: i, x: nx, y: ny, tx: m.inicio[0], ty: m.inicio[1] - i, camino: [], tarea: null, estado: 'libre', dir: 1, fase: 0, prog: 0, color: ['#3b6fd4', '#c8503a', '#3b9a5a'][i % 3] }; });
@@ -79,19 +80,48 @@ export class Juego {
     return s;
   }
   coste(obs) { const k = this.bonus.mitad.activo > 0 ? 0.5 : 1, r = {}; Object.entries(DEF_OBSTACULOS[obs.tipo].coste).forEach(([a, b]) => { r[a] = Math.max(1, Math.ceil(b * k)); }); return r; }
+  aro(obj, col, tipo) { const [x, y] = tipo === 'pila' ? nodo(obj.x, obj.y) : nodo(obj.x, obj.y); this.aros.push({ x, y, col, v: 1, r: tipo === 'pila' ? 0.45 : 0.62 }); }
   asignar(obj, tipo) {
     if (this.estado !== 'jugando') return;
     if (obj.tarea) { this.hud.toast('Ya se está atendiendo'); return; }
+    const tarea = { tipo, obj, coste: {} }, rojo = (txt) => { this.aro(obj, '#e53935', tipo); this.hud.toast(txt); obj.sacudir = 0.4; Sonido.error(); };
+    // aro rojo: bloqueado o inalcanzable
+    if (this.metasDe(tarea).size === 0 || !this.libreAlguna(tarea)) { rojo('No hay camino hasta allí'); return; }
+    if (this.plagas.length) { rojo('¡Hay plaga! Los trabajadores no salen de casa hasta que la elimines'); return; }
+    // aro naranja: faltan recursos
     let coste = {};
-    if (tipo === 'obstaculo') {
-      coste = this.coste(obj);
-      const falta = Object.entries(coste).find(([k, v]) => this.rec[k] < v);
-      if (falta) { this.hud.toast(`Falta ${NOMBRES_REC[falta[0]].toLowerCase()}`); this.hud.parpadeo(falta[0]); obj.sacudir = 0.4; Sonido.error(); return; }
-    }
-    const tarea = { tipo, obj, coste };
-    if (this.metasDe(tarea).size === 0 || !this.libreAlguna(tarea)) { this.hud.toast('No hay camino hasta allí'); obj.sacudir = 0.4; Sonido.error(); return; }
+    if (tipo === 'obstaculo') { coste = this.coste(obj); const falta = Object.entries(coste).find(([k, v]) => this.rec[k] < v); if (falta) { this.aro(obj, '#fb8c00', tipo); this.hud.toast(`Falta ${NOMBRES_REC[falta[0]].toLowerCase()}`); this.hud.parpadeo(falta[0]); obj.sacudir = 0.4; Sonido.error(); return; } }
+    tarea.coste = coste;
+    // aro azul: se puede hacer, pero no hay trabajador libre (no se pueden encolar órdenes: cada trabajador debe volver a casa)
+    if (!this.trabajadores.some((w) => w.estado === 'libre' && this.ruta([w.tx, w.ty], this.metasDe(tarea)))) { this.aro(obj, '#1e88e5', tipo); this.hud.toast('No hay ningún trabajador libre: espera a que vuelva a casa'); Sonido.error(); return; }
+    // aro verde: adelante
+    this.aro(obj, '#43a047', tipo); this.iniciado = true;
     Object.entries(coste).forEach(([k, v]) => this.cambiar(k, -v));
     obj.tarea = tarea; this.tareas.push(tarea); this.asignaciones++; if (this.asignaciones >= 7) this.guia = false; Sonido.toque(); this.despachar();
+  }
+  // ----- plagas (murciélagos): mientras haya alguna, los trabajadores no salen de casa; se eliminan tocándolas -----
+  actualizarPlagas(dt) {
+    this.olas.forEach((o) => { if (!o.hecha && this.usado >= o.t) { o.hecha = true; const h = nodo(...this.mapa.inicio), W = this.mapa.cols, H = this.mapa.rows;
+      for (let i = 0; i < o.n; i++) { const lado = Math.floor(Math.random() * 4), x = lado === 0 ? -1 : lado === 1 ? W + 1 : Math.random() * W, y = lado === 2 ? -1 : lado === 3 ? H + 1 : Math.random() * H;
+        this.plagas.push({ x, y, hx: h[0] + (Math.random() - 0.5) * 6, hy: h[1] + (Math.random() - 0.5) * 4, ph: Math.random() * 6, rt: 0, v: 1 }); }
+      this.hud.toast('¡Murciélagos! Tócalos para ahuyentarlos'); Sonido.error(); } });
+    this.plagas.forEach((b) => { b.rt -= dt; if (b.rt <= 0) { const h = nodo(...this.mapa.inicio); b.rt = 1 + Math.random() * 1.5; b.hx = h[0] + (Math.random() - 0.5) * 7; b.hy = h[1] + (Math.random() - 0.5) * 5; }
+      const dx = b.hx - b.x, dy = b.hy - b.y, d = Math.hypot(dx, dy) || 1, vel = 2.6; b.x += dx / d * Math.min(d, vel * dt) + Math.sin(this.t * 7 + b.ph) * dt * 1.2; b.y += dy / d * Math.min(d, vel * dt) + Math.cos(this.t * 6 + b.ph) * dt * 1.2; });
+  }
+  matarPlaga(b) { this.plagas = this.plagas.filter((q) => q !== b); this.puntos += 25; Sonido.golpe(); for (let i = 0; i < 8; i++) this.particulas.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, v: 0.7, c: 'rgba(60,40,80,' }); this.flotantes.push({ x: b.x, y: b.y - 0.4, txt: '+25', v: 1.1 }); if (!this.plagas.length) this.hud.toast('¡Plaga eliminada!'); }
+  dibujarPlagas(g) {
+    this.plagas.forEach((b) => { const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
+      g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.95, 0.16, 0.05, 0, 0, 7); g.fill();
+      [-1, 1].forEach((sg) => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sg * 0.22, -0.2 - al * 0.14, sg * 0.4, -0.04 - al * 0.1); g.quadraticCurveTo(sg * 0.32, 0.02, sg * 0.26, 0.04); g.quadraticCurveTo(sg * 0.18, 0.1, sg * 0.1, 0.06); g.quadraticCurveTo(sg * 0.05, 0.12, 0, 0.08); g.closePath(); g.fillStyle = '#4a3a66'; g.fill(); g.strokeStyle = '#1c1430'; g.lineWidth = 0.025; g.stroke(); });
+      g.beginPath(); g.ellipse(0, 0.04, 0.1, 0.13, 0, 0, 7); g.fillStyle = '#2c2244'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.07, -0.08); g.lineTo(-0.05, -0.17); g.lineTo(-0.01, -0.1); g.moveTo(0.07, -0.08); g.lineTo(0.05, -0.17); g.lineTo(0.01, -0.1); g.fillStyle = '#2c2244'; g.fill();
+      g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(-0.035, -0.02, 0.02, 0, 7); g.arc(0.035, -0.02, 0.02, 0, 7); g.fill(); g.restore(); });
+  }
+  dibujarAros(g) {
+    // anillos de estado de una orden: rojo (bloqueada), naranja (faltan recursos), azul (sin trabajador libre), verde (en marcha)
+    this.aros = this.aros.filter((a) => (a.v -= 0.018) > 0); this.aros.forEach((a) => { g.save(); g.globalAlpha = Math.min(1, a.v * 1.6); g.beginPath(); g.ellipse(a.x, a.y + 0.1, a.r + (1 - a.v) * 0.15, (a.r + (1 - a.v) * 0.15) * 0.55, 0, 0, 7); g.strokeStyle = a.col; g.lineWidth = 0.09; g.stroke(); g.fillStyle = a.col + '33'; g.fill(); g.restore(); });
+    // relojes de reposición: las pilas que se regeneran muestran el tiempo que falta (en las pilas ya recogidas)
+    this.mapa.productores.forEach((p) => { const [sx, sy] = p.sale; if (this.mapa.pilas.some((q) => q.x === sx && q.y === sy)) return; const [nx, ny] = nodo(sx, sy), f = 1 - Math.max(0, p.reloj) / p.cada;
+      g.save(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.fillStyle = 'rgba(30,20,10,.55)'; g.fill(); g.beginPath(); g.moveTo(nx, ny); g.arc(nx, ny, 0.19, -1.5708, -1.5708 + f * 6.2832); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.strokeStyle = '#3a2410'; g.lineWidth = 0.035; g.stroke(); g.restore(); });
   }
   libreAlguna(tarea) { const metas = this.metasDe(tarea); return this.trabajadores.some((w) => this.ruta([w.tx, w.ty], metas)); }
   despachar() {
@@ -118,6 +148,8 @@ export class Juego {
     if (this.estado === 'pausa' || this.estado === 'intro') return;
     this.actualizarFx(dt);
     if (this.estado !== 'jugando') return;
+    if (!this.iniciado) return; // como en el original: el reloj no corre hasta dar la primera orden
+    this.actualizarPlagas(dt);
     this.usado += dt; if (this.modo !== 'relajado') this.restante -= dt; this.hud.tiempo(this.restante, this.total, this.modo === 'relajado', this.usado);
     Object.entries(BONUS).forEach(([k, b]) => { const s = this.bonus[k]; if (s.activo > 0) s.activo -= dt; else if (s.carga < 1) { s.carga = Math.min(1, s.carga + dt / (b.recarga * this.recMul)); } });
     this.hud.bonus(this.bonus, BONUS);
@@ -203,7 +235,7 @@ export class Juego {
     if (libres.length && (this.rec.comida > 1 || !this.mapa.pilas.some((p) => p.tipo === 'comida' && !p.tarea))) return libres[0];
     return this.mapa.pilas.find((p) => !p.tarea && this.libreAlguna({ tipo: 'pila', obj: p })) || libres[0] || null;
   }
-  alTocar(cx, cy) { Sonido.iniciar(); const [tx, ty] = this.aTile(cx, cy), o = this.objetivoEn(tx, ty); if (o) this.asignar(o[0], o[1]); }
+  alTocar(cx, cy) { Sonido.iniciar(); const [tx, ty] = this.aTile(cx, cy), b = this.plagas.find((q) => Math.hypot(q.x - tx, q.y - 0.9 - ty) < 1.2 || Math.hypot(q.x - tx, q.y - ty) < 1.2); if (b) { this.matarPlaga(b); return; } const o = this.objetivoEn(tx, ty); if (o) this.asignar(o[0], o[1]); }
   pointerdown(e) { e.preventDefault(); this.canvas.setPointerCapture?.(e.pointerId); this.punt.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, mov: false }); this.gesto = { multi: this.punt.size > 1, d0: null, z0: this.cam.z, mueve: false }; }
   pointermove(e) {
     const p = this.punt.get(e.pointerId);
@@ -289,7 +321,9 @@ export class Juego {
     if (this.guia && this.estado === 'jugando') { const o = this.objetivoGuia(); if (o) { const [nx, ny] = nodo(o.x, o.y), pu = 0.5 + 0.5 * Math.sin(this.t * 4);
       g.beginPath(); g.arc(nx, ny, 0.6 + 0.1 * pu, 0, 7); g.strokeStyle = `rgba(255,235,120,${0.55 + 0.45 * pu})`; g.lineWidth = 0.08; g.stroke(); g.fillStyle = `rgba(255,235,120,${0.12 + 0.12 * pu})`; g.fill();
       const ay = ny - 1.25 - 0.12 * pu; g.beginPath(); g.moveTo(nx, ay + 0.35); g.lineTo(nx - 0.22, ay); g.lineTo(nx + 0.22, ay); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); g.strokeStyle = '#3a2410'; g.lineWidth = 0.04; g.stroke(); } }
+    this.dibujarAros(g);
     this.particulas.forEach((p) => { g.beginPath(); g.arc(p.x, p.y, 0.05 + 0.04 * p.v, 0, 7); g.fillStyle = p.c + Math.min(1, p.v * 1.4) + ')'; g.fill(); });
+    this.dibujarPlagas(g);
     g.textAlign = 'center'; g.lineJoin = 'round';
     this.flotantes.forEach((f) => { const a = Math.min(1, f.v); g.globalAlpha = a; g.font = 'bold 0.4px "Trebuchet MS", sans-serif'; g.lineWidth = 0.1; g.strokeStyle = '#3a2410'; g.fillStyle = f.ico ? '#fff3b0' : '#b8ff9a';
       const tw = g.measureText(f.txt).width, ancho = tw + (f.ico ? 0.4 : 0), x0 = f.x - ancho / 2, cx = x0 + (f.ico ? 0.2 + tw / 2 : ancho / 2);
