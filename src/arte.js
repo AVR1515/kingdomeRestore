@@ -56,7 +56,7 @@ export function roca(c, x, y, s, seed, musgo = true) {
   for (let i = 0; i < 4; i++) { const p = pts[(i * 2) % n], q = pts[(i * 2 + 2) % n]; c.beginPath(); c.moveTo(x, y - s * 0.3); c.lineTo(p[0], p[1]); c.lineTo(q[0], q[1]); c.closePath(); c.fillStyle = i < 2 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.2)'; c.fill(); }
   if (musgo) for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x - s * 0.4 + r() * s * 0.8, y - s * 0.62 + r() * s * 0.2, s * (0.1 + r() * 0.12), s * 0.07, 0, 0, 7); c.fillStyle = 'rgba(90,170,60,.8)'; c.fill(); }
   c.restore();
-  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.strokeStyle = 'rgba(40,30,20,.55)'; c.lineWidth = 0.02; c.stroke();
+  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(28,22,16,.88)'; c.lineWidth = Math.max(0.018, Math.min(0.034, s * 0.16)); c.stroke();
   // brillo, grietas y mechones de hierba
   c.beginPath(); c.ellipse(x - s * 0.28, y - s * 0.72, s * 0.3, s * 0.12, -0.5, 0, 7); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
   c.strokeStyle = 'rgba(40,30,20,.5)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(x + s * 0.1, y - s * 0.7); c.lineTo(x + s * 0.02, y - s * 0.45); c.lineTo(x + s * 0.14, y - s * 0.3); c.stroke();
@@ -64,7 +64,7 @@ export function roca(c, x, y, s, seed, musgo = true) {
 }
 export function tronco(c, x, y, len, rad, ang, seed = 1) {
   c.save(); c.translate(x, y); c.rotate(ang);
-  c.beginPath(); rr(c, -len / 2, -rad, len, rad * 2, rad * 0.5); c.fillStyle = lg(c, 0, -rad, 0, rad, [[0, '#c48a4a'], [0.5, '#8a5a2b'], [1, '#52301a']]); c.fill();
+  c.beginPath(); rr(c, -len / 2, -rad, len, rad * 2, rad * 0.5); c.fillStyle = lg(c, 0, -rad, 0, rad, [[0, '#c48a4a'], [0.5, '#8a5a2b'], [1, '#52301a']]); c.fill(); c.strokeStyle = 'rgba(30,18,8,.85)'; c.lineWidth = 0.022; c.stroke();
   c.strokeStyle = 'rgba(40,20,8,.35)'; c.lineWidth = 0.012;
   for (let i = 0; i < 6; i++) { const yy = -rad * 0.8 + i * rad * 0.3; c.beginPath(); c.moveTo(-len / 2 + rad * 0.5, yy); c.lineTo(len / 2 - rad * 0.5, yy + (i % 2 ? 0.01 : -0.01)); c.stroke(); }
   c.beginPath(); c.ellipse(len / 2, 0, rad * 0.45, rad, 0, 0, 7); c.fillStyle = '#ecc68a'; c.fill(); c.strokeStyle = 'rgba(80,40,10,.6)'; c.lineWidth = 0.014; c.stroke();
