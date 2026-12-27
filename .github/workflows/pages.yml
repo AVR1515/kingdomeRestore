@@ -18,9 +18,22 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verificar (versiones, caché offline, manifest, rutas)
+        run: node tools/verificar.mjs
+      - name: Comprobar sintaxis de los módulos
+        run: for f in src/*.js service-worker.js; do node --check "$f"; done
+      - name: Preparar el sitio (solo lo necesario)
+        run: |
+          mkdir dist
+          cp -r index.html manifest.webmanifest service-worker.js src assets dist/
+          cp index.html dist/404.html
+          touch dist/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
       - id: deployment
         uses: actions/deploy-pages@v4

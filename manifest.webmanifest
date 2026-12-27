@@ -1,18 +1,55 @@
 {
+  "id": "./",
   "name": "Kingdom Restore",
   "short_name": "Kingdom Restore",
-  "description": "Reconstruye el camino del reino y rescata a la princesa.",
+  "description": "Reconstruye el camino del reino y rescata a la princesa. Juego de gestión de tiempo y recursos, sin conexión.",
   "lang": "es",
-  "start_url": "./",
+  "dir": "ltr",
+  "start_url": "./?origen=pwa",
   "scope": "./",
-  "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
+  "display": "standalone",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
   "orientation": "landscape",
   "background_color": "#4aa3df",
   "theme_color": "#4aa3df",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "prefer_related_applications": false,
   "icons": [
-    {"src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
-    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
-    {"src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ]
 }

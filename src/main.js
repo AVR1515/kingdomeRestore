@@ -62,7 +62,7 @@ $('btn-modos').onclick = () => { Sonido.iniciar(); Menus.modos((m, ex) => {
 }); };
 if (location.hash.startsWith('#jugar')) { const q = location.hash.slice(1).split('&'); const id = (q[0].split('=')[1]) || '1.1'; if (q[1]) modo = q[1].split('=')[1]; jugar(id); }
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').then((reg) => { reg.update().catch(() => {}); document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {}));
 let pedido = null; const btn = $('btn-instalar');
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); pedido = e; btn.hidden = false; });
 btn.addEventListener('click', async () => { if (!pedido) return; pedido.prompt(); await pedido.userChoice; pedido = null; btn.hidden = true; });
