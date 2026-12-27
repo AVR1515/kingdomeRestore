@@ -1,5 +1,5 @@
 // Service worker: caché offline. Sube VERSION al publicar cambios.
-const VERSION = 'v1.11.0';
+const VERSION = 'v1.12.0';
 const CACHE = `kingdom-restore-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',

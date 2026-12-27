@@ -310,6 +310,7 @@ export class Juego {
     // gradación de color: menos saturación y un tono cálido, como una pintura envejecida
     g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.03)'; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,246,230,.1)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+    { const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(10,20,10,0)'); vg.addColorStop(1, 'rgba(10,20,10,.32)'); g.fillStyle = vg; g.fillRect(0, 0, W, H); }
     g.globalCompositeOperation = 'soft-light'; const lz = g.createLinearGradient(0, 0, W, H); lz.addColorStop(0, nieve ? 'rgba(200,225,255,.45)' : cre ? 'rgba(190,140,255,.5)' : cen ? 'rgba(255,150,80,.5)' : 'rgba(255,225,150,.5)'); lz.addColorStop(1, cre ? 'rgba(30,20,110,.55)' : cen ? 'rgba(90,30,20,.5)' : 'rgba(60,70,130,.4)'); g.fillStyle = lz; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
     const v = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(10,15,30,.42)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
   }
