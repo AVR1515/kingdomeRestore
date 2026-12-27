@@ -22,12 +22,12 @@ export class Juego {
     this._resize = () => this.ajustar(); addEventListener('resize', this._resize);
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
-    this.ajustar(); this.activo = true; this.ultimo = performance.now();
+    document.documentElement.style.background = '#2b5a2a'; this.ajustar(); this.activo = true; this.ultimo = performance.now();
     this.ema = 0.016; this.lentos = 0; this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } this.tick(dt); this.dibujar(); requestAnimationFrame(this._bucle); };
     requestAnimationFrame(this._bucle);
   }
   destruir() {
-    this.activo = false; removeEventListener('resize', this._resize); Sonido.musica(false);
+    document.documentElement.style.background = ''; this.activo = false; removeEventListener('resize', this._resize); Sonido.musica(false);
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => this.canvas.removeEventListener(n, this['_' + n])); this.canvas.removeEventListener('wheel', this._rueda);
   }
 

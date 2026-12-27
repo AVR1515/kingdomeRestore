@@ -398,6 +398,7 @@ export function iniciarEscena(canvas) {
     ctx.restore();
     nubes.forEach((n) => { const x = ((n.x + t * n.v * 0.006) % 1.35) * (w * 1.1) - w * 0.2; nube(ctx, x, n.y * h, n.s, n.seed); });
     ctx.drawImage(front, 0, 0, w, h);
+    { const g = ctx.createLinearGradient(0, h * 0.93, 0, h); g.addColorStop(0, 'rgba(63,162,45,0)'); g.addColorStop(1, '#3fa22d'); ctx.fillStyle = g; ctx.fillRect(0, h * 0.93, w, h * 0.07); } // se funde con el fondo de la página (franja inferior de la PWA)
     // reflejos del río
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = lw; ctx.lineCap = 'round';
     for (let i = 0; i < 16; i++) { const x = ((i * 0.071 + t * 0.012) % 1.1 - 0.05) * w, y = rioY(x) + Math.sin(i * 7) * rioGrosor * 0.3; ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + w * 0.01, y - h * 0.005, x + w * 0.02, y); ctx.stroke(); }
