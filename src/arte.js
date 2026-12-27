@@ -301,7 +301,8 @@ const poly = (c, pts, fill, stroke, lw = 0.015) => { c.beginPath(); pts.forEach(
 const lerp2 = (p, q, t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
 export function casa(c, d) {
   const { x, y, w, h } = d, u = w / 2, r = rng(Math.floor(x * 17 + y * 5)), vr = d.var !== undefined ? d.var : Math.abs(Math.floor(x * 7 + y * 13)) % 3;
-  const fx = x + 0.06 * u, fy = y + h * 0.98, Wd = 1.58 * u, Hw = 0.86 * u, Rr = 0.78 * u, v = [0.46 * u, -0.26 * u], ov = 0.12 * u;
+  const j1 = 0.9 + r() * 0.2, j2 = 0.9 + r() * 0.2, j3 = 0.9 + r() * 0.25, fx = x + 0.06 * u, fy = y + h * 0.98, Wd = 1.58 * u * j1, Hw = 0.86 * u * j2, Rr = 0.78 * u * j3, v = [0.46 * u, -0.26 * u], ov = 0.12 * u;
+  c.save(); c.translate(fx + Wd * 0.5, fy); c.rotate((r() - 0.5) * 0.05); c.translate(-(fx + Wd * 0.5), -fy);
   const tipo = vr === 1 ? 'pizarra' : vr === 2 ? 'terracota' : d.teja === 'roja' ? 'roja' : 'paja';
   const pal = { pizarra: ['#a9bbd0', '#6f849f', '#3f506a'], terracota: ['#f0a05e', '#cf6d30', '#8a3d16'], roja: ['#e0634a', '#b8402a', '#702418'], paja: ['#f0d27a', '#caa043', '#8a6420'] }[tipo];
   const muro = vr === 1 ? ['#cbc6b8', '#9a9588', '#6c685d'] : vr === 2 ? ['#fffaf0', '#e9dfc8', '#b9ad92'] : ['#f3e8c8', '#ddcca2', '#a89570'];
@@ -340,8 +341,12 @@ export function casa(c, d) {
     poly(c, [[cx + cw, ry + 0.03], [cx + cw + 0.07 * u, ry - 0.02 * u], [cx + cw + 0.07 * u, ry - ch - 0.02 * u], [cx + cw, ry - ch]], '#6f6d66', 'rgba(30,25,20,.6)', 0.012);
     rr(c, cx, ry - ch, cw, ch + 0.03, 0.008); c.fillStyle = lg(c, cx, 0, cx + cw, 0, [[0, '#b2b0a8'], [1, '#85837b']]); c.fill(); piedras(c, cx, ry - ch, cw, ch, 4, ['#bcbab2', '#9a9890', '#7d7b74']); c.strokeStyle = 'rgba(30,25,20,.6)'; c.lineWidth = 0.014; c.stroke(); rr(c, cx - 0.02 * u, ry - ch - 0.04 * u, cw + 0.04 * u, 0.05 * u, 0.008); c.fillStyle = '#9d9b94'; c.fill(); c.stroke();
     efectos.humos.push([cx + cw / 2, ry - ch - 0.05 * u]); }
+  // musgo en el tejado y leñera adosada
+  for (let k = 0; k < 5; k++) { const t = r(), q = lerp2(lerp2(P[3], P[2], 0.1 + r() * 0.8), lerp2(P[0], P[1], 0.1 + r() * 0.8), 0.2 + t * 0.6); c.beginPath(); c.ellipse(q[0], q[1], (0.06 + r() * 0.07) * u, (0.03 + r() * 0.03) * u, 0, 0, 7); c.fillStyle = vr === 1 ? 'rgba(90,130,60,.55)' : 'rgba(80,120,50,.45)'; c.fill(); }
+  if (vr !== 2) { const lx = fx - 0.22 * u; poly(c, [[lx, fy], [fx + 0.02, fy], [fx + 0.02, fy - 0.42 * u], [lx - 0.02, fy - 0.3 * u]], '#8a5a2b', 'rgba(30,18,6,.6)', 0.014); for (let k = 0; k < 4; k++) esfera(c, lx + 0.05 * u + (k % 2) * 0.08 * u, fy - 0.07 * u - Math.floor(k / 2) * 0.1 * u, 0.045 * u, '#d9b676', '#b58a45', '#5a3a1c'); }
   // barril / calabazas en el suelo
   if (vr !== 2) { rr(c, wx(0.86), fy - 0.17 * u, 0.12 * u, 0.15 * u, 0.02); c.fillStyle = lg(c, 0, fy - 0.17, 0, fy, [[0, '#a0733b'], [1, '#583519']]); c.fill(); c.strokeStyle = '#2a1708'; c.lineWidth = 0.012; c.stroke(); esfera(c, wx(0.1), fy + 0.0, 0.055 * u, '#ffb347', '#e07a10', '#8a3a08'); }
+  c.restore();
 }
 export function granja(c, d) {
   const { x, y, w, h } = d; suave(c, x + w * 0.5, y + h * 0.98, w * 0.7, h * 0.12, 0.4);
@@ -461,6 +466,7 @@ export function dibujarEdificio(c, tipo, d) {
   c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = 0.14; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
   const N = cast ? 11 : 9, dx = cast ? 0.034 : 0.03, dy = cast ? 0.017 : 0.015;
   if (tipo !== 'casa') for (let i = N; i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
+  c.globalAlpha = 0.92; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; c.drawImage(som, bx + Math.cos(an) * 0.03, by + Math.sin(an) * 0.03, bw, bh); } c.globalAlpha = 1;
   c.drawImage(A0, bx, by, bw, bh);
   // hierba y matas que abrazan la base para fundirla con el terreno
   const r = rng(Math.floor(d.x * 31 + d.y * 17)), n = Math.round(d.w * 5);

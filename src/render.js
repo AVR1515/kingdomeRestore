@@ -89,25 +89,34 @@ export class Mundo {
   }
 
   // ----- caminos curvos -----
+  // cadenas de camino: recorre las casillas de camino y suaviza cada tramo con curvas (corte de esquinas) para quitar el aspecto de rejilla
+  cadenas() {
+    const m = this.mapa, key = (x, y) => x + ',' + y, nb = (x, y) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => this.esCamino(a, b));
+    const vis = new Set(), out = [];
+    const chaikin = (P, it) => { for (let k = 0; k < it; k++) { const Q = [P[0]]; for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1]; Q.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } Q.push(P[P.length - 1]); P = Q; } return P; };
+    for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) { if (!this.esCamino(x, y)) continue; const n0 = nb(x, y); if (n0.length === 2) continue;
+      if (!n0.length) { const P = nodo(x, y); out.push([[P[0] - 0.1, P[1]], [P[0] + 0.1, P[1]]]); continue; }
+      n0.forEach(([nx, ny]) => { if (vis.has(key(x, y) + '>' + key(nx, ny))) return; const cel = [[x, y]]; let px = x, py = y, cx = nx, cy = ny;
+        for (;;) { vis.add(key(px, py) + '>' + key(cx, cy)); vis.add(key(cx, cy) + '>' + key(px, py)); cel.push([cx, cy]); const nn = nb(cx, cy).filter(([a, b]) => !(a === px && b === py)); if (nn.length !== 1) break; px = cx; py = cy; [cx, cy] = nn[0]; }
+        out.push(chaikin(cel.map(([a, b]) => nodo(a, b)), 4)); }); }
+    return out;
+  }
   dibujarCaminos() {
     const c = this.cc, segs = this.segs; c.clearRect(-PAD, -PAD, this.W, this.H);
     // línea central densa con ondulación suave (sin tramos rectos perfectos) y ancho irregular
     const F = (x, y) => [Math.sin(x * 2.1 + y * 1.3) * 0.09 + Math.sin(y * 3.3 - x * 1.1 + 1) * 0.06, Math.cos(x * 1.4 - y * 2.2) * 0.09 + Math.sin(x * 3.1 + y * 1.7) * 0.06];
-    const pts = []; segs.forEach((s) => { const n = Math.max(3, Math.ceil(s.len / 0.07)); for (let i = 0; i <= n; i++) { const p = this.punto(s, i / n), f = F(p[0], p[1]); pts.push([p[0] + f[0], p[1] + f[1]]); } });
-    // los caminos secundarios acaban en sendas más estrechas
-    const m0 = this.mapa, fin = []; for (let y = 0; y < m0.rows; y++) for (let x = 0; x < m0.cols; x++) { if (!this.esCamino(x, y)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.esCamino(x + dx, y + dy)) n++; }); const P = nodo(x, y); if (n <= 1 && Math.hypot(x - m0.inicio[0], y - m0.inicio[1]) > 1.5 && !(m0.castillo && Math.abs(x - (m0.castillo.x + 1.5)) < 3 && Math.abs(y - (m0.castillo.y + 1.5)) < 3.5)) fin.push(P); }
-    const rad0 = (x, y) => 0.45 + Math.sin(x * 2.7 + y * 1.9) * 0.05 + Math.sin(x * 5.3 - y * 4.1) * 0.03 + Math.sin(x * 1.1 + y * 1.6) * 0.04;
-    const rad = (x, y) => { let k = 1; for (const f of fin) { const d = Math.hypot(x - f[0], y - f[1]); if (d < 2.2) k = Math.min(k, 0.6 + 0.4 * d / 2.2); } return rad0(x, y) * k; };
+    const cadenas = this.cadenas(), pts = []; cadenas.forEach((ch) => ch.forEach((q) => { const f = F(q[0], q[1]); pts.push([q[0] + f[0] * 0.6, q[1] + f[1] * 0.6]); }));
+    const m0 = this.mapa, rad = (x, y) => 0.42 + Math.sin(x * 2.3 + y * 1.7) * 0.022 + Math.sin(x * 5.1 - y * 3.9) * 0.012;
     const capa = (extra, col, sc = 1) => { c.beginPath(); pts.forEach((p) => { const r = Math.max(0.03, rad(p[0], p[1]) * sc + extra); c.moveTo(p[0] + r, p[1]); c.arc(p[0], p[1], r, 0, 6.2832); }); c.fillStyle = col; c.fill(); };
     capa(0.42, 'rgba(120,96,56,.07)'); capa(0.3, 'rgba(120,96,56,.10)'); capa(0.2, 'rgba(130,104,62,.16)'); capa(0.1, 'rgba(150,122,76,.34)'); capa(0.0, '#bf9f66'); capa(-0.06, '#cdb27a'); capa(-0.2, '#d9c08c', 0.9); capa(-0.34, 'rgba(232,214,170,.5)', 0.8);
     // plazas de tierra pisada en las bifurcaciones y explanada empedrada ante el castillo
     { const cr = rng(31), plaza = (x, y, R, emp) => { const g = (rr2, col) => { c.beginPath(); for (let k = 0; k <= 40; k++) { const an = k / 40 * 6.2832, q = rr2 * (1 + Math.sin(an * 3 + x) * 0.07 + Math.sin(an * 5 + y) * 0.05); k ? c.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q * 0.9) : c.moveTo(x + q, y); } c.closePath(); c.fillStyle = col; c.fill(); };
         g(R + 0.22, emp ? 'rgba(90,70,40,.2)' : 'rgba(130,104,62,.14)'); g(R + 0.1, emp ? 'rgba(90,70,40,.3)' : 'rgba(140,112,68,.3)'); g(R, emp ? '#a8a091' : '#b99a62'); g(R * 0.9, emp ? '#bcb4a2' : '#c8ab72');
         if (emp) { for (let i = 0; i < 70; i++) { const an = cr() * 6.28, d = Math.sqrt(cr()) * R * 0.88, sx = 0.1 + cr() * 0.07; c.save(); c.translate(x + Math.cos(an) * d, y + Math.sin(an) * d * 0.9); c.rotate(cr() * 0.4); rr(c, -sx, -sx * 0.6, sx * 2, sx * 1.2, 0.03); c.fillStyle = ['#cdc8bb', '#a9a396', '#bfb9ab', '#d8d3c6'][Math.floor(cr() * 4)]; c.fill(); c.strokeStyle = 'rgba(50,45,38,.55)'; c.lineWidth = 0.012; c.stroke(); c.restore(); } } };
-      for (let y = 0; y < m0.rows; y++) for (let x = 0; x < m0.cols; x++) { if (!this.esCamino(x, y)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.esCamino(x + dx, y + dy)) n++; }); if (n >= 3 && m0.terreno[y][x] === 'c') { const P = nodo(x, y); plaza(P[0], P[1], 0.78, false); } }
+      for (let y = 0; y < m0.rows; y++) for (let x = 0; x < m0.cols; x++) { if (!this.esCamino(x, y)) continue; let n = 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.esCamino(x + dx, y + dy)) n++; });  }
       if (m0.castillo) { const P = nodo(m0.castillo.x + 1, m0.castillo.y + 3); plaza(P[0], P[1] + 0.1, 0.95, true); } }
     // rodadas de carreta y hierba en el centro
-    segs.forEach((sg) => { if (sg.len < 0.3) return; const n = Math.max(4, Math.ceil(sg.len / 0.1)); for (const off of [-0.15, 0.15]) { c.beginPath(); let pr = null; for (let i = 0; i <= n; i++) { const t0 = i / n, p0 = this.punto(sg, t0), p1 = this.punto(sg, Math.min(1, t0 + 0.02)), q0 = this.punto(sg, Math.max(0, t0 - 0.02)), dx = p1[0] - q0[0], dy = p1[1] - q0[1], l = Math.hypot(dx, dy) || 1, f = F(p0[0], p0[1]), x = p0[0] + f[0] - dy / l * off, y = p0[1] + f[1] + dx / l * off; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = 'rgba(105,78,40,.32)'; c.lineWidth = 0.05; c.lineCap = 'round'; c.stroke(); c.strokeStyle = 'rgba(240,222,175,.22)'; c.lineWidth = 0.015; c.stroke(); } });
+    cadenas.forEach((ch) => { if (ch.length < 4) return; for (const off of [-0.13, 0.13]) { c.beginPath(); for (let i = 0; i < ch.length; i++) { const p1 = ch[Math.min(ch.length - 1, i + 1)], q0 = ch[Math.max(0, i - 1)], dx = p1[0] - q0[0], dy = p1[1] - q0[1], l = Math.hypot(dx, dy) || 1, f = F(ch[i][0], ch[i][1]), x = ch[i][0] + f[0] * 0.6 - dy / l * off, y = ch[i][1] + f[1] * 0.6 + dx / l * off; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.strokeStyle = 'rgba(105,78,40,.26)'; c.lineWidth = 0.045; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); } });
     const rn = rng(17), pal = ['#d9cba9', '#c4b18b', '#b09d77', '#e5dabb', '#a8946c'];
     // tierra moteada, guijarros sueltos y piedras planas
     for (let i = 0; i < pts.length * 1.6; i++) { const p = pts[Math.floor(rn() * pts.length)], a = rn() * 6.28, d = Math.sqrt(rn()) * 0.4, x = p[0] + Math.cos(a) * d, y = p[1] + Math.sin(a) * d; c.beginPath(); c.arc(x, y, 0.012 + rn() * 0.02, 0, 7); c.fillStyle = rn() < 0.5 ? 'rgba(110,82,44,.45)' : 'rgba(240,225,185,.5)'; c.fill(); }
@@ -168,11 +177,14 @@ export class Mundo {
   spriteArbol(a) {
     const key = `${a.tipo}|${a.pal}|${a.v}|${a.s}`; this.cache = this.cache || new Map(); let sp = this.cache.get(key); if (sp) return sp;
     const s = a.s, hw = 0.8 * s, up = 1.75 * s, dn = 0.3 * s, w = hw * 2, h = up + dn, k = this.T * this.dpr;
-    const [cv, g] = crearCanvas(Math.ceil(w * k), Math.ceil(h * k)); g.setTransform(k, 0, 0, k, hw * k, up * k);
+    const pad = 0.045, [cv, g] = crearCanvas(Math.ceil((w + 2 * pad) * k), Math.ceil((h + 2 * pad) * k)); g.setTransform(k, 0, 0, k, (hw + pad) * k, (up + pad) * k);
     const seed = a.v * 11 + 3;
     if (a.tipo === 'pinoNieve') A.pinoNieve(g, 0, 0, s); else if (a.tipo === 'pino') A.pino(g, 0, 0, s, seed); else if (a.tipo === 'arbusto') A.arbusto(g, 0, 0, s, seed);
     else A.arbol(g, 0, 0, s, a.pal === 'nieve' ? ['#f6fafd', '#c5d8e8', '#8fa9c0'] : A.PALETAS[a.pal], seed);
-    sp = { cv, hw, up, w, h }; this.cache.set(key, sp); return sp;
+    // contorno oscuro alrededor de la silueta (estilo ilustrado): la silueta se desplaza en 8 direcciones bajo el sprite
+    const [cv2, g2] = crearCanvas(cv.width, cv.height), [sil, gs] = crearCanvas(cv.width, cv.height); gs.drawImage(cv, 0, 0); gs.globalCompositeOperation = 'source-in'; gs.fillStyle = a.tipo === 'pinoNieve' || a.pal === 'nieve' ? '#2a3a4c' : '#16210f'; gs.fillRect(0, 0, cv.width, cv.height);
+    const o = Math.max(1.4, 0.03 * k); g2.globalAlpha = 0.78; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; g2.drawImage(sil, Math.cos(an) * o, Math.sin(an) * o); } g2.globalAlpha = 1; g2.drawImage(cv, 0, 0);
+    sp = { cv: cv2, hw: hw + pad, up: up + pad, w: w + 2 * pad, h: h + 2 * pad }; this.cache.set(key, sp); return sp;
   }
   dibujarArboles(g, t, vis) {
     const amp = { arbusto: 0.012, pino: 0.022, pinoNieve: 0.02, arbol: 0.034 };
