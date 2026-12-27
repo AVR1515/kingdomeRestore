@@ -57,6 +57,16 @@ export class Mundo {
   // densidad de bosque: manchas grandes y suaves (arboledas y praderas abiertas)
   arboleda(x, y) { const v = (Math.sin(x * 0.37 + 1.3 + this.semilla) * Math.cos(y * 0.45 + 0.4) + 0.7 * Math.sin(x * 0.83 - y * 0.69 + 2 + this.semilla * 2) + 0.35 * Math.sin(x * 1.7 + y * 1.3)) / 2.05; return clamp((v * 0.5 + 0.5 - 0.3) * 2.6, 0, 1); }
   punto(s, t) { const u = 1 - t; if (s.c) return [u * u * s.a[0] + 2 * u * t * s.c[0] + t * t * s.b[0], u * u * s.a[1] + 2 * u * t * s.c[1] + t * t * s.b[1]]; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; }
+  // Desplaza visualmente las casas, molinos y pozos que quedarían encima del camino (los caminos van suavizados y pueden rozar el edificio)
+  apartar(e) {
+    if (!['casa', 'molino', 'pozo'].includes(e.tipo)) return e;
+    const T = 1.0, pts = (o) => { const r = []; for (let x = o.x - 0.1; x <= o.x + o.w + 0.35; x += 0.35) for (let y = o.y + 0.9; y <= o.y + o.h + 0.15; y += 0.3) r.push([x, y]); return r; };
+    let o = { ...e }, tot = 0;
+    for (let it = 0; it < 8; it++) { let mn = 9, mp = null; pts(o).forEach((p) => { const d = this.distCamino(p[0], p[1]); if (d < mn) { mn = d; mp = p; } }); if (mn >= T || !mp) break;
+      const gx = this.distCamino(mp[0] + 0.1, mp[1]) - this.distCamino(mp[0] - 0.1, mp[1]), gy = this.distCamino(mp[0], mp[1] + 0.1) - this.distCamino(mp[0], mp[1] - 0.1), L = Math.hypot(gx, gy) || 1;
+      o.x += gx / L * 0.12; o.y += gy / L * 0.12; tot += 0.12; if (tot > 0.9) return e; }
+    return o;
+  }
   distCamino(x, y) { let d = 9; for (const p of this.vial) { const q = Math.hypot(p[0] - x, p[1] - y); if (q < d) d = q; } return d; }
 
   // ----- suelo, río, arena -----
@@ -170,17 +180,29 @@ export class Mundo {
     // praderas abiertas: matorrales y rocas agrupadas
     for (let n = 0; n < 90; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.arboleda(x, y) > 0.25 || this.dAgua(x, y) < 1.3 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.8) continue;
       const g = 1 + Math.floor(r() * 3); for (let q = 0; q < g; q++) { const bx = x + (r() - 0.5) * 0.9, by = y + (r() - 0.5) * 0.6, kk = r(), sz = 0.5 + r() * 0.5; items.push({ y: by, f: () => (kk < 0.6 ? A.arbusto(c, bx, by, sz, n * 7 + q) : A.roca(c, bx, by + 0.1, 0.08 + r() * 0.12, n + q))}); } }
-    ed.forEach((e) => items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }));
+    ed.forEach((e0) => { const e = this.apartar(e0); items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }); });
+    this.apoyarCastillo(items, c);
     // detalles de aldea: vallas, huertos, fardos y barriles
-    [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].forEach((e, i) => { const rv = rng(900 + i * 7);
+    [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7);
       const vx0 = e.x - 0.25, vx1 = e.x + e.w + 0.25, vy = e.y + e.h + 0.3, hueco = e.x + e.w / 2;
-      items.push({ y: vy, f: () => { c.save(); [[vx0, hueco - 0.45], [hueco + 0.45, vx1]].forEach(([a0, a1]) => { c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.03; c.lineCap = 'round'; c.beginPath(); c.moveTo(a0, vy - 0.12); c.lineTo(a1, vy - 0.12); c.moveTo(a0, vy - 0.24); c.lineTo(a1, vy - 0.24); c.stroke(); for (let x = a0; x <= a1 + 0.01; x += 0.24) { c.fillStyle = '#6a4220'; c.fillRect(x - 0.025, vy - 0.32, 0.05, 0.34); c.fillStyle = '#a0733b'; c.fillRect(x - 0.025, vy - 0.32, 0.02, 0.34); } }); c.restore(); } });
+      items.push({ y: vy, f: () => { c.save(); [[vx0, hueco - 0.45], [hueco + 0.45, vx1]].forEach(([a0, a1]) => { if (this.distCamino((a0 + a1) / 2, vy) < 0.85 || this.distCamino(a0, vy) < 0.6 || this.distCamino(a1, vy) < 0.6) return; c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.03; c.lineCap = 'round'; c.beginPath(); c.moveTo(a0, vy - 0.12); c.lineTo(a1, vy - 0.12); c.moveTo(a0, vy - 0.24); c.lineTo(a1, vy - 0.24); c.stroke(); for (let x = a0; x <= a1 + 0.01; x += 0.24) { c.fillStyle = '#6a4220'; c.fillRect(x - 0.025, vy - 0.32, 0.05, 0.34); c.fillStyle = '#a0733b'; c.fillRect(x - 0.025, vy - 0.32, 0.02, 0.34); } }); c.restore(); } });
       const lado = rv() < 0.5 ? -1 : 1, gx = e.x + (lado < 0 ? -1.1 : e.w + 0.2), gy = e.y + e.h * 0.35;
       if (this.distCamino(gx + 0.45, gy + 0.4) > 0.9 && this.dAgua(gx, gy) > 1.6) items.push({ y: gy + 1, f: () => { c.save(); c.translate(gx, gy); rr(c, 0, 0, 0.9, 0.8, 0.06); c.fillStyle = '#6a4a28'; c.fill(); c.strokeStyle = 'rgba(30,18,6,.6)'; c.lineWidth = 0.02; c.stroke(); for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) { c.beginPath(); c.arc(0.14 + k * 0.2, 0.16 + q * 0.24, 0.07, 0, 7); c.fillStyle = (k + q) % 3 === 0 ? '#e0572f' : '#5fae3c'; c.fill(); c.strokeStyle = 'rgba(20,50,10,.6)'; c.lineWidth = 0.01; c.stroke(); } c.restore(); } });
       else items.push({ y: gy + 0.6, f: () => { A.arbusto(c, gx + 0.4, gy + 0.7, 1.1, 5 + i * 10); } });
     });
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
     this.humos = A.efectos.humos.slice(); this.banderas = A.efectos.banderas.slice(); this.molinos = A.efectos.molinos.slice();
+  }
+
+  // Asienta el castillo en el terreno: tierra pisada, escalones en la puerta, arbustos y matas en la base para ocultar el borde recto
+  apoyarCastillo(items, c) {
+    const k = this.mapa.castillo, by = k.y + k.h + 0.02, r = rng(8123);
+    items.push({ y: by - 0.5, f: () => { const g = c.createRadialGradient(k.x + k.w / 2, by, 0.2, k.x + k.w / 2, by, k.w * 0.95); g.addColorStop(0, 'rgba(70,52,30,.55)'); g.addColorStop(1, 'rgba(70,52,30,0)'); c.save(); c.translate(k.x + k.w / 2, by); c.scale(1, 0.28); c.translate(-(k.x + k.w / 2), -by); c.fillStyle = g; c.beginPath(); c.arc(k.x + k.w / 2, by, k.w * 0.95, 0, 7); c.fill(); c.restore(); } });
+    items.push({ y: by + 0.4, f: () => {
+      const gx = k.x + k.w / 2; for (let i = 0; i < 3; i++) { const wd = 0.9 - i * 0.12; A.rr(c, gx - wd / 2, by - 0.02 + i * 0.07, wd, 0.075, 0.015); c.fillStyle = ['#e0d4b4', '#cbbf9c', '#b3a684'][i]; c.fill(); c.strokeStyle = 'rgba(40,28,14,.7)'; c.lineWidth = 0.014; c.stroke(); }
+      for (let i = 0; i < 46; i++) { const x = k.x - 0.35 + r() * (k.w + 0.7); if (Math.abs(x - gx) < 0.5) continue; A.mataHierba(c, x, by + 0.02 + r() * 0.18, 0.9 + r() * 0.8, i + 5); }
+      [[k.x - 0.1, 0.9], [k.x + k.w + 0.1, 1.0], [k.x + 0.55, 0.65], [k.x + k.w - 0.55, 0.7]].forEach(([x, sz], i) => A.arbusto(c, x, by + 0.12, sz, 30 + i));
+      for (let i = 0; i < 4; i++) A.roca(c, k.x + 0.1 + r() * (k.w - 0.2), by + 0.12 + r() * 0.1, 0.05 + r() * 0.05, 60 + i, false); } });
   }
 
   // ----- árboles animados: sprites en caché, se dibujan cada fotograma con balanceo -----

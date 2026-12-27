@@ -125,12 +125,13 @@ export class Juego {
       else if (pila.tipo === p.recurso && !pila.tarea) pila.n = Math.min(p.max, pila.n + p.cant); });
     const f = this.factor();
     this.trabajadores.forEach((w) => {
-      if (w.estado === 'camina') {
+      if (w.estado === 'camina' || w.estado === 'regresa') {
         let paso = this.vel * f * dt;
         while (paso > 0 && w.camino.length) { const p = w.camino[0], dx = p.x - w.x, dy = p.y - w.y, d = Math.hypot(dx, dy);
           if (d <= paso) { w.x = p.x; w.y = p.y; w.tx = p.tx; w.ty = p.ty; w.camino.shift(); paso -= d; } else { w.x += dx / d * paso; w.y += dy / d * paso; if (Math.abs(dx) > 0.01) w.dir = dx > 0 ? 1 : -1; paso = 0; } }
         w.fase += dt * f;
-        if (!w.camino.length) { w.estado = 'trabaja'; w.prog = 0; const o = w.tarea.obj, [ox] = nodo(o.x, o.y); if (Math.abs(ox - w.x) > 0.1) w.dir = ox > w.x ? 1 : -1; }
+        if (!w.camino.length && w.estado === 'regresa') { w.estado = 'libre'; w.tx = this.mapa.inicio[0]; w.ty = this.mapa.inicio[1]; }
+        else if (!w.camino.length) { w.estado = 'trabaja'; w.prog = 0; const o = w.tarea.obj, [ox] = nodo(o.x, o.y); if (Math.abs(ox - w.x) > 0.1) w.dir = ox > w.x ? 1 : -1; }
       } else if (w.estado === 'trabaja') {
         const dur = w.tarea.tipo === 'pila' ? 0.9 : DEF_OBSTACULOS[w.tarea.obj.tipo].tiempo, antes = w.prog; w.prog += dt * f / dur;
         if (w.tarea.tipo !== 'pila' && Math.floor(antes * dur * 3) !== Math.floor(w.prog * dur * 3)) Sonido.golpe();
@@ -142,6 +143,7 @@ export class Juego {
   }
   completar(w) {
     const tarea = w.tarea, o = tarea.obj, [nx, ny] = nodo(o.x, o.y); w.tarea = null; w.estado = 'libre'; w.camino = [];
+    if (Ajustes.datos.volverACasa) { const h = this.mapa.inicio, r = (w.tx !== h[0] || w.ty !== h[1]) ? this.ruta([w.tx, w.ty], new Set([h[0] + ',' + h[1]])) : null; if (r && r.length > 1) { w.camino = this.trazar(r); w.estado = 'regresa'; } } // opción: cada trabajador vuelve a la casa antes de aceptar otra tarea
     if (tarea.tipo === 'pila') {
       this.cambiar(o.tipo, o.n); if (o.tipo === 'oro') { this.oroGanado += o.n; Perfil.registrar('oro', o.n); Sonido.moneda(); } else Sonido.recoger(); this.puntos += 10 * o.n;
       this.flotantes.push({ x: nx, y: ny - 0.6, txt: '+' + o.n, ico: o.tipo, v: 1.3 }); this.mapa.pilas = this.mapa.pilas.filter((p) => p !== o);

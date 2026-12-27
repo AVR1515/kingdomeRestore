@@ -1,6 +1,6 @@
 // Ajustes de accesibilidad y rendimiento (guardados en el dispositivo).
 const K = 'kingdomrestore.ajustes';
-const defecto = { textoGrande: false, sinMovimiento: false, calidad: 'auto' };
+const defecto = { textoGrande: false, sinMovimiento: false, calidad: 'auto', volverACasa: false };
 let a = { ...defecto };
 try { a = { ...defecto, ...JSON.parse(localStorage.getItem(K) || '{}') }; } catch (e) { /* por defecto */ }
 export const Ajustes = {
