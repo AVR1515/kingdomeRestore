@@ -1,10 +1,10 @@
 :root { --azul:#4aa3df; --amarillo:#ffd23f; --marron:#7a4a21; --crema:#fff4d6; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 /* El fondo raíz es el verde de la hierba: en la app instalada de iPad queda a la vista bajo el área de la página y así no se nota la franja */
-html,body { margin:0; height:100%; min-height:-webkit-fill-available; overflow:hidden; background:#3fa22d;
+html,body { margin:0; height:100%; height:100vh; height:100lvh; min-height:-webkit-fill-available; overflow:hidden; background:#3fa22d;
   font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif; touch-action:none; user-select:none; }
 /* El lienzo se extiende por debajo del área segura inferior (barra de inicio de iPad/iPhone) para que no quede una franja del color de fondo en la app instalada */
-#escena { position:fixed; top:0; left:0; width:100%; height:calc(100% + max(env(safe-area-inset-bottom,0px), var(--extra,0px))); display:block; }
+#escena { position:fixed; top:0; left:0; width:100%; height:calc(100% + max(env(safe-area-inset-bottom,0px), var(--extra,0px))); height:max(100lvh, calc(100% + env(safe-area-inset-bottom,0px))); display:block; }
 #menu { position:fixed; top:0; bottom:0; left:0; width:52%; display:flex; flex-direction:column; align-items:center;
   justify-content:center; gap:1.2vmin; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .titulo { margin:0; display:flex; flex-direction:column; align-items:center; line-height:.92;
@@ -29,7 +29,7 @@ html,body { margin:0; height:100%; min-height:-webkit-fill-available; overflow:h
 [hidden] { display:none !important; }
 
 /* ===== Juego ===== */
-#juego { position:fixed; top:0; left:0; width:100%; height:calc(100% + max(env(safe-area-inset-bottom,0px), var(--extra,0px))); display:block; touch-action:none; background:#2b5a2a; }
+#juego { position:fixed; top:0; left:0; width:100%; height:calc(100% + max(env(safe-area-inset-bottom,0px), var(--extra,0px))); height:max(100lvh, calc(100% + env(safe-area-inset-bottom,0px))); display:block; touch-action:none; background:#2b5a2a; }
 #hud { position:fixed; inset:0; pointer-events:none; font-family:"Trebuchet MS",system-ui,sans-serif; color:#fff4d6; }
 #hud > * { pointer-events:auto; }
 .panel { position:absolute; background:linear-gradient(#5e3d1b,#3d2610); border:.18em solid #d9a83a; border-radius:.7em;
@@ -134,3 +134,6 @@ body.sin-movimiento * { animation-duration:.001s!important; transition:none!impo
 #ed-barra { display:flex; gap:1vmin; flex-wrap:wrap; justify-content:center; align-items:center; } #ed-barra input,#ed-barra select { font:inherit; font-weight:700; padding:.35em .6em; border-radius:1vmin; border:.2vmin solid #d9a83a; background:#fff4d6; color:#4a2a0e; font-size:min(2.6vmin,16px); }
 #ed-herr { display:flex; flex-wrap:wrap; gap:.6vmin; justify-content:center; } .herr { font:inherit; font-weight:800; font-size:min(2.3vmin,14px); padding:.35em .7em; border-radius:1vmin; border:.2vmin solid #a86f12; background:#fff2c8; color:#4a2a0e; cursor:pointer; } .herr.sel { background:linear-gradient(#a6f26b,#52b82f); color:#fff; border-color:#2d5a14; }
 #ed-lienzo { border:.4vmin solid var(--oro); border-radius:.6vmin; touch-action:none; background:#000; } #ed-msg { color:#fff4d6; font-weight:700; font-size:min(2.6vmin,16px); text-align:center; } #ed-msg.ok { color:#a6f26b; } #ed-msg.mal { color:#ff9a8a; }
+
+#diag { position:fixed; left:8px; top:40px; z-index:99; background:rgba(0,0,0,.8); color:#7CFC00; font:13px/1.35 monospace; padding:8px 10px; border-radius:6px; white-space:pre; pointer-events:none; }
+#sonda { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100vh; } #sonda2 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100lvh; } #sonda3 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100dvh; } #sonda4 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100svh; } #sonda5 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100%; } #sonda6 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:env(safe-area-inset-bottom,0px); }
