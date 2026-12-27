@@ -57,6 +57,7 @@ $('btn-modos').onclick = () => { Sonido.iniciar(); Menus.modos((m, ex) => {
   if (m === 'editor') { abrirEditor((def) => jugar(null, def)); return; }
   if (m === 'personal') { jugar(null, nivelPersonal(ex.codigo, ex.tema, ex.dif)); return; }
   if (m === 'diario') { jugar(null, nivelDiario(new Date().toISOString().slice(0, 10))); return; }
+  if (m === 'avispones') { Menus.cazaAvispones((mon, ok) => Menus.modal(ok ? '¡Plaga eliminada!' : 'Se acabó el tiempo', `<p class="monedas">+${mon} monedas</p>`)); return; }
   if (m === 'minijuego') { Menus.lluviaDeOro((mon) => Menus.modal('¡Lluvia de oro!', `<p class="monedas">+${mon} monedas</p>`)); return; }
   modo = m; reg = 0; mostrarMapa();
 }); };

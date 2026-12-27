@@ -9,6 +9,8 @@ export const DEF_OBSTACULOS = {
   puente_roto: { nombre: 'Puente roto',     coste: { comida: 1, madera: 3 },   tiempo: 3.2, da: {}, puntos: 150, objetivo: 'puente' },
   maleza:      { nombre: 'Maleza espinosa', coste: { comida: 1 },              tiempo: 2.0, da: { madera: 1 }, puntos: 45 },
   barricada:   { nombre: 'Barricada',       coste: { madera: 2 },              tiempo: 2.8, da: { piedra: 1 }, puntos: 70 },
+  edificio_roto: { nombre: 'Edificio en ruinas', coste: { madera: 2 }, tiempo: 3.4, da: {}, puntos: 100 },
+  mejora_casa: { nombre: 'Mejorar la cabaña', coste: { madera: 2, piedra: 1 }, tiempo: 4.0, da: {}, puntos: 150 },
   hielo:       { nombre: 'Bloque de hielo', coste: { piedra: 1, comida: 1 },   tiempo: 3.2, da: { madera: 2 }, puntos: 80 },
 };
 export const NOMBRES_REC = { comida: 'Comida', madera: 'Madera', piedra: 'Piedra', oro: 'Oro' };
@@ -129,11 +131,26 @@ export function construir(def) {
   const obstaculos = def.obstaculos.map(([tipo, x, y], i) => ({ id: 'o' + i, tipo, x, y, estado: 'activo' }));
   obstaculos.forEach((o) => { if (o.tipo === 'puente_roto') t[o.y][o.x] = 'u'; });
   const pilas = def.pilas.map(([tipo, x, y, n], i) => ({ id: 'p' + i, tipo, x, y, n }));
-  const productores = def.productores.map((p) => ({ ...p, reloj: p.cada * 0.5 }));
+  // objetivo extra de las regiones 3 y 4: reunir flores silvestres en tramos de camino (como en el original)
+  { const reg = +String(def.id).split('.')[0]; if (reg === 3 || reg === 4) { const r = rng(String(def.id).split('').reduce((a, ch) => a * 31 + ch.charCodeAt(0), 7)), ocup = new Set([...obstaculos, ...pilas].map((o) => o.x + ',' + o.y)), libres = []; for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) if (t[y][x] === 'c' && !ocup.has(x + ',' + y) && Math.hypot(x - def.inicio[0], y - def.inicio[1]) > 4) libres.push([x, y]);
+    for (let k = 0; k < 3 && libres.length; k++) { const [x, y] = libres.splice(Math.floor(r() * libres.length), 1)[0]; pilas.push({ id: 'f' + k, tipo: 'flor', x, y, n: 1 }); } if (!def.objetivos.some((o) => o.tipo === 'flor') && pilas.some((q) => q.tipo === 'flor')) def = { ...def, objetivos: [...def.objetivos, { tipo: 'flor', n: 3, texto: 'Recoger flores' }] }; } }
+  const productores = def.productores.map((p, i) => ({ ...p, reloj: p.cada * 0.5 }));
+  productores.forEach((p) => { p.reparado = false; });
+  const COSTE_RUINA = { granja: { comida: 1 }, aserradero: { comida: 1 }, cantera: { comida: 1 }, mina: { comida: 2 } };
+  productores.forEach((p, i) => { if (!p.reparado) obstaculos.push({ id: 'r' + i, tipo: 'edificio_roto', x: p.sale[0], y: p.sale[1], estado: 'activo', prod: i, costeBase: COSTE_RUINA[p.tipo] || { madera: 2 } }); });
   const ocupado = Array.from({ length: rows }, () => Array(cols).fill(false));
   const marcar = (e) => { for (let y = e.y; y < e.y + e.h; y++) for (let x = e.x; x < e.x + e.w; x++) ocupado[y][x] = true; };
   [...productores, ...def.decorados, def.castillo].forEach(marcar);
-  return { def, agua, cols, rows, terreno: t, obstaculos, pilas, productores, decorados: def.decorados, castillo: def.castillo, ocupado, inicio: def.inicio };
+  // cabaña de los trabajadores junto a la casilla de inicio: se mejora para tener más trabajadores (no en los tres primeros niveles)
+  let cabana = null, mejorasCasa = 0;
+  { const [sx, sy] = def.inicio, ok = (x, y) => x >= 1 && y >= 1 && x <= cols - 2 && y <= rows - 2 && t[y][x] === 'p' && !ocupado[y][x] && !obstaculos.some((o) => o.x === x && o.y === y) && !pilas.some((q) => q.x === x && q.y === y), cands = [];
+    for (let bx = sx - 2; bx <= sx + 1; bx++) for (let by = sy - 2; by <= sy + 1; by++) { const ts = [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]; if (!ts.every(([x, y]) => ok(x, y))) continue; const ad = ts.find(([x, y]) => Math.abs(x - sx) + Math.abs(y - sy) === 1); if (ad) cands.push({ bx, by, ad, d: Math.hypot(bx + 1 - sx, by + 1 - sy) }); }
+    cands.sort((a, b) => a.d - b.d); const c0 = cands[0];
+    if (c0) { cabana = { tipo: 'casa', x: c0.bx, y: c0.by, w: 2, h: 2, cabana: true, var: 0 }; marcar(cabana);
+      const n = def.trabajadores, [, num] = String(def.id).split('.').map(Number), reg = +String(def.id).split('.')[0];
+      mejorasCasa = (reg === 1 && num <= 3) ? 0 : Math.min(2, n - 1);
+      if (mejorasCasa > 0) obstaculos.push({ id: 'cab', tipo: 'mejora_casa', x: c0.ad[0], y: c0.ad[1], estado: 'activo', nivel: 0, costeBase: { madera: 2, piedra: 1 } }); } }
+  return { def, agua, cols, rows, terreno: t, obstaculos, pilas, productores, decorados: def.decorados, castillo: def.castillo, ocupado, inicio: def.inicio, cabana, mejorasCasa };
 }
 
 // Posición "visual" de una casilla: el camino serpentea suavemente (la lógica sigue siendo por casillas).

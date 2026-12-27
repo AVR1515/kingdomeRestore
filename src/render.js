@@ -83,7 +83,7 @@ export class Mundo {
     const capaLago = (extra, esc, col, ph, amp) => { this.vec.lagos.forEach((l) => { const ca = Math.cos(l.ang), sa = Math.sin(l.ang); c.beginPath(); for (let k = 0; k <= 72; k++) { const a = k / 72 * 6.2832, f = radialLago(l, a) * esc, nn = Math.sin(a * 6 + ph) * amp + Math.sin(a * 11 + ph * 2) * amp * 0.5, ex = Math.cos(a) * (l.rx * f + extra + nn), ey = Math.sin(a) * (l.ry * f + extra + nn); const x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca; k ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); c.fillStyle = col; c.fill(); }); };
     [[1.1, 1, th.arena[0], 0.3, 0.2], [0.76, 1, th.arena[1], 1.1, 0.16], [0.44, 1, th.arena[2], 2.0, 0.13], [0.1, 1, 'rgba(235,248,250,.85)', 3.0, 0.1], [0, 1, '#58b4c8', 4.0, 0.09], [0, 0.84, '#2f86b4', 5.0, 0.11], [0, 0.62, '#1f5f9c', 6.0, 0.14], [0, 0.4, '#16477f', 7.0, 0.14], [0, 0.2, '#0f3366', 8.0, 0.12]].forEach((L) => { capaRio(...L); capaLago(...L); });
     // pasarelas de madera decorativas sobre los tramos estrechos de arroyo (lejos de caminos y edificios)
-    { const cand = []; this.vec.rios.forEach((rio, ri) => { for (let i = 20; i < rio.dense.length - 20; i += 6) { const q = rio.dense[i]; if (q.w < 0.7 || q.w > 2.0 || q.x < 1 || q.y < 1 || q.x > m.cols - 1 || q.y > m.rows - 1) continue; if (this.distCamino(q.x, q.y) < 1.6) continue; if ([...m.productores, ...m.decorados, m.castillo].some((e) => q.x > e.x - 1.2 && q.x < e.x + e.w + 1.2 && q.y > e.y - 1.2 && q.y < e.y + e.h + 1.2)) continue; cand.push(q); } });
+    { const cand = []; this.vec.rios.forEach((rio, ri) => { for (let i = 20; i < rio.dense.length - 20; i += 6) { const q = rio.dense[i]; if (q.w < 0.7 || q.w > 2.0 || q.x < 1 || q.y < 1 || q.x > m.cols - 1 || q.y > m.rows - 1) continue; if (this.distCamino(q.x, q.y) < 1.6) continue; if ([...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : [])].some((e) => q.x > e.x - 1.2 && q.x < e.x + e.w + 1.2 && q.y > e.y - 1.2 && q.y < e.y + e.h + 1.2)) continue; cand.push(q); } });
       const rp = rng(4242), esc = []; for (let n = 0; n < 2 && cand.length; n++) { const q = cand.splice(Math.floor(rp() * cand.length), 1)[0]; if (esc.some((o) => Math.hypot(o.x - q.x, o.y - q.y) < 5)) continue; esc.push(q); }
       esc.forEach((q) => { const L = q.w + 0.9, Wd = 0.5, ang = Math.atan2(q.ny, q.nx); c.save(); c.translate(q.x, q.y); c.rotate(ang);
         c.fillStyle = 'rgba(0,25,50,.35)'; c.fillRect(-L / 2 + 0.04, -Wd / 2 + 0.1, L, Wd); // sombra sobre el agua
@@ -149,7 +149,7 @@ export class Mundo {
   dibujarBosque() {
     const c = this.ck, m = this.mapa, r = rng(23), pts = [], items = [], tema = m.def.tema; A.efectos.humos.length = 0; A.efectos.banderas.length = 0; A.efectos.molinos.length = 0;
     const reservados = [...m.pilas, ...m.obstaculos].map((o) => nodo(o.x, o.y)); reservados.push(nodo(...m.inicio));
-    const ed = [...m.productores, ...m.decorados, m.castillo, ...(this.aldea || [])];
+    const ed = [...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : []), ...(this.aldea || [])];
     const enEdificio = (x, y) => ed.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
     for (let n = 0; n < 11000; n++) {
       const x = -PAD + r() * this.W, y = -PAD + r() * this.H;
@@ -229,7 +229,7 @@ export class Mundo {
 
   // ----- relieve y cultivos -----
   planificarTerreno() {
-    const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo]; this.mesetas = []; this.campos = []; this.claros = [];
+    const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : [])]; this.mesetas = []; this.campos = []; this.claros = [];
     const cerca = (x, y, mx) => ed.some((e) => x > e.x - mx && x < e.x + e.w + mx && y > e.y - mx && y < e.y + e.h + mx);
     // colina del castillo
     for (let n = 0; n < 900 && this.mesetas.length < 5 && n < 900; n++) {

@@ -657,3 +657,28 @@ export function muralla(c, x0, x1, y, torre = 1) {
   // hierba que abraza la base
   for (let i = 0; i < Math.round(L * 5); i++) mataHierba(c, x0 + r() * L, y - 0.02 + r() * 0.08, 0.8 + r() * 0.6, i + 9);
 }
+
+// Señales sobre un edificio en ruinas (tablones cruzados y martillo) y de mejora de la cabaña (cartel con flecha)
+export function obsRuina(c) {
+  suave(c, 0, 0.18, 0.5, 0.14, 0.4);
+  c.save(); c.lineJoin = 'round';
+  [[-0.35, 0.3], [0.35, -0.3]].forEach(([a, sg], i) => { c.save(); c.translate(0, 0.02); c.rotate(a * (i ? 1 : 1)); rr(c, -0.42, -0.06, 0.84, 0.12, 0.02); c.fillStyle = lg(c, 0, -0.06, 0, 0.06, [[0, '#c48a4a'], [1, '#7a4f25']]); c.fill(); c.strokeStyle = '#2f1a08'; c.lineWidth = 0.02; c.stroke(); c.restore(); });
+  // martillo
+  c.save(); c.translate(0.02, -0.02); c.rotate(-0.6); rr(c, -0.03, -0.3, 0.06, 0.52, 0.02); c.fillStyle = '#8a5a2b'; c.fill(); c.strokeStyle = '#2f1a08'; c.lineWidth = 0.02; c.stroke(); rr(c, -0.14, -0.36, 0.28, 0.12, 0.02); c.fillStyle = lg(c, 0, -0.36, 0, -0.24, [[0, '#d7dde2'], [1, '#7f8a95']]); c.fill(); c.stroke(); c.restore();
+  c.restore();
+}
+export function obsMejora(c) {
+  suave(c, 0, 0.2, 0.4, 0.12, 0.4);
+  c.lineJoin = 'round'; rr(c, -0.04, -0.2, 0.08, 0.44, 0.02); c.fillStyle = '#7a4f25'; c.fill(); c.strokeStyle = '#2f1a08'; c.lineWidth = 0.02; c.stroke();
+  rr(c, -0.3, -0.52, 0.6, 0.38, 0.06); c.fillStyle = lg(c, 0, -0.52, 0, -0.14, [[0, '#ffe27a'], [1, '#e0a020']]); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(0, -0.46); c.lineTo(-0.16, -0.3); c.lineTo(-0.06, -0.3); c.lineTo(-0.06, -0.2); c.lineTo(0.06, -0.2); c.lineTo(0.06, -0.3); c.lineTo(0.16, -0.3); c.closePath(); c.fillStyle = '#3a8a2a'; c.fill(); c.strokeStyle = '#1c4a14'; c.lineWidth = 0.02; c.stroke();
+}
+
+// Ramillete de flores silvestres que se recoge para un objetivo
+export function pilaFlor(c, n) {
+  suave(c, 0, 0.16, 0.3, 0.09, 0.35);
+  [[-0.17, 0.02, '#ff6a8a'], [0.15, 0.0, '#ffd23f'], [0, -0.12, '#b98aff'], [-0.02, 0.1, '#ff9a4a']].forEach(([x, y, col]) => {
+    c.beginPath(); c.moveTo(x, y); c.lineTo(x * 0.6, 0.2); c.strokeStyle = '#2f7a24'; c.lineWidth = 0.035; c.stroke();
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566; c.beginPath(); c.arc(x + Math.cos(a) * 0.065, y + Math.sin(a) * 0.065, 0.055, 0, 7); c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(60,30,40,.6)'; c.lineWidth = 0.014; c.stroke(); }
+    c.beginPath(); c.arc(x, y, 0.04, 0, 7); c.fillStyle = '#fff4b0'; c.fill(); });
+}

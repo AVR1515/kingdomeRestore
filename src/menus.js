@@ -48,10 +48,10 @@ export function ajustes(alCambiar) {
 }
 export function ayuda() {
   modal('Cómo se juega', `<ol class="pasos"><li><b>Toca un obstáculo</b> (árbol, roca, camino roto…) para enviar a un trabajador. Cuesta los recursos que muestra su etiqueta. <b>Al terminar, el trabajador vuelve a su casa</b> antes de aceptar otra tarea: planifica los trayectos. No se pueden encolar órdenes: al tocar, el aro te dice si se puede (<b>verde</b>), si faltan recursos (<b>naranja</b>), si no hay trabajador libre (<b>azul</b>) o si está bloqueado (<b>rojo</b>). El reloj arranca con tu primera orden.</li>
-    <li><b>Murciélagos:</b> mientras haya alguno en pantalla, los trabajadores no salen de casa. ¡Tócalos para ahuyentarlos! Los relojes sobre las pilas indican cuándo se reponen.</li>
+    <li><b>Plagas</b> (murciélagos, avispones, torbellinos de polvo): mientras haya alguna en pantalla, los trabajadores no salen de casa. ¡Tócalas para eliminarlas! Los relojes sobre las pilas indican cuándo se reponen.</li>
     <li><b>Toca las pilas</b> de madera, piedra, comida y oro para recogerlas. Las granjas, aserraderos, canteras y minas generan más con el tiempo.</li>
     <li><b>Repara caminos y puentes</b> hasta llegar al castillo y reúne el oro pedido antes de que se acabe el tiempo.</li>
-    <li>Usa los <b>bonus</b> (rayo y ½) cuando estén cargados. Arrastra el mapa y usa dos dedos para acercar.</li>
+    <li>Usa los <b>bonus</b> (botas, pico, renovar y ayudante) cuando estén cargados. Arrastra el mapa y usa dos dedos para acercar.</li>
     <li>Gasta tus monedas en el <b>Taller</b> para mejorar a tus trabajadores.</li></ol>`);
 }
 export function modos(accion) {
@@ -62,6 +62,7 @@ export function modos(accion) {
     <div class="fila"><div class="info"><b>Desafío del día</b><small>Un nivel nuevo cada día${rec ? ' · Récord: ' + rec : ''}.</small></div><button class="btn btn-mini-c btn-principal" data-modo="diario">Jugar</button></div>
     <div class="fila"><div class="info"><b>Nivel por código</b><small>Escribe cualquier palabra: siempre genera el mismo nivel. ¡Compártelo con amigos!</small><div class="campos"><input id="p-cod" maxlength="20" placeholder="Código" autocomplete="off"><select id="p-tema"><option value="primavera">Primavera</option><option value="otono">Otoño</option><option value="nieve">Nieve</option><option value="crepusculo">Crepúsculo</option><option value="ceniza">Ceniza</option></select><select id="p-dif"><option value="0">Fácil</option><option value="1" selected>Normal</option><option value="2">Difícil</option></select></div></div><button class="btn btn-mini-c btn-principal" data-modo="personal">Jugar</button></div>
     <div class="fila"><div class="info"><b>Editor de niveles</b><small>Crea tus propios niveles, comprueba que se puedan ganar y juégalos.</small></div><button class="btn btn-mini-c btn-principal" data-modo="editor">Crear</button></div>
+    <div class="fila"><div class="info"><b>Caza de avispones</b><small>Minijuego: aplasta 50 avispones antes de que se acabe el tiempo (45 s).</small></div><button class="btn btn-mini-c btn-principal" data-modo="avispones">Jugar</button></div>
     <div class="fila"><div class="info"><b>Lluvia de oro</b><small>Minijuego de 30 segundos: atrapa monedas para ganar monedas.</small></div><button class="btn btn-mini-c btn-principal" data-modo="minijuego">Jugar</button></div></div>`);
   $('m-cuerpo').querySelectorAll('button[data-modo]').forEach((b) => { b.onclick = () => { const cod = $('p-cod').value.trim() || 'reino', extra = { codigo: cod, tema: $('p-tema').value, dif: +$('p-dif').value }; cerrar(); accion(b.dataset.modo, extra); }; });
 }
@@ -86,5 +87,28 @@ export function lluviaDeOro(fin) {
     g.textAlign = 'center'; g.font = 'bold 22px Georgia'; pop.forEach((p) => { g.globalAlpha = Math.min(1, p.v * 2); g.fillStyle = p.c; g.strokeStyle = '#3a2410'; g.lineWidth = 4; g.strokeText(p.txt, p.x, p.y); g.fillText(p.txt, p.x, p.y); }); g.globalAlpha = 1;
     g.textAlign = 'left'; g.font = 'bold 28px Georgia'; g.fillStyle = '#fff'; g.strokeStyle = '#3a2410'; g.lineWidth = 5; const txt = `Oro: ${ptos}   Tiempo: ${Math.max(0, Math.ceil(DUR - t))}   Vidas: ${'♥'.repeat(Math.max(0, vidas))}`; g.strokeText(txt, 20, 44); g.fillText(txt, 20, 44);
     if (t >= DUR || vidas <= 0) { cerrarJ(); return; } requestAnimationFrame(bucle); };
+  requestAnimationFrame(bucle);
+}
+
+// ---- minijuego: aplastar 50 avispones ----
+export function cazaAvispones(fin) {
+  const cv = document.createElement('canvas'); cv.id = 'minijuego'; document.body.appendChild(cv); const g = cv.getContext('2d');
+  let W, H; const ancho = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; }; ancho(); addEventListener('resize', ancho);
+  const META = 50, DUR = 45, bichos = [], pop = []; let t = 0, muertos = 0, sig = 0, activo = true, ultimo = performance.now();
+  const nuevo = () => { const lado = Math.random() < 0.5 ? -1 : 1, r = Math.min(W, H) * 0.05; bichos.push({ x: lado < 0 ? -r : W + r, y: H * (0.15 + Math.random() * 0.7), vx: -lado * (W * (0.12 + Math.random() * 0.12)), r, ph: Math.random() * 6, a: 0.6 + Math.random() * 0.8 }); };
+  cv.addEventListener('pointerdown', (e) => { const rc = cv.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+    for (let i = bichos.length - 1; i >= 0; i--) { const b = bichos[i]; if (Math.hypot(b.x - x, b.y - y) < b.r * 1.7) { bichos.splice(i, 1); muertos++; Sonido.golpe(); pop.push({ x: b.x, y: b.y, txt: '¡Zas!', v: 0.7 }); return; } } });
+  const cerrar = () => { activo = false; removeEventListener('resize', ancho); cv.remove(); const m = muertos >= META ? 60 + Math.round((DUR - t) * 2) : Math.round(muertos * 0.6); Perfil.datos.monedas += m; Perfil.registrar('oro', 0); Perfil.evaluar(); fin(m, muertos >= META); };
+  const bucle = (ms) => { if (!activo) return; const dt = Math.min(0.05, (ms - ultimo) / 1000); ultimo = ms; t += dt; sig -= dt;
+    if (sig <= 0) { sig = 0.3 + Math.random() * 0.35; nuevo(); if (Math.random() < 0.4) nuevo(); }
+    bichos.forEach((b) => { b.x += b.vx * dt; b.y += Math.sin(t * 6 + b.ph) * H * 0.35 * dt * b.a; b.ph += dt * 0.5; }); for (let i = bichos.length - 1; i >= 0; i--) if (bichos[i].x < -80 || bichos[i].x > W + 80) bichos.splice(i, 1);
+    pop.forEach((p) => { p.v -= dt; p.y -= dt * 40; }); for (let i = pop.length - 1; i >= 0; i--) if (pop[i].v <= 0) pop.splice(i, 1);
+    const fo = g.createLinearGradient(0, 0, 0, H); fo.addColorStop(0, '#9be06a'); fo.addColorStop(1, '#3f8a2a'); g.fillStyle = fo; g.fillRect(0, 0, W, H);
+    bichos.forEach((b) => { g.save(); g.translate(b.x, b.y); g.scale(b.vx > 0 ? 1 : -1, 1); const r = b.r, al = Math.sin(t * 40 + b.ph) * 0.4;
+      g.fillStyle = 'rgba(220,240,255,.75)'; g.strokeStyle = '#6a8aa0'; g.lineWidth = 2; [[-0.2, -0.9 + al], [0.15, -0.95 - al]].forEach(([dx, dy]) => { g.beginPath(); g.ellipse(dx * r, dy * r, r * 0.55, r * 0.28, -0.5, 0, 7); g.fill(); g.stroke(); });
+      g.beginPath(); g.ellipse(0, 0, r, r * 0.62, 0, 0, 7); g.fillStyle = '#f2c230'; g.fill(); g.strokeStyle = '#2a1a05'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#2a1a05'; [-0.35, 0.05, 0.4].forEach((dx) => g.fillRect(dx * r - 3, -r * 0.55, 6, r * 1.1)); g.beginPath(); g.arc(r * 0.85, -r * 0.1, r * 0.34, 0, 7); g.fillStyle = '#2a1a05'; g.fill(); g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(r * 0.95, -r * 0.18, r * 0.09, 0, 7); g.fill(); g.beginPath(); g.moveTo(-r, 0); g.lineTo(-r * 1.35, r * 0.1); g.lineTo(-r, r * 0.12); g.fillStyle = '#2a1a05'; g.fill(); g.restore(); });
+    g.textAlign = 'center'; g.font = 'bold 22px Georgia'; pop.forEach((p) => { g.globalAlpha = Math.min(1, p.v * 2); g.fillStyle = '#fff'; g.strokeStyle = '#3a2410'; g.lineWidth = 4; g.strokeText(p.txt, p.x, p.y); g.fillText(p.txt, p.x, p.y); }); g.globalAlpha = 1;
+    g.textAlign = 'left'; g.font = 'bold 28px Georgia'; g.fillStyle = '#fff'; g.strokeStyle = '#3a2410'; g.lineWidth = 5; const txt = `Avispones: ${muertos}/${META}   Tiempo: ${Math.max(0, Math.ceil(DUR - t))}`; g.strokeText(txt, 20, 44); g.fillText(txt, 20, 44);
+    if (t >= DUR || muertos >= META) { cerrar(); return; } requestAnimationFrame(bucle); };
   requestAnimationFrame(bucle);
 }

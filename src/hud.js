@@ -6,6 +6,9 @@ const $ = (id) => document.getElementById(id);
 const REC = ['comida', 'madera', 'piedra', 'oro'];
 const SVG = {
   rayo: '<svg viewBox="0 0 32 32"><path d="M18 2 6 18h8l-3 12 13-17h-8z" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  pico: '<svg viewBox="0 0 32 32"><path d="M6 11c6-6 16-6 21 0l-4 2c-4-3-9-3-13 0z" fill="#b8c2cc" stroke="#3a4650" stroke-width="1.5" stroke-linejoin="round"/><rect x="14.5" y="11" width="3.2" height="17" rx="1.2" fill="#a9712f" stroke="#4a2a0a" stroke-width="1.3"/></svg>',
+  renovar: '<svg viewBox="0 0 32 32"><path d="M16 5a11 11 0 1 0 10.5 14" fill="none" stroke="#7be05a" stroke-width="3.6" stroke-linecap="round"/><path d="M27 3v9h-9z" fill="#7be05a" stroke="#2c6a1a" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  extra: '<svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="5" fill="#f1c9a0" stroke="#5a3418" stroke-width="1.5"/><path d="M6 28c0-7 4-11 10-11s10 4 10 11z" fill="#3b6fd4" stroke="#17306a" stroke-width="1.5"/><path d="M27 4v7M23.5 7.5h7" stroke="#ffd23f" stroke-width="2.6" stroke-linecap="round"/></svg>',
   mitad: '<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#ffd23f" stroke="#7a4a00" stroke-width="1.6"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#c28a00" stroke-width="1.2"/><text x="16" y="21" text-anchor="middle" font-size="13" font-weight="900" font-family="Georgia,serif" fill="#7a4a00">½</text></svg>',
   sonido: '<svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff4d6" stroke="#3a2008" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 11c2.5 3 2.5 7 0 10M25 7c4.5 5 4.5 13 0 18" fill="none" stroke="#fff4d6" stroke-width="2" stroke-linecap="round"/></svg>',
   mudo: '<svg viewBox="0 0 32 32"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#fff4d6" stroke="#3a2008" stroke-width="1.6" stroke-linejoin="round"/><path d="M22 12l7 8M29 12l-7 8" stroke="#ff7a6a" stroke-width="2.4" stroke-linecap="round"/></svg>',
@@ -16,8 +19,8 @@ export class Hud {
   constructor(acciones) { this.acc = acciones; this.juego = null; this.crear(); }
   crear() {
     $('panel-rec').innerHTML = REC.map((r) => `<div class="rec" id="rec-${r}" title="${NOMBRES_REC[r]}"><span class="medallon"><img src="${iconoRecurso(r)}" alt=""></span><b>0</b><i></i></div>`).join('');
-    $('bonus').innerHTML = `<button class="bonus-btn" id="bonus-vel" title="Velocidad: los trabajadores van más rápido">${SVG.rayo}<u></u></button><button class="bonus-btn" id="bonus-mitad" title="Mitad de coste">${SVG.mitad}<u></u></button>`;
-    $('bonus-vel').onclick = () => this.juego.usarBonus('vel'); $('bonus-mitad').onclick = () => this.juego.usarBonus('mitad');
+    const BB = [['vel', 'Botas: los trabajadores caminan más rápido', 'rayo'], ['pico', 'Pico: trabajan más rápido', 'pico'], ['renovar', 'Renovar: los edificios producen ya', 'renovar'], ['extra', 'Ayudante: un trabajador extra un rato', 'extra']];
+    $('bonus').innerHTML = BB.map(([k, t, ic]) => `<button class="bonus-btn" id="bonus-${k}" title="${t}">${SVG[ic]}<u></u></button>`).join(''); BB.forEach(([k]) => { $('bonus-' + k).onclick = () => this.juego.usarBonus(k); });
     $('btn-menu-juego').onclick = () => this.menu();
     $('btn-sonido').onclick = () => { Sonido.iniciar(); this.iconoSonido(Sonido.alternar()); if (!Sonido.mudo && this.juego?.estado === 'jugando') Sonido.musica(true); };
     this.iconoSonido(Sonido.mudo);
@@ -39,10 +42,10 @@ export class Hud {
     const f = Math.max(0, rest / total); $('tiempo-fill').style.width = (f * 100).toFixed(1) + '%'; $('tiempo-fill').classList.toggle('poco', f < 0.2);
   }
   bonus(b, cfg) {
-    [['vel', 'bonus-vel'], ['mitad', 'bonus-mitad']].forEach(([k, id]) => {
+    ['vel', 'pico', 'renovar', 'extra'].map((k) => [k, 'bonus-' + k]).forEach(([k, id]) => {
       const e = $(id), s = b[k], lista = s.carga >= 1 && s.activo <= 0;
       e.classList.toggle('lista', lista); e.classList.toggle('activo', s.activo > 0); e.disabled = !lista;
-      e.querySelector('u').style.height = (s.activo > 0 ? s.activo / cfg[k].dura : s.carga) * 100 + '%';
+      e.querySelector('u').style.height = (s.activo > 0 ? (cfg[k].dura ? s.activo / cfg[k].dura : 0) : s.carga) * 100 + '%';
     });
   }
   toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('ver'); void t.offsetWidth; t.classList.add('ver'); }

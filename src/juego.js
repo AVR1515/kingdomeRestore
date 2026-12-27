@@ -7,10 +7,11 @@ import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
 import { Ajustes } from './ajustes.js';
 // Los trabajadores regresan a casa tras cada tarea (mecánica original): el tiempo de cada nivel se amplía para compensar los trayectos de vuelta.
-const TIEMPO_VUELTA = +(globalThis.__TV || 2.2);
+const TIEMPO_VUELTA = +(globalThis.__TV || 3);
 
 const VEL = 2.6;         // casillas por segundo
-const BONUS = { vel: { recarga: 30, dura: 12 }, mitad: { recarga: 40, dura: 15 } };
+// Bonus del género: botas (andar más rápido), pico (trabajar más rápido), renovar (los edificios producen ya) y trabajador extra (ayuda un rato)
+const BONUS = { vel: { recarga: 35, dura: 12 }, pico: { recarga: 35, dura: 12 }, renovar: { recarga: 45, dura: 0 }, extra: { recarga: 50, dura: 25 } };
 const REC = ['comida', 'madera', 'piedra', 'oro'];
 
 export class Juego {
@@ -36,15 +37,20 @@ export class Juego {
   reiniciar() {
     this.mapa = construir(this.def); const m = this.mapa;
     const P = Perfil.mejoras(); this.vel = VEL * (1 + 0.08 * P.botas); this.recMul = 1 - 0.1 * P.recarga; this.mult = this.modo === 'contrarreloj' ? 1.5 : 1;
-    this.rec = { ...this.def.recursos }; this.rec.comida += P.mochila; this.puntos = 0; this.oroGanado = 0; this.usado = 0;
+    this.rec = { ...this.def.recursos }; this.rec.comida += P.mochila + 3; this.puntos = 0; this.oroGanado = 0; this.usado = 0;
     this.total = this.def.tiempo * TIEMPO_VUELTA * (1 + 0.08 * P.reloj) * (this.modo === 'contrarreloj' ? 0.75 : 1);
     this.restante = this.total; this.estado = 'intro'; this.t = 0;
     this.iniciado = false; this.aros = []; this.plagas = []; { const [rg, nv] = String(this.def.id).split('.').map(Number), cuando = rg >= 2 ? (nv % 2 === 0 ? [0.28, 0.6] : [0.42]) : []; this.olas = cuando.map((f) => ({ t: f * this.total * 0.5, n: 2 + rg - 2 + (nv > 6 ? 1 : 0), hecha: false })); }
     this.tareas = []; this.flotantes = []; this.particulas = []; this.reparados = [];
-    this.bonus = { vel: { carga: 0, activo: 0 }, mitad: { carga: 0, activo: 0 } };
-    this.trabajadores = Array.from({ length: this.def.trabajadores + P.equipo }, (_, i) => { const [nx, ny] = nodo(m.inicio[0], m.inicio[1] - i); return { id: i, x: nx, y: ny, tx: m.inicio[0], ty: m.inicio[1] - i, camino: [], tarea: null, estado: 'libre', dir: 1, fase: 0, prog: 0, color: ['#3b6fd4', '#c8503a', '#3b9a5a'][i % 3] }; });
+    this.bonus = { vel: { carga: 0, activo: 0 }, pico: { carga: 0, activo: 0 }, renovar: { carga: 0, activo: 0 }, extra: { carga: 0, activo: 0 } };
+    this.trabajadores = []; for (let i = 0; i < this.def.trabajadores - m.mejorasCasa + P.equipo; i++) this.nuevoTrabajador();
     this.guia = Perfil.datos.stats.partidas === 0 && this.def.id === '1.1' && this.modo === 'normal'; this.asignaciones = 0;
-    this.indexar(); this.puentes = this.calcPuentes(); this.hud.reiniciar(this); this.initAmbiente();
+    this.indexar();
+    { // los edificios a los que ya se puede llegar al empezar empiezan en ruinas (hay que repararlos); los que quedan tras obstáculos funcionan y se alcanzan al despejar el camino
+      const ps = m.productores, ini = new Set([m.inicio.join(',')]);
+      ps.forEach((p, i) => { const llega = !!this.ruta(p.sale, ini); p.reparado = !llega; m.obstaculos.forEach((o) => { if (o.tipo === 'edificio_roto' && o.prod === i && !llega) o.estado = 'hecho'; }); });
+      this.indexar(); }
+    this.puentes = this.calcPuentes(); this.hud.reiniciar(this); this.initAmbiente();
     this.hud.recursos(this.rec); this.hud.objetivos(this.listaObjetivos()); this.hud.puntos(0); this.hud.bonus(this.bonus, BONUS); this.hud.nivel(this.def);
     this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo);
   }
@@ -57,7 +63,9 @@ export class Juego {
       tiles.sort((p, q2) => (vert ? p[1] - q2[1] : p[0] - q2[0])); out.push({ tiles, vert }); }
     return out;
   }
-  indexar() { this.obsMap = new Map(); this.mapa.obstaculos.forEach((o) => { if (o.estado === 'activo') this.obsMap.set(o.x + ',' + o.y, o); }); }
+  ranura(i) { return [((i % 3) - 1) * 0.3, Math.floor(i / 3) * 0.2]; } // sitio de cada trabajador junto a la cabaña
+  nuevoTrabajador() { const m = this.mapa, i = this.trabajadores.length, [nx, ny] = nodo(m.inicio[0], m.inicio[1]), [ox, oy] = this.ranura(i); const w = { id: i, x: nx + ox, y: ny + oy, tx: m.inicio[0], ty: m.inicio[1], camino: [], tarea: null, estado: 'libre', dir: 1, fase: 0, prog: 0, color: ['#3b6fd4', '#c8503a', '#3b9a5a'][i % 3] }; this.trabajadores.push(w); return w; }
+  indexar() { this.obsMap = new Map(); this.mapa.obstaculos.forEach((o) => { if (o.estado === 'activo' && o.tipo !== 'edificio_roto' && o.tipo !== 'mejora_casa') this.obsMap.set(o.x + ',' + o.y, o); }); }
   initAmbiente() {
     const tema = this.def.tema; this.amb = Array.from({ length: tema === 'nieve' ? 90 : 36 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.02 + Math.random() * 0.04, ph: Math.random() * 6.28, s: 0.5 + Math.random() }));
     this.aves = Array.from({ length: 3 }, (_, i) => ({ x: -0.2 - i * 0.5, y: 0.12 + i * 0.1, v: 0.018 + i * 0.004, fase: i }));
@@ -79,7 +87,7 @@ export class Juego {
     else [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { if (this.caminable(o.x + dx, o.y + dy)) s.add((o.x + dx) + ',' + (o.y + dy)); });
     return s;
   }
-  coste(obs) { const k = this.bonus.mitad.activo > 0 ? 0.5 : 1, r = {}; Object.entries(DEF_OBSTACULOS[obs.tipo].coste).forEach(([a, b]) => { r[a] = Math.max(1, Math.ceil(b * k)); }); return r; }
+  coste(obs) { const k = 1, r = {}; Object.entries(obs.costeBase || DEF_OBSTACULOS[obs.tipo].coste).forEach(([a, b]) => { r[a] = Math.max(1, Math.ceil(b * k)); }); return r; }
   aro(obj, col, tipo) { const [x, y] = tipo === 'pila' ? nodo(obj.x, obj.y) : nodo(obj.x, obj.y); this.aros.push({ x, y, col, v: 1, r: tipo === 'pila' ? 0.45 : 0.62 }); }
   asignar(obj, tipo) {
     if (this.estado !== 'jugando') return;
@@ -103,24 +111,34 @@ export class Juego {
   actualizarPlagas(dt) {
     this.olas.forEach((o) => { if (!o.hecha && this.usado >= o.t) { o.hecha = true; const h = nodo(...this.mapa.inicio), W = this.mapa.cols, H = this.mapa.rows;
       for (let i = 0; i < o.n; i++) { const lado = Math.floor(Math.random() * 4), x = lado === 0 ? -1 : lado === 1 ? W + 1 : Math.random() * W, y = lado === 2 ? -1 : lado === 3 ? H + 1 : Math.random() * H;
-        this.plagas.push({ x, y, hx: h[0] + (Math.random() - 0.5) * 6, hy: h[1] + (Math.random() - 0.5) * 4, ph: Math.random() * 6, rt: 0, v: 1 }); }
-      this.hud.toast('¡Murciélagos! Tócalos para ahuyentarlos'); Sonido.error(); } });
+        this.plagas.push({ k: ((rg) => (rg === 3 ? 'avispon' : rg === 4 ? 'polvo' : rg === 5 && i % 2 ? 'avispon' : 'murcielago'))(+String(this.def.id).split('.')[0]), x, y, hx: h[0] + (Math.random() - 0.5) * 6, hy: h[1] + (Math.random() - 0.5) * 4, ph: Math.random() * 6, rt: 0, v: 1 }); }
+      { const k = this.plagas[this.plagas.length - 1].k; this.hud.toast(k === 'avispon' ? '¡Avispones! Tócalos para espantarlos' : k === 'polvo' ? '¡Torbellinos de polvo! Tócalos para disiparlos' : '¡Murciélagos! Tócalos para ahuyentarlos'); } Sonido.error(); } });
     this.plagas.forEach((b) => { b.rt -= dt; if (b.rt <= 0) { const h = nodo(...this.mapa.inicio); b.rt = 1 + Math.random() * 1.5; b.hx = h[0] + (Math.random() - 0.5) * 7; b.hy = h[1] + (Math.random() - 0.5) * 5; }
       const dx = b.hx - b.x, dy = b.hy - b.y, d = Math.hypot(dx, dy) || 1, vel = 2.6; b.x += dx / d * Math.min(d, vel * dt) + Math.sin(this.t * 7 + b.ph) * dt * 1.2; b.y += dy / d * Math.min(d, vel * dt) + Math.cos(this.t * 6 + b.ph) * dt * 1.2; });
   }
   matarPlaga(b) { this.plagas = this.plagas.filter((q) => q !== b); this.puntos += 25; Sonido.golpe(); for (let i = 0; i < 8; i++) this.particulas.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, v: 0.7, c: 'rgba(60,40,80,' }); this.flotantes.push({ x: b.x, y: b.y - 0.4, txt: '+25', v: 1.1 }); if (!this.plagas.length) this.hud.toast('¡Plaga eliminada!'); }
   dibujarPlagas(g) {
-    this.plagas.forEach((b) => { const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
+    this.plagas.forEach((b) => { if (b.k === 'avispon') return this.dibujarAvispon(g, b); if (b.k === 'polvo') return this.dibujarPolvo(g, b); const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.95, 0.16, 0.05, 0, 0, 7); g.fill();
       [-1, 1].forEach((sg) => { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(sg * 0.22, -0.2 - al * 0.14, sg * 0.4, -0.04 - al * 0.1); g.quadraticCurveTo(sg * 0.32, 0.02, sg * 0.26, 0.04); g.quadraticCurveTo(sg * 0.18, 0.1, sg * 0.1, 0.06); g.quadraticCurveTo(sg * 0.05, 0.12, 0, 0.08); g.closePath(); g.fillStyle = '#4a3a66'; g.fill(); g.strokeStyle = '#1c1430'; g.lineWidth = 0.025; g.stroke(); });
       g.beginPath(); g.ellipse(0, 0.04, 0.1, 0.13, 0, 0, 7); g.fillStyle = '#2c2244'; g.fill(); g.stroke(); g.beginPath(); g.moveTo(-0.07, -0.08); g.lineTo(-0.05, -0.17); g.lineTo(-0.01, -0.1); g.moveTo(0.07, -0.08); g.lineTo(0.05, -0.17); g.lineTo(0.01, -0.1); g.fillStyle = '#2c2244'; g.fill();
       g.fillStyle = '#ff4a3a'; g.beginPath(); g.arc(-0.035, -0.02, 0.02, 0, 7); g.arc(0.035, -0.02, 0.02, 0, 7); g.fill(); g.restore(); });
   }
+  dibujarAvispon(g, b) {
+    const al = Math.sin(this.t * 45 + b.ph) * 0.4; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 6 + b.ph) * 0.07); g.scale(1.8, 1.8); g.lineJoin = 'round';
+    g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(0, 0.95, 0.15, 0.045, 0, 0, 7); g.fill();
+    g.fillStyle = 'rgba(225,242,255,.8)'; g.strokeStyle = '#5a7a90'; g.lineWidth = 0.02; [[-0.08, -0.16 + al * 0.1], [0.08, -0.17 - al * 0.1]].forEach(([dx, dy]) => { g.beginPath(); g.ellipse(dx, dy, 0.14, 0.07, -0.6, 0, 7); g.fill(); g.stroke(); });
+    g.beginPath(); g.ellipse(0, 0, 0.2, 0.12, 0, 0, 7); g.fillStyle = '#f2c230'; g.fill(); g.strokeStyle = '#2a1a05'; g.lineWidth = 0.03; g.stroke(); g.fillStyle = '#2a1a05'; [-0.07, 0.02, 0.1].forEach((x) => g.fillRect(x - 0.015, -0.1, 0.03, 0.2)); g.beginPath(); g.arc(0.2, -0.02, 0.07, 0, 7); g.fill(); g.beginPath(); g.moveTo(-0.2, 0); g.lineTo(-0.3, 0.03); g.lineTo(-0.2, 0.05); g.fill(); g.restore();
+  }
+  dibujarPolvo(g, b) {
+    g.save(); g.translate(b.x, b.y - 0.5); for (let i = 0; i < 6; i++) { const a = this.t * 5 + i * 1.1 + b.ph, y = -0.35 + i * 0.16, r = 0.1 + i * 0.045; g.beginPath(); g.ellipse(Math.sin(a) * 0.08, y, r + 0.06, r * 0.45, 0, 0, 7); g.fillStyle = `rgba(${196 - i * 6},${166 - i * 6},${118 - i * 6},${0.78})`; g.fill(); g.strokeStyle = 'rgba(80,56,30,.5)'; g.lineWidth = 0.02; g.stroke(); }
+    g.fillStyle = 'rgba(230,205,150,.7)'; for (let i = 0; i < 5; i++) { const a = this.t * 7 + i * 1.3 + b.ph; g.beginPath(); g.arc(Math.cos(a) * 0.38, -0.2 + Math.sin(a * 1.3) * 0.3, 0.03, 0, 7); g.fill(); } g.restore();
+  }
   dibujarAros(g) {
     // anillos de estado de una orden: rojo (bloqueada), naranja (faltan recursos), azul (sin trabajador libre), verde (en marcha)
     this.aros = this.aros.filter((a) => (a.v -= 0.018) > 0); this.aros.forEach((a) => { g.save(); g.globalAlpha = Math.min(1, a.v * 1.6); g.beginPath(); g.ellipse(a.x, a.y + 0.1, a.r + (1 - a.v) * 0.15, (a.r + (1 - a.v) * 0.15) * 0.55, 0, 0, 7); g.strokeStyle = a.col; g.lineWidth = 0.09; g.stroke(); g.fillStyle = a.col + '33'; g.fill(); g.restore(); });
     // relojes de reposición: las pilas que se regeneran muestran el tiempo que falta (en las pilas ya recogidas)
-    this.mapa.productores.forEach((p) => { const [sx, sy] = p.sale; if (this.mapa.pilas.some((q) => q.x === sx && q.y === sy)) return; const [nx, ny] = nodo(sx, sy), f = 1 - Math.max(0, p.reloj) / p.cada;
+    this.mapa.productores.forEach((p) => { const [sx, sy] = p.sale; if (!p.reparado || this.mapa.pilas.some((q) => q.x === sx && q.y === sy)) return; const [nx, ny] = nodo(sx, sy), f = 1 - Math.max(0, p.reloj) / p.cada;
       g.save(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.fillStyle = 'rgba(30,20,10,.55)'; g.fill(); g.beginPath(); g.moveTo(nx, ny); g.arc(nx, ny, 0.19, -1.5708, -1.5708 + f * 6.2832); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.strokeStyle = '#3a2410'; g.lineWidth = 0.035; g.stroke(); g.restore(); });
   }
   libreAlguna(tarea) { const metas = this.metasDe(tarea); return this.trabajadores.some((w) => this.ruta([w.tx, w.ty], metas)); }
@@ -152,8 +170,9 @@ export class Juego {
     this.actualizarPlagas(dt);
     this.usado += dt; if (this.modo !== 'relajado') this.restante -= dt; this.hud.tiempo(this.restante, this.total, this.modo === 'relajado', this.usado);
     Object.entries(BONUS).forEach(([k, b]) => { const s = this.bonus[k]; if (s.activo > 0) s.activo -= dt; else if (s.carga < 1) { s.carga = Math.min(1, s.carga + dt / (b.recarga * this.recMul)); } });
+    if (this.extra && this.bonus.extra.activo <= 0 && this.extra.estado === 'libre') { this.trabajadores = this.trabajadores.filter((w) => w !== this.extra); this.extra = null; }
     this.hud.bonus(this.bonus, BONUS);
-    this.mapa.productores.forEach((p) => { p.reloj -= dt; if (p.reloj > 0) return; p.reloj = p.cada; const [sx, sy] = p.sale;
+    this.mapa.productores.forEach((p) => { if (!p.reparado) return; p.reloj -= dt; if (p.reloj > 0) return; p.reloj = p.cada; const [sx, sy] = p.sale;
       const pila = this.mapa.pilas.find((q) => q.x === sx && q.y === sy);
       if (!pila) this.mapa.pilas.push({ id: 'g' + Math.random(), tipo: p.recurso, x: sx, y: sy, n: p.cant, nuevo: 1 });
       else if (pila.tipo === p.recurso && !pila.tarea) pila.n = Math.min(p.max, pila.n + p.cant); });
@@ -167,7 +186,7 @@ export class Juego {
         if (!w.camino.length && w.estado === 'regresa') { w.estado = 'libre'; w.tx = this.mapa.inicio[0]; w.ty = this.mapa.inicio[1]; }
         else if (!w.camino.length) { w.estado = 'trabaja'; w.prog = 0; const o = w.tarea.obj, [ox] = nodo(o.x, o.y); if (Math.abs(ox - w.x) > 0.1) w.dir = ox > w.x ? 1 : -1; }
       } else if (w.estado === 'trabaja') {
-        const dur = w.tarea.tipo === 'pila' ? 0.9 : DEF_OBSTACULOS[w.tarea.obj.tipo].tiempo, antes = w.prog; w.prog += dt * f / dur;
+        const dur = w.tarea.tipo === 'pila' ? 0.9 : DEF_OBSTACULOS[w.tarea.obj.tipo].tiempo, antes = w.prog; w.prog += dt * (this.bonus.pico.activo > 0 ? 2 : 1) / dur;
         if (w.tarea.tipo !== 'pila' && Math.floor(antes * dur * 3) !== Math.floor(w.prog * dur * 3)) Sonido.golpe();
         if (Math.random() < dt * 5) { const [nx, ny] = nodo(w.tarea.obj.x, w.tarea.obj.y); this.particulas.push({ x: nx + (Math.random() - 0.5) * 0.5, y: ny + 0.1, vx: (Math.random() - 0.5) * 0.6, vy: -0.6 - Math.random() * 0.5, v: 0.6, c: 'rgba(120,95,60,' }); }
         if (w.prog >= 1) this.completar(w);
@@ -177,12 +196,14 @@ export class Juego {
   }
   completar(w) {
     const tarea = w.tarea, o = tarea.obj, [nx, ny] = nodo(o.x, o.y); w.tarea = null; w.estado = 'libre'; w.camino = [];
-    { const h = this.mapa.inicio, r = (w.tx !== h[0] || w.ty !== h[1]) ? this.ruta([w.tx, w.ty], new Set([h[0] + ',' + h[1]])) : null; if (r && r.length > 1) { w.camino = this.trazar(r); w.estado = 'regresa'; } } // mecánica original: cada trabajador vuelve a la casa antes de aceptar otra tarea
+    { const h = this.mapa.inicio, r = (w.tx !== h[0] || w.ty !== h[1]) ? this.ruta([w.tx, w.ty], new Set([h[0] + ',' + h[1]])) : null; if (r && r.length > 1) { w.camino = this.trazar(r); const [ox, oy] = this.ranura(w.id), u = w.camino.length - 1; w.camino[u].x += ox; w.camino[u].y += oy; if (u > 0) { w.camino[u - 1].x += ox * 0.5; w.camino[u - 1].y += oy * 0.5; } w.estado = 'regresa'; } } // mecánica original: cada trabajador vuelve a la casa antes de aceptar otra tarea
     if (tarea.tipo === 'pila') {
-      this.cambiar(o.tipo, o.n); if (o.tipo === 'oro') { this.oroGanado += o.n; Perfil.registrar('oro', o.n); Sonido.moneda(); } else Sonido.recoger(); this.puntos += 10 * o.n;
-      this.flotantes.push({ x: nx, y: ny - 0.6, txt: '+' + o.n, ico: o.tipo, v: 1.3 }); this.mapa.pilas = this.mapa.pilas.filter((p) => p !== o);
+      if (o.tipo === 'flor') { this.flores = (this.flores || 0) + 1; this.puntos += 30; Sonido.recoger(); } else this.cambiar(o.tipo, o.n); if (o.tipo === 'oro') { this.oroGanado += o.n; Perfil.registrar('oro', o.n); Sonido.moneda(); } else Sonido.recoger(); this.puntos += 10 * o.n;
+      this.flotantes.push({ x: nx, y: ny - 0.6, txt: '+' + o.n, ico: o.tipo === 'flor' ? null : o.tipo, v: 1.3 }); this.mapa.pilas = this.mapa.pilas.filter((p) => p !== o);
     } else {
       const d = DEF_OBSTACULOS[o.tipo]; o.estado = 'hecho'; this.indexar(); this.puntos += d.puntos; Perfil.registrar('obstaculos'); if (o.tipo === 'camino_roto') Perfil.registrar('caminos'); if (o.tipo === 'puente_roto') Perfil.registrar('puentes');
+      if (o.tipo === 'edificio_roto') { const p = this.mapa.productores[o.prod]; p.reparado = true; p.reloj = 0; this.flotantes.push({ x: nx, y: ny - 1.1, txt: '¡Reparado!', v: 1.6 }); Sonido.reparar(); }
+      if (o.tipo === 'mejora_casa') { this.nuevoTrabajador(); this.flotantes.push({ x: nx, y: ny - 1.1, txt: '¡Nuevo trabajador!', v: 1.8 }); Sonido.reparar(); if (o.nivel + 1 < this.mapa.mejorasCasa) { o.nivel++; o.estado = 'activo'; o.tarea = null; o.costeBase = { madera: 4, piedra: 2 }; this.indexar(); } }
       Object.entries(d.da).forEach(([k, v]) => { this.cambiar(k, v); this.flotantes.push({ x: nx, y: ny - 0.8, txt: '+' + v, ico: k, v: 1.4 }); });
       if (o.tipo === 'camino_roto' || o.tipo === 'puente_roto') { this.reparados.push(o); this.flotantes.push({ x: nx, y: ny - 1.1, txt: '¡Reparado!', v: 1.6 }); Sonido.reparar(); } else Sonido.recoger();
       for (let i = 0; i < 16; i++) this.particulas.push({ x: nx, y: ny + 0.1, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.6, v: 0.8, c: 'rgba(160,135,95,' });
@@ -190,9 +211,10 @@ export class Juego {
     this.hud.puntos(this.puntos); this.hud.objetivos(this.listaObjetivos());
   }
   listaObjetivos() {
-    return this.def.objetivos.map((ob) => {
+    return this.mapa.def.objetivos.map((ob) => {
       let hecho, total;
       if (ob.tipo === 'oro') { total = ob.n; hecho = Math.min(this.oroGanado, total); }
+      else if (ob.tipo === 'flor') { total = ob.n; hecho = Math.min(this.flores || 0, total); }
       else { const t = this.mapa.obstaculos.filter((o) => DEF_OBSTACULOS[o.tipo].objetivo === ob.tipo); total = t.length; hecho = t.filter((o) => o.estado === 'hecho').length; }
       const falta = total - hecho; return { texto: ob.texto, falta, total, hecho, ok: falta === 0 };
     });
@@ -208,7 +230,12 @@ export class Juego {
     } else if (this.modo !== 'relajado' && this.restante <= 0) { this.restante = 0; this.estado = 'perdido'; Sonido.musica(false); Sonido.derrota(); const fin = Perfil.fin(this.def, { ganado: false }); this.hud.resultado({ ganado: false, logros: fin.nuevos }); }
   }
   guardar(est) { try { const k = 'kingdomrestore.progreso', p = JSON.parse(localStorage.getItem(k) || '{}'), a = p[this.def.id] || {}; p[this.def.id] = { estrellas: Math.max(est, a.estrellas || 0), puntos: Math.max(this.puntos, a.puntos || 0), mejorTiempo: Math.min(Math.round(this.usado), a.mejorTiempo || 9999) }; localStorage.setItem(k, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } }
-  usarBonus(k) { const s = this.bonus[k]; if (this.estado !== 'jugando' || s.carga < 1 || s.activo > 0) return; s.carga = 0; s.activo = BONUS[k].dura; Perfil.registrar('bonus'); Sonido.bonus(); this.hud.toast(k === 'vel' ? '¡Trabajadores veloces!' : '¡Costes a la mitad!'); }
+  usarBonus(k) {
+    const s = this.bonus[k]; if (this.estado !== 'jugando' || s.carga < 1 || s.activo > 0) return; s.carga = 0; s.activo = BONUS[k].dura; this.iniciado = true; Perfil.registrar('bonus'); Sonido.bonus();
+    if (k === 'renovar') { this.mapa.productores.forEach((p) => { if (p.reparado) p.reloj = 0; }); this.hud.toast('¡Recursos renovados!'); }
+    else if (k === 'extra') { this.extra = this.nuevoTrabajador(); this.extra.temporal = true; this.hud.toast('¡Un ayudante se une al equipo!'); }
+    else this.hud.toast(k === 'vel' ? '¡Botas veloces!' : '¡Pico rápido!');
+  }
   pausar(p) { if (this.estado === 'jugando' && p) this.estado = 'pausa'; else if (this.estado === 'pausa' && !p) this.estado = 'jugando'; }
   actualizarFx(dt) {
     this.flotantes.forEach((f) => { f.v -= dt; f.y -= dt * 0.6; }); this.flotantes = this.flotantes.filter((f) => f.v > 0);
@@ -354,11 +381,11 @@ export class Juego {
   }
   dibujarObs(o) {
     const k = o.tipo, sac = o.sacudir > 0 ? Math.sin(o.sacudir * 40) * 0.04 : 0, [nx, ny] = nodo(o.x, o.y), x = nx + sac, y = ny + 0.05;
-    const fn = { arbol: A.obsArbol, roca: A.obsRoca, camino_roto: A.obsCaminoRoto, puente_roto: () => {}, maleza: A.obsMaleza, barricada: A.obsBarricada, hielo: A.obsHielo }[k];
+    const fn = { arbol: A.obsArbol, roca: A.obsRoca, camino_roto: A.obsCaminoRoto, puente_roto: () => {}, edificio_roto: A.obsRuina, mejora_casa: A.obsMejora, maleza: A.obsMaleza, barricada: A.obsBarricada, hielo: A.obsHielo }[k];
     this.poner('obs-' + k, x, y, 1.9, 1.9, 0.95, 1.1, fn);
   }
   dibujarPila(p) {
-    const [x, y0] = nodo(p.x, p.y), y = y0 + 0.05, fn = { madera: (c) => A.pilaTroncos(c, p.n), piedra: (c) => A.pilaPiedras(c, p.n), comida: (c) => A.pilaComida(c, p.n), oro: (c) => A.pilaOro(c, p.n) }[p.tipo];
+    const [x, y0] = nodo(p.x, p.y), y = y0 + 0.05, fn = { madera: (c) => A.pilaTroncos(c, p.n), piedra: (c) => A.pilaPiedras(c, p.n), comida: (c) => A.pilaComida(c, p.n), flor: (c) => A.pilaFlor(c, p.n), oro: (c) => A.pilaOro(c, p.n) }[p.tipo];
     this.poner(`pila-${p.tipo}-${Math.min(p.n, 6)}`, x, y, 1.4, 1.4, 0.7, 0.85, fn);
     const g = this.ctx;
     if (p.tipo === 'oro') { const a = (Math.sin(this.t * 4 + p.x) + 1) / 2; g.save(); g.translate(x + 0.15, y - 0.3); g.rotate(this.t); g.globalAlpha = a; g.fillStyle = '#fff'; g.fillRect(-0.012, -0.11, 0.024, 0.22); g.fillRect(-0.11, -0.012, 0.22, 0.024); g.restore(); }

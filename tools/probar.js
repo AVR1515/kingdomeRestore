@@ -14,25 +14,25 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
     await p.screenshot({ path: path.join(out, `${pre}-${id}-intro.png`) });
     const r = await p.evaluate(async () => {
       const { nodo } = await import('/src/niveles.js'); const j = window.__juego; j.empezar();
-      const costeOk = (o) => Object.entries(j.coste(o)).every(([k, v]) => j.rec[k] >= v);
+      const costeOk = (o) => Object.entries(j.coste(o)).every(([k, v]) => j.rec[k] >= v + ((o.tipo === 'edificio_roto' && k === 'comida') ? 2 : 0) + (o.tipo === 'mejora_casa' && k !== 'comida' ? 5 : 0));
       const alcanza = (t) => j.libreAlguna(t) && j.metasDe(t).size > 0;
       for (let it = 0; it < 40000 && j.estado === 'jugando'; it++) {
         if (j.plagas.length && it % 40 === 0) j.matarPlaga(j.plagas[0]); // el bot tarda un poco en ahuyentar cada murciélago
         if (it % 4 === 0 && j.trabajadores.some((w) => w.estado === 'libre')) {
           const obs = j.mapa.obstaculos.filter((o) => o.estado === 'activo' && !o.tarea && costeOk(o) && alcanza({ tipo: 'obstaculo', obj: o }));
           const pilas = j.mapa.pilas.filter((q) => !q.tarea && alcanza({ tipo: 'pila', obj: q }));
-          const prio = (o) => (['camino_roto', 'puente_roto'].includes(o.tipo) ? 0 : 1);
+          const prio = (o) => (o.tipo === 'mejora_casa' ? -2 : o.tipo === 'edificio_roto' ? -1 : ['camino_roto', 'puente_roto'].includes(o.tipo) ? 0 : 1);
           obs.sort((a, b) => prio(a) - prio(b));
-          if (obs.length && (j.rec.comida > 1 || !pilas.some((q) => q.tipo === 'comida'))) j.asignar(obs[0], 'obstaculo'); else if (pilas.length) j.asignar(pilas[0], 'pila');
-          if (j.bonus.vel.carga >= 1) j.usarBonus('vel');
+          if (obs.length && (j.rec.comida > 1 || !pilas.some((q) => q.tipo === 'comida'))) j.asignar(obs[0], 'obstaculo'); else if (pilas.length) { const pc = pilas.filter((q) => q.tipo === 'comida'), po = pilas.filter((q) => q.tipo === 'oro'); j.asignar(pilas.find((q) => q.tipo === 'flor') || (j.rec.comida < 3 && pc.length ? pc[0] : (po.length && j.rec.comida >= 3 ? po[0] : pilas[0])), 'pila'); }
+          ['vel', 'pico', 'renovar', 'extra'].forEach((k) => { if (j.bonus[k].carga >= 1) j.usarBonus(k); });
         }
         j.tick(0.05);
       }
-      return { estado: j.estado, restante: Math.round(j.restante), tiempo: j.def.tiempo, puntos: j.puntos, obj: j.listaObjetivos().map((o) => o.hecho + '/' + o.total) };
+      return { estado: j.estado, restante: Math.round(j.restante), tiempo: j.def.tiempo, puntos: j.puntos, dbg: true ? JSON.stringify({ rec: j.rec, trab: j.trabajadores.map((w) => w.estado + (w.tarea ? ':' + w.tarea.obj.tipo : '')).join(','), t: Math.round(j.usado), act: j.mapa.obstaculos.filter((o) => o.estado === 'activo').map((o) => o.tipo + (o.tarea ? '*' : '') + ':' + (j.libreAlguna({ tipo: 'obstaculo', obj: o }) ? 'ok' : 'X')), pilas: j.mapa.pilas.map((q) => q.tipo + q.n), prod: j.mapa.productores.map((q) => q.tipo + (q.reparado ? '+' : '-')) }) : '', obj: j.listaObjetivos().map((o) => o.hecho + '/' + o.total) };
     });
     await p.waitForTimeout(400); await p.screenshot({ path: path.join(out, `${pre}-${id}-fin.png`) });
     if (r.estado !== 'ganado') fallos++;
-    console.log(id, r.estado, `sobran ${r.restante}s de ${r.tiempo}`, r.obj.join(' '), 'errores:', errs.length ? errs.slice(0, 3) : 'ninguno');
+    console.log(id, r.estado, `sobran ${r.restante}s de ${r.tiempo}`, r.obj.join(' '), process.env.DBG ? r.dbg : '', 'errores:', errs.length ? errs.slice(0, 3) : 'ninguno');
     await p.close();
   }
   await b.close(); srv.close(); process.exit(fallos ? 1 : 0);
