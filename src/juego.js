@@ -358,7 +358,7 @@ export class Juego {
       for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillStyle = '#6a4120'; g.fillRect(-0.02, 0, 0.04, mo.r); g.fillStyle = 'rgba(250,244,224,.95)'; g.fillRect(0.02, mo.r * 0.28, mo.r * 0.2, mo.r * 0.68); g.strokeStyle = '#6a4120'; g.lineWidth = 0.014; g.strokeRect(0.02, mo.r * 0.28, mo.r * 0.2, mo.r * 0.68); g.restore(); }
       g.beginPath(); g.arc(0, 0, 0.06, 0, 7); g.fillStyle = '#3a2410'; g.fill(); g.restore(); });
     // humo y banderas
-    M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < 5; i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, 0.05 + p * 0.14, 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
+    M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < 5; i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, Math.max(0.01, 0.05 + p * 0.14), 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
     M.banderas.forEach((b) => { g.beginPath(); const top = [], bot = []; for (let q = 0; q <= 8; q++) { const f = q / 8, px = b.x + b.len * f, py = b.y + Math.sin(this.t * 5 - f * 4) * b.len * 0.09 * f; top.push([px, py]); bot.push([px, py + b.len * 0.34 * (1 - f * 0.8)]); }
       top.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]); g.closePath(); g.fillStyle = b.col; g.fill(); g.strokeStyle = 'rgba(40,20,5,.7)'; g.lineWidth = 0.014; g.stroke(); });
     // entidades por profundidad

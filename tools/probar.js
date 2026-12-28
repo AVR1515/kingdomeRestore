@@ -9,7 +9,7 @@ const srv = http.createServer((q, r) => { const u = q.url.split('?')[0], f = pat
   for (const id of niveles) {
     const p = await b.newPage({ viewport: { width: ancho, height: alto }, deviceScaleFactor: 1.5 }), errs = [];
     if (process.env.TV) await p.addInitScript((v) => { globalThis.__TV = v; }, +process.env.TV);
-    p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+    p.on('pageerror', (e) => errs.push(e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).join('|').replace(/http:\/\/localhost:\d+\//g, ''))); p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
     await p.goto(`http://localhost:${srv.address().port}/#jugar=${id}`); await p.waitForTimeout(1200);
     await p.screenshot({ path: path.join(out, `${pre}-${id}-intro.png`) });
     const r = await p.evaluate(async () => {
