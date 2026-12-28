@@ -52,7 +52,15 @@ export class Juego {
       this.indexar(); }
     this.puentes = this.calcPuentes(); this.hud.reiniciar(this); this.initAmbiente();
     this.hud.recursos(this.rec); this.hud.objetivos(this.listaObjetivos()); this.hud.puntos(0); this.hud.bonus(this.bonus, BONUS); this.hud.nivel(this.def);
-    this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo);
+    { // consejos que se muestran una sola vez, la primera vez que aparece cada mecánica
+      const H = Perfil.datos.historia, m2 = this.mapa, T = [];
+      if (m2.obstaculos.some((o) => o.tipo === 'edificio_roto' && o.estado === 'activo') && !H.tip_ruina) T.push(['tip_ruina', '<b>Edificios en ruinas:</b> repáralos (tócalos) para que vuelvan a producir recursos.']);
+      if (m2.mejorasCasa && !H.tip_cabana) T.push(['tip_cabana', '<b>La cabaña:</b> tócala para mejorarla y conseguir un trabajador más. Tras cada tarea, los trabajadores vuelven a ella.']);
+      if (this.olas.length && !H.tip_plaga) T.push(['tip_plaga', '<b>Plagas:</b> si aparecen bichos, tócalos para eliminarlos; mientras tanto nadie sale de casa.']);
+      if (m2.pilas.some((q) => q.tipo === 'flor') && !H.tip_flor) T.push(['tip_flor', '<b>Flores:</b> recoge las flores silvestres del camino para cumplir el objetivo.']);
+      T.forEach(([k]) => Perfil.marcarVisto(k)); this.consejosNuevos = T.map((q) => q[1]).join('<br>');
+    }
+    this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo, this.consejosNuevos);
   }
   empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
   calcPuentes() {

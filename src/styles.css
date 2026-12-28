@@ -145,3 +145,4 @@ body.sin-movimiento * { animation-duration:.001s!important; transition:none!impo
 .nodo.actual { border-color:#ffe27a; }
 .nodo .est { top:100%; margin-top:.5vmin; padding:.1em .45em; border-radius:1em; background:rgba(30,18,8,.85); border:.25vmin solid rgba(255,226,140,.7); font-size:.4em; -webkit-text-stroke:0; color:#6a5a48; }
 .nodo .est .on { color:#ffd23f; text-shadow:0 0 .4em rgba(255,210,60,.6); }
+.consejo.nuevo { background:rgba(255,226,140,.18); border:.25vmin solid rgba(255,226,140,.6); border-radius:1.2vmin; padding:.8vmin 1.4vmin; text-align:left; line-height:1.4; }

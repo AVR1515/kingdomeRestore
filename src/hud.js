@@ -53,9 +53,9 @@ export class Hud {
     $('overlay').hidden = false; $('ov-titulo').textContent = titulo; $('ov-cuerpo').innerHTML = html;
     $('ov-botones').innerHTML = botones.map(([id, txt, cls]) => `<button class="btn ${cls || ''}" id="${id}">${txt}</button>`).join('');
   }
-  intro(def, objetivos, cb, modo = 'normal') {
+  intro(def, objetivos, cb, modo = 'normal', extra = '') {
     const MODOS = { normal: '', relajado: '<p class="modo">Modo relajado: sin límite de tiempo (máximo 2 estrellas, recompensa a la mitad)</p>', contrarreloj: '<p class="modo">Contrarreloj: 25% menos de tiempo, puntos y monedas ×1,5</p>' };
-    this.caja(`${String(def.id).startsWith('D') ? '' : 'Nivel ' + def.id + ': '}${def.nombre}`, `${MODOS[modo] || ''}<p class="sub">Restaura el camino hasta el castillo antes de que se acabe el tiempo.</p><ul class="metas">${objetivos.map((o) => `<li>◆ ${o.texto}: <b>${o.total}</b></li>`).join('')}</ul><p class="consejo">Toca un obstáculo o un recurso para enviar a un trabajador. Arrastra el mapa y usa dos dedos para acercar.</p>`, [['ov-empezar', '¡Empezar!', 'btn-principal']]);
+    this.caja(`${String(def.id).startsWith('D') ? '' : 'Nivel ' + def.id + ': '}${def.nombre}`, `${MODOS[modo] || ''}<p class="sub">Restaura el camino hasta el castillo antes de que se acabe el tiempo.</p><ul class="metas">${objetivos.map((o) => `<li>◆ ${o.texto}: <b>${o.total}</b></li>`).join('')}</ul><p class="consejo">Toca un obstáculo o un recurso para enviar a un trabajador. Arrastra el mapa y usa dos dedos para acercar.</p>${extra ? `<p class="consejo nuevo">${extra}</p>` : ''}`, [['ov-empezar', '¡Empezar!', 'btn-principal']]);
     $('ov-empezar').onclick = () => { $('overlay').hidden = true; cb(); };
   }
   resultado(r) {
