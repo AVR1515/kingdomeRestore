@@ -159,10 +159,28 @@ export class Mundo {
     const c = this.ck, m = this.mapa, r = rng(23), pts = [], items = [], tema = m.def.tema; A.efectos.humos.length = 0; A.efectos.banderas.length = 0; A.efectos.molinos.length = 0;
     const reservados = [...m.pilas, ...m.obstaculos].map((o) => nodo(o.x, o.y)); reservados.push(nodo(...m.inicio));
     const ed = [...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : []), ...(this.aldea || [])]; this._ed = ed;
-    const enEdificio = (x, y) => ed.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
+    const edV = ed.map((e0) => this.apartar(e0)); this._edV = edV;
+    // los árboles se pintan siempre por encima de los edificios: ninguna copa puede cruzar el espacio visual de un edificio (alto del tejado incluido) ni el de un huerto
+    // jardines junto a las casas: solo donde no choquen con otros edificios, huertos, caminos ni agua
+    this._jardines = []; [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7), l0 = rv() < 0.5 ? -1 : 1;
+      for (const L of [l0, -l0]) { const gx = e.x + (L < 0 ? -1.1 : e.w + 0.2), gy = e.y + e.h * 0.35, o = { x: gx + 0.5, y: gy + 0.5, w: 1.0, h: 0.8, tipo: i % 3 === 0 ? 'trigo' : 'hortaliza' };
+        const choca = (q) => o.x + o.w / 2 + 0.35 > q.x && o.x - o.w / 2 - 0.35 < q.x + q.w && o.y + o.h / 2 + 0.3 > q.y - 0.8 && o.y - o.h / 2 - 0.2 < q.y + q.h + 0.3;
+        if (edV.some((q) => q !== e && choca(q)) || choca(e) && false) continue;
+        if (this.distCamino(o.x - o.w / 2, o.y) < 1.2 || this.distCamino(o.x + o.w / 2, o.y) < 1.2 || this.distCamino(o.x, o.y + o.h / 2) < 1.2 || this.dAgua(o.x, o.y) < 1.7) continue;
+        if (edV.some((q) => q === e && o.x + o.w / 2 > q.x - 0.05 && o.x - o.w / 2 < q.x + q.w + 0.05 && o.y + o.h / 2 > q.y + 0.2 && o.y - o.h / 2 < q.y + q.h)) continue;
+        const sol = (f) => Math.abs(o.x - f.x) < (o.w + f.w) / 2 + 0.25 && Math.abs(o.y - f.y) < (o.h + f.h) / 2 + 0.25;
+        if ((this.parcelas || []).some(sol) || (this.campos || []).some(sol) || this._jardines.some(sol)) continue;
+        this._jardines.push(o); break; } });
+    const altoE = (e) => (e.tipo === 'castillo' || !e.tipo ? 3.6 : 2.1);
+    const enEdificio = (x, y) => edV.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
+    const mx = (e) => (e.tipo === 'castillo' || !e.tipo ? 1.7 : 0.75);
+    const copaChoca = (x, y) => edV.some((e) => x > e.x - mx(e) && x < e.x + e.w + mx(e) && y > e.y - altoE(e) && y < e.y + e.h + 1.5)
+      || (this.parcelas || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5)
+      || (this.campos || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5)
+      || (this._jardines || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5);
     for (let n = 0; n < 11000; n++) {
       const x = -PAD + r() * this.W, y = -PAD + r() * this.H;
-      if (this.dAgua(x, y) < 1.35 || enEdificio(x, y) || ed.some((e) => x > e.x - 1.3 && x < e.x + e.w + 1.3 && y > e.y - 0.3 && y < e.y + e.h + 1.9)) continue;
+      if (this.dAgua(x, y) < 1.35 || enEdificio(x, y) || copaChoca(x, y)) continue;
       if (reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.85)) continue;
       if (this.enMeseta(x, y, 1.18) || this.enCampo(x, y)) continue;
       const d = this.distCamino(x, y); if (d < 0.78) continue;
@@ -181,6 +199,7 @@ export class Mundo {
       else { tipo = 'arbol'; pal = tema === 'otono' ? (k < 0.4 ? 'otono' : k < 0.65 ? 'oro' : k < 0.85 ? 'verde' : 'oscuro') : (k < 0.58 ? 'verde' : k < 0.86 ? 'oscuro' : (k < 0.94 ? 'oro' : 'otono')); }
       this.arboles.push({ x, y, tipo, pal, v, s: sz, ph: r() * 6.28 }); });
     this.mesetas.forEach((o, i) => { if (o.castillo) return; const rm = rng(300 + i); for (let k = 0; k < 2 + Math.floor(o.rx * 1.6); k++) { const a = rm() * 6.28, d = rm() * 0.62; const px = o.x + Math.cos(a) * o.rx * d, py = o.y + Math.sin(a) * o.ry * d + 0.05; const sc = rm(); this.arboles.push({ x: px, y: py, tipo: sc < 0.25 ? 'pino' : sc < 0.45 ? 'arbusto' : 'arbol', pal: tema === 'nieve' ? 'nieve' : tema === 'otono' ? 'otono' : tema === 'crepusculo' ? 'azul' : tema === 'ceniza' ? 'seco' : 'oscuro', v: k % 4, s: sc < 0.45 && sc >= 0.25 ? 0.75 : 0.9, ph: rm() * 6.28 }); } });
+    this.arboles = this.arboles.filter((a) => !copaChoca(a.x, a.y));
     this.arboles.sort((p, q) => p.y - q.y);
     this.arboles.forEach((a) => { const k = a.tipo === 'arbusto' ? 0.55 : 1; A.suave(c, a.x + 0.38 * a.s * k, a.y + 0.03, 0.8 * a.s * k, 0.2 * a.s * k, 0.3); });
     // rocas sueltas, tocones y arbustos a media sombra
@@ -193,14 +212,12 @@ export class Mundo {
       if (e.tipo === 'granja') { const pl = this.parcelaGranja(e); if (pl) { items.push({ y: pl.y + pl.h / 2 + 0.1, f: () => { A.huerto3d(c, pl, nieve0); A.espantapajaros(c, pl.x + (pl.lado > 0 ? pl.w / 2 + 0.35 : -pl.w / 2 - 0.35), pl.y + pl.h * 0.3); } }); items.push({ y: e.y + e.h + 0.3, f: () => A.pacas(c, e.x + (pl.lado > 0 ? -0.2 : e.w + 0.2), e.y + e.h + 0.1, 2) }); } } });
     this.apoyarCastillo(items, c);
     const nieve0 = m.def.tema === 'nieve';
+    this._jardines.forEach((o) => items.push({ y: o.y + o.h / 2, f: () => A.huerto3d(c, o, nieve0) }));
     this.campos.forEach((o) => items.push({ y: o.y + o.h / 2, f: () => A.huerto3d(c, { ...o, tipo: o.tipo === 'trigo' ? 'trigo' : 'hortaliza' }, nieve0) }));
     // detalles de aldea: vallas, huertos, fardos y barriles
     [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7);
       const vx0 = e.x - 0.25, vx1 = e.x + e.w + 0.25, vy = e.y + e.h + 0.3, hueco = e.x + e.w / 2;
       items.push({ y: vy, f: () => { c.save(); [[vx0, hueco - 0.45], [hueco + 0.45, vx1]].forEach(([a0, a1]) => { if (this.distCamino((a0 + a1) / 2, vy) < 0.85 || this.distCamino(a0, vy) < 0.6 || this.distCamino(a1, vy) < 0.6) return; c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.03; c.lineCap = 'round'; c.beginPath(); c.moveTo(a0, vy - 0.12); c.lineTo(a1, vy - 0.12); c.moveTo(a0, vy - 0.24); c.lineTo(a1, vy - 0.24); c.stroke(); for (let x = a0; x <= a1 + 0.01; x += 0.24) { c.fillStyle = '#6a4220'; c.fillRect(x - 0.025, vy - 0.32, 0.05, 0.34); c.fillStyle = '#a0733b'; c.fillRect(x - 0.025, vy - 0.32, 0.02, 0.34); } }); c.restore(); } });
-      const lado = rv() < 0.5 ? -1 : 1, gx = e.x + (lado < 0 ? -1.1 : e.w + 0.2), gy = e.y + e.h * 0.35;
-      if (this.distCamino(gx + 0.5, gy + 0.45) > 1.3 && this.dAgua(gx, gy) > 1.6) items.push({ y: gy + 1, f: () => A.huerto3d(c, { x: gx + 0.5, y: gy + 0.5, w: 1.0, h: 0.8, tipo: i % 3 === 0 ? 'trigo' : 'hortaliza' }, nieve0) });
-      else items.push({ y: gy + 0.6, f: () => { A.arbusto(c, gx + 0.4, gy + 0.7, 1.1, 5 + i * 10); } });
     });
     // detalles propios de cada región, para que los mapas no se parezcan tanto entre sí
     { const rp = rng(7771), PROPS = { primavera: [['flor', 40], ['seta', 8]], otono: [['calabaza', 14], ['hojas', 26], ['seta', 8]], nieve: [['muneco', 5], ['cristal', 16], ['hojas', 0]], crepusculo: [['setaL', 30], ['cristalV', 14]], ceniza: [['lava', 7], ['quemado', 18], ['cristalR', 6]] }[tema] || [];
@@ -247,7 +264,7 @@ export class Mundo {
 
   // ----- relieve y cultivos -----
   planificarTerreno() {
-    const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : [])]; this.mesetas = []; this.campos = []; this.claros = [];
+    const m = this.mapa, r = rng(91), ed = [...m.productores, ...m.decorados, m.castillo, ...(m.cabana ? [m.cabana] : [])]; this.mesetas = []; this.campos = []; this.claros = []; this._edBase = ed;
     const cerca = (x, y, mx) => ed.some((e) => x > e.x - mx && x < e.x + e.w + mx && y > e.y - mx && y < e.y + e.h + mx);
     // colina del castillo
     for (let n = 0; n < 900 && this.mesetas.length < 5 && n < 900; n++) {
@@ -262,7 +279,7 @@ export class Mundo {
     }
     this.parcelas = m.productores.filter((p) => p.tipo === 'granja').map((g) => this.parcelaGranja(g)).filter(Boolean);
     // aldeas: casas extra agrupadas alrededor de las casas del camino, con huertos y vallas
-    this.aldea = []; { const ra = rng(555), ocup = (x, y, w, h) => [...ed, ...this.aldea].some((e) => x < e.x + e.w + 0.9 && x + w > e.x - 0.9 && y < e.y + e.h + 0.9 && y + h > e.y - 0.6);
+    this.aldea = []; { const ra = rng(555), enHuerto = (x, y, w, h) => [...this.parcelas, ...this.campos].some((f) => x < f.x + f.w / 2 + 0.7 && x + w > f.x - f.w / 2 - 0.7 && y < f.y + f.h / 2 + 0.7 && y + h > f.y - f.h / 2 - 1.2), ocup = (x, y, w, h) => enHuerto(x, y, w, h) || [...ed, ...this.aldea].some((e) => x < e.x + e.w + 0.9 && x + w > e.x - 0.9 && y < e.y + e.h + 0.9 && y + h > e.y - 0.6);
       m.decorados.filter((d) => d.tipo === 'casa').forEach((d, di) => { const n = 1 + Math.floor(ra() * 2); let hechas = 0;
         for (let t = 0; t < 40 && hechas < n; t++) { const w = 2, h = 2, x = Math.round(d.x + (ra() - 0.5) * 7), y = Math.round(d.y + (ra() - 0.5) * 5), cx = x + 1, cy = y + 1.3;
           if (x < 1 || y < 1.5 || x > m.cols - 3 || y > m.rows - 3 || ocup(x, y, w, h) || this.distCamino(cx, cy) < 1.55 || this.dAgua(cx, cy) < 2.2 || Math.hypot(cx - m.inicio[0], cy - m.inicio[1]) < 3 || this.enMeseta(cx, cy, 1.2) || this.enCampo(cx, cy) || Math.hypot(x - d.x, y - d.y) < 2.6) continue;
@@ -271,7 +288,7 @@ export class Mundo {
   }
   // huerto de la granja: junto a la casa, por el lado más alejado de los caminos; se encoge si algún borde se acerca a un camino
   parcelaGranja(e) {
-    const prueba = (lado, ww) => { const x0 = lado > 0 ? e.x + e.w + 0.25 : e.x - 0.25 - ww, y0 = e.y + 0.55, hh = 1.35; let m = 99; for (let u = 0; u <= 1; u += 0.25) for (let v = 0; v <= 1; v += 0.25) m = Math.min(m, this.distCamino(x0 + u * ww, y0 + v * hh), this.dAgua(x0 + u * ww, y0 + v * hh) - 0.4); return { x: x0 + ww / 2, y: y0 + hh / 2, w: ww, h: hh, lado, m, tipo: 'hortaliza' }; };
+    const prueba = (lado, ww) => { const x0 = lado > 0 ? e.x + e.w + 0.25 : e.x - 0.25 - ww, y0 = e.y + 0.55, hh = 1.35; let m = 99; for (let u = 0; u <= 1; u += 0.25) for (let v = 0; v <= 1; v += 0.25) m = Math.min(m, this.distCamino(x0 + u * ww, y0 + v * hh), this.dAgua(x0 + u * ww, y0 + v * hh) - 0.4); if ((this._edBase || []).some((q) => q !== e && x0 < q.x + q.w + 0.5 && x0 + ww > q.x - 0.5 && y0 < q.y + q.h + 0.4 && y0 + hh > q.y - 0.6)) m = -1; return { x: x0 + ww / 2, y: y0 + hh / 2, w: ww, h: hh, lado, m, tipo: 'hortaliza' }; };
     let best = null; for (const lado of [1, -1]) for (const ww of [1.7, 1.4, 1.1]) { const q = prueba(lado, ww); if (q.m >= 0.95) { if (!best || q.w > best.w || (q.w === best.w && q.m > best.m)) best = q; } }
     return best;
   }

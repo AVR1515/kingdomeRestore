@@ -797,7 +797,7 @@ export function huerto3d(c, o, nieve) {
   madera(-w / 2 - t, -h / 2 - t - B, w + 2 * t, t + B, false);
   madera(-w / 2 - t, -h / 2 - B, t, h + B, true); madera(w / 2, -h / 2 - B, t, h + B, true);
   // tierra
-  { const g = lg(c, 0, -h / 2, 0, h / 2, [[0, nieve ? '#dfe8f0' : '#4a3118'], [1, nieve ? '#f4f8fb' : '#6b4a28']]); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h); }
+  { const g = lg(c, 0, -h / 2, 0, h / 2, [[0, nieve ? '#5f6f84' : '#4a3118'], [1, nieve ? '#8496ab' : '#6b4a28']]); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, h); }
   // sombra de la tabla trasera sobre la tierra
   { const g = lg(c, 0, -h / 2, 0, -h / 2 + 0.16, [[0, 'rgba(0,0,0,.4)'], [1, 'rgba(0,0,0,0)']]); c.fillStyle = g; c.fillRect(-w / 2, -h / 2, w, 0.16); }
   const filas = Math.max(3, Math.round(h / 0.3)), ah = h / filas, cols = Math.max(3, Math.floor(w / 0.24));
@@ -805,7 +805,7 @@ export function huerto3d(c, o, nieve) {
   for (let k = 0; k < filas; k++) { const y = -h / 2 + (k + 0.5) * ah, mh = ah * 0.66;
     // caballón: cilindro tumbado, luz arriba y sombra abajo, con la sombra proyectada delante
     c.fillStyle = 'rgba(15,8,0,.42)'; c.beginPath(); c.ellipse(0, y + mh * 0.5 + 0.015, w * 0.52, 0.03, 0, 0, 7); c.fill();
-    const g = lg(c, 0, y - mh / 2, 0, y + mh / 2, [[0, nieve ? '#ffffff' : '#a67d4a'], [0.45, nieve ? '#eaf1f7' : '#7d5732'], [1, nieve ? '#b6c6d6' : '#3e2812']]); c.fillStyle = g; rr(c, -w / 2 + 0.02, y - mh / 2, w - 0.04, mh, mh / 2); c.fill();
+    const g = lg(c, 0, y - mh / 2, 0, y + mh / 2, [[0, nieve ? '#ffffff' : '#a67d4a'], [0.45, nieve ? '#e4edf5' : '#7d5732'], [1, nieve ? '#9fb2c6' : '#3e2812']]); c.fillStyle = g; rr(c, -w / 2 + 0.02, y - mh / 2, w - 0.04, mh, mh / 2); c.fill();
     if (nieve) continue;
     for (let i = 0; i < cols; i++) { const x = -w / 2 + (i + 0.5) * w / cols + (r() - 0.5) * 0.03, yb = y - mh * 0.15;
       if (trigo) { const alt = 0.17 + r() * 0.05; c.fillStyle = 'rgba(10,6,0,.28)'; c.beginPath(); c.ellipse(x + 0.03, yb + 0.03, 0.07, 0.025, 0, 0, 7); c.fill();
