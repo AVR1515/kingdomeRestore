@@ -190,6 +190,12 @@ export class Mundo {
       if (this.distCamino(gx + 0.45, gy + 0.4) > 0.9 && this.dAgua(gx, gy) > 1.6) items.push({ y: gy + 1, f: () => { c.save(); c.translate(gx, gy); rr(c, 0, 0, 0.9, 0.8, 0.06); c.fillStyle = '#6a4a28'; c.fill(); c.strokeStyle = 'rgba(30,18,6,.6)'; c.lineWidth = 0.02; c.stroke(); for (let k = 0; k < 4; k++) for (let q = 0; q < 3; q++) { c.beginPath(); c.arc(0.14 + k * 0.2, 0.16 + q * 0.24, 0.07, 0, 7); c.fillStyle = (k + q) % 3 === 0 ? '#e0572f' : '#5fae3c'; c.fill(); c.strokeStyle = 'rgba(20,50,10,.6)'; c.lineWidth = 0.01; c.stroke(); } c.restore(); } });
       else items.push({ y: gy + 0.6, f: () => { A.arbusto(c, gx + 0.4, gy + 0.7, 1.1, 5 + i * 10); } });
     });
+    // detalles propios de cada región, para que los mapas no se parezcan tanto entre sí
+    { const rp = rng(7771), PROPS = { primavera: [['flor', 40], ['seta', 8]], otono: [['calabaza', 14], ['hojas', 26], ['seta', 8]], nieve: [['muneco', 5], ['cristal', 16], ['hojas', 0]], crepusculo: [['setaL', 30], ['cristalV', 14]], ceniza: [['lava', 7], ['quemado', 18], ['cristalR', 6]] }[tema] || [];
+      PROPS.forEach(([tipo, n]) => { for (let q = 0, ok = 0; q < n * 14 && ok < n; q++) { const x = -0.5 + rp() * (m.cols + 1), y = -0.5 + rp() * (m.rows + 1);
+        if (this.dAgua(x, y) < 1.4 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.8 || reservados.some((p) => Math.hypot(p[0] - x, p[1] - y) < 0.9)) continue; if (tipo !== 'flor' && this.arboleda(x, y) > 0.7 && rp() < 0.7) continue; ok++;
+        const sz = 1.2 + rp() * 0.6, col = ['#ff6b8b', '#ffffff', '#b69cff', '#ffb347'][Math.floor(rp() * 4)];
+        items.push({ y, f: () => { ({ flor: () => A.florGrande(c, x, y, sz, col), seta: () => A.seta(c, x, y, sz, false), setaL: () => A.seta(c, x, y, sz * 1.1, true), calabaza: () => A.calabaza(c, x, y, sz), hojas: () => A.hojas(c, x, y, sz), muneco: () => A.muneco(c, x, y, sz * 1.2), cristal: () => A.cristal(c, x, y, sz), cristalV: () => A.cristal(c, x, y, sz, '#c89aff'), cristalR: () => A.cristal(c, x, y, sz, '#ff9a6a'), lava: () => A.lava(c, x, y, sz), quemado: () => A.troncoQuemado(c, x, y, sz) })[tipo](); } }); } }); }
     items.sort((a, b) => a.y - b.y).forEach((it) => it.f());
     this.humos = A.efectos.humos.slice(); this.banderas = A.efectos.banderas.slice(); this.molinos = A.efectos.molinos.slice();
   }
