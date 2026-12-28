@@ -156,3 +156,17 @@ body.alto-contraste .nodo { border-color:#fff; box-shadow:0 0 0 .7vmin #000; }
 body.alto-contraste .nodo:disabled { background:#222; color:#fff; }
 body.alto-contraste .fila { background:rgba(0,0,0,.7); border-color:#fff; }
 body.alto-contraste #toast { background:#000; color:#fff; border:.3vmin solid #fff; }
+
+/* ===== Menú y ventanas: sin choques con el fondo ni cortes ===== */
+#menu .botones { padding:2vmin 3vmin; border-radius:2.4vmin; background:linear-gradient(rgba(70,44,16,.82),rgba(44,27,9,.88)); border:.4vmin solid #d9a83a; box-shadow:0 1vmin 2.4vmin rgba(0,0,0,.5), inset 0 0 0 .3vmin rgba(255,230,160,.25); align-items:center; }
+#menu .lema { text-align:center; max-width:90%; }
+@media (orientation:portrait) {
+  #menu { width:100%; justify-content:flex-start; padding-top:max(5vh,env(safe-area-inset-top)); gap:1.6vh; }
+  #menu .titulo { font-size:min(15vw,120px); }
+  #menu .botones { margin-top:2vh; }
+  #menu .btn-principal { font-size:min(6vw,40px); }
+}
+.caja-grande #m-cuerpo { padding:0 .5em 1.6vmin; mask-image:linear-gradient(to bottom,#000 calc(100% - 3vmin),transparent); -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 3vmin),transparent); }
+.caja-grande .botones { margin-top:1.2vmin; }
+.fila + .fila { margin-top:1vmin; } .lista-m { display:flex; flex-direction:column; gap:1vmin; }
+.fila .btn { flex:none; }
