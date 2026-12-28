@@ -65,6 +65,7 @@ export class Mundo {
     let MIN = e.tipo === 'pozo' ? 0.8 : 1.05; const otros = (this._ed || []).filter((q) => q !== e && q.tipo !== 'castillo' || (q.tipo === 'castillo' && q !== e));
     const libre = (o) => { for (let x = o.x - 0.35; x <= o.x + o.w + 0.55; x += 0.3) for (let y = o.y + 0.1; y <= o.y + o.h + 0.4; y += 0.3) if (this.distCamino(x, y) < MIN) return false;
       if (this.dAgua(o.x + o.w / 2, o.y + o.h / 2) < 1.2) return false;
+      if ((this.campos || []).some((f) => o.x < f.x + f.w / 2 + 0.6 && o.x + o.w > f.x - f.w / 2 - 0.6 && o.y + o.h > f.y - f.h / 2 - 1.0 && o.y < f.y + f.h / 2 + 0.6)) return false;
       return !otros.some((q) => o.x < q.x + q.w + 0.3 && o.x + o.w > q.x - 0.3 && o.y < q.y + q.h + 0.2 && o.y + o.h > q.y - 0.2); };
     let res = e;
     if (!libre(e)) for (const [radio, minimo] of [[3, MIN], [6, MIN], [6, 0.85]]) { MIN = minimo; let mejor = null, md = 99; for (let dy = -radio; dy <= radio; dy += 0.25) for (let dx = -radio; dx <= radio; dx += 0.25) { const d = Math.hypot(dx, dy * 1.2); if (d >= md) continue; const o = { ...e, x: e.x + dx, y: e.y + dy }; if (o.x < 0.3 || o.y < 0.8 || o.x + o.w > this.mapa.cols - 0.3 || o.y + o.h > this.mapa.rows - 0.3) continue; if (libre(o)) { md = d; mejor = o; } } if (mejor) { res = mejor; break; } }
@@ -247,9 +248,9 @@ export class Mundo {
       this.mesetas.push({ x, y, rx, ry, ph: r() * 6, ph2: r() * 6 });
     }
     for (let n = 0; n < 600 && this.campos.length < 3; n++) {
-      const w = 2.4 + r() * 0.8, h = 1.5 + r() * 0.5, x = r() * m.cols, y = 2 + r() * (m.rows - 3), d = this.distCamino(x, y);
+      const w0 = 2.4 + r() * 0.8, h0 = 1.5 + r() * 0.5, w = 2.8, h = 1.7, x = r() * m.cols, y = 2 + r() * (m.rows - 3), d = this.distCamino(x, y);
       if (this.dAgua(x, y) < w / 2 + 1.8 || d < 1.7 || d > 3.6 || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
-      this.campos.push({ x, y, w, h, ang: (r() - 0.5) * 0.3, tipo: r() < 0.55 ? 'trigo' : 'huerto' });
+      this.campos.push({ x, y, w, h, ang: (r() - 0.5) * 0.06, tipo: r() < 0.55 ? 'trigo' : 'huerto' });
     }
     // aldeas: casas extra agrupadas alrededor de las casas del camino, con huertos y vallas
     this.aldea = []; { const ra = rng(555), ocup = (x, y, w, h) => [...ed, ...this.aldea].some((e) => x < e.x + e.w + 0.9 && x + w > e.x - 0.9 && y < e.y + e.h + 0.9 && y + h > e.y - 0.6);
@@ -260,45 +261,12 @@ export class Mundo {
     for (let i = 0; i < 9; i++) this.claros.push({ x: -PAD + r() * this.W, y: -PAD + r() * this.H, rad: 2 + r() * 2.2 });
   }
   enMeseta(x, y, k = 1) { return this.mesetas.some((o) => ((x - o.x) / (o.rx * k)) ** 2 + ((y - o.y - 0.3) / (o.ry * k + 0.55)) ** 2 < 1); }
-  enCampo(x, y) { return this.campos.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.5 && Math.abs(y - o.y) < o.h / 2 + 0.5); }
+  enCampo(x, y) { return this.campos.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.95 && y > o.y - o.h / 2 - 1.0 && y < o.y + o.h / 2 + 0.6); }
   dibujarRelieve() {
     const c = this.cs, nieve = this.mapa.def.tema === 'nieve', rr2 = rng(55);
     const forma = (o, dy, k = 1) => { c.beginPath(); for (let i = 0; i <= 56; i++) { const a = i / 56 * 6.2832, rad = (1 + 0.1 * Math.sin(3 * a + o.ph) + 0.07 * Math.sin(5 * a + o.ph2)) * k, x = o.x + Math.cos(a) * o.rx * rad, y = o.y + dy + Math.sin(a) * o.ry * rad; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.closePath(); };
     // cultivos: bancales elevados con volumen (pared frontal de tablones, marco, caballones con sombra y plantas de pie)
-    this.campos.forEach((o) => { c.save(); c.translate(o.x, o.y); c.rotate(o.ang); const w = o.w, h = o.h, H = 0.36, rimW = 0.1, trigo = o.tipo === 'trigo';
-      const top = (dx = 0, dy = 0) => { c.beginPath(); c.moveTo(-w / 2 * 0.95 - dx, -h / 2 - H + dy); c.lineTo(w / 2 * 0.95 + dx, -h / 2 - H + dy); c.lineTo(w / 2 + dx, h / 2 - H - dy); c.lineTo(-w / 2 - dx, h / 2 - H - dy); c.closePath(); };
-      // sombra proyectada en el suelo (hacia abajo y a la derecha)
-      c.beginPath(); c.moveTo(-w / 2 - 0.05, h / 2 + 0.05); c.lineTo(w / 2 + 0.05, h / 2 + 0.05); c.lineTo(w / 2 + 0.35, h / 2 + 0.34); c.lineTo(-w / 2 + 0.25, h / 2 + 0.34); c.closePath(); c.fillStyle = 'rgba(10,20,8,.38)'; c.fill();
-      rr(c, w / 2 - 0.02, -h / 2 - H + 0.2, 0.34, h + 0.02, 0.05); c.fillStyle = 'rgba(10,20,8,.22)'; c.fill();
-      // pared frontal (tablones verticales con degradado) y pared lateral derecha en sombra
-      { const y0 = h / 2 - H, y1 = h / 2 + 0.02, g = c.createLinearGradient(0, y0, 0, y1); if (nieve) { g.addColorStop(0, '#e9eef2'); g.addColorStop(1, '#9aa3ad'); } else { g.addColorStop(0, '#a87a42'); g.addColorStop(0.55, '#7a5226'); g.addColorStop(1, '#3f2a12'); }
-        c.beginPath(); c.moveTo(-w / 2 - rimW, y0); c.lineTo(w / 2 + rimW, y0); c.lineTo(w / 2 + rimW, y1); c.lineTo(-w / 2 - rimW, y1); c.closePath(); c.fillStyle = g; c.fill(); c.strokeStyle = 'rgba(25,14,5,.85)'; c.lineWidth = 0.03; c.stroke();
-        const n = Math.round(w / 0.26); for (let i = 1; i < n; i++) { const x = -w / 2 - rimW + i * (w + 2 * rimW) / n; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.strokeStyle = 'rgba(25,14,5,.45)'; c.lineWidth = 0.014; c.stroke(); c.fillStyle = 'rgba(255,230,170,.35)'; c.fillRect(x + 0.012, y0 + 0.02, 0.012, y1 - y0 - 0.04); c.beginPath(); c.arc(x - 0.07, (y0 + y1) / 2 - 0.04, 0.012, 0, 7); c.arc(x - 0.07, (y0 + y1) / 2 + 0.07, 0.012, 0, 7); c.fillStyle = 'rgba(20,10,0,.6)'; c.fill(); }
-        c.beginPath(); c.moveTo(w / 2 + rimW, y0); c.lineTo(w / 2 + rimW + 0.2, y0 - 0.1); c.lineTo(w / 2 + rimW + 0.2, y1 - 0.1); c.lineTo(w / 2 + rimW, y1); c.closePath(); c.fillStyle = nieve ? '#7a828c' : '#3a2610'; c.fill(); c.stroke(); }
-      // marco superior de madera
-      top(rimW, -rimW); c.fillStyle = nieve ? '#f4f7fa' : '#b88a50'; c.fill(); c.strokeStyle = 'rgba(25,14,5,.85)'; c.lineWidth = 0.03; c.stroke();
-      // tierra del bancal
-      top(0, 0); { const g = c.createLinearGradient(0, -h / 2 - H, 0, h / 2 - H); if (nieve) { g.addColorStop(0, '#f6f9fc'); g.addColorStop(1, '#d4e0ea'); } else if (trigo) { g.addColorStop(0, '#6b5028'); g.addColorStop(1, '#4a361a'); } else { g.addColorStop(0, '#5c4026'); g.addColorStop(1, '#3a2814'); } c.fillStyle = g; c.fill(); }
-      c.save(); top(0, 0); c.clip();
-      const filas = Math.max(3, Math.floor(h / 0.3)), cols = Math.floor(w / 0.2);
-      for (let k = 0; k < filas; k++) { const t = (k + 0.5) / filas, y = -h / 2 - H + 0.08 + t * (h - 0.1), esc = 0.82 + 0.18 * t, ax = (w / 2) * (0.95 + 0.05 * t);
-        // caballón: franja clara con sombra debajo
-        c.fillStyle = nieve ? 'rgba(190,205,220,.65)' : 'rgba(20,10,0,.4)'; c.fillRect(-ax, y + 0.075 * esc, 2 * ax, 0.05 * esc);
-        const gr = c.createLinearGradient(0, y - 0.06 * esc, 0, y + 0.08 * esc); gr.addColorStop(0, nieve ? '#ffffff' : (trigo ? '#a07a40' : '#8a6a42')); gr.addColorStop(1, nieve ? '#dbe6ef' : (trigo ? '#6a4c24' : '#563a1e')); c.fillStyle = gr; c.fillRect(-ax, y - 0.06 * esc, 2 * ax, 0.13 * esc);
-        for (let i = 0; i < cols; i++) { const x = -ax + (i + 0.5) * (2 * ax / cols) + (rr2() - 0.5) * 0.02; if (nieve) continue;
-          c.beginPath(); c.ellipse(x + 0.05 * esc, y + 0.05 * esc, 0.07 * esc, 0.025 * esc, 0, 0, 7); c.fillStyle = 'rgba(8,4,0,.4)'; c.fill();
-          if (trigo) { const alt = (0.2 + rr2() * 0.07) * esc; for (let q = -1; q <= 1; q++) { const tx = x + q * 0.03 * esc, ty = y + 0.02 - alt; const g2 = c.createLinearGradient(0, y, 0, ty); g2.addColorStop(0, '#9a8a3a'); g2.addColorStop(1, '#d8c260'); c.beginPath(); c.moveTo(x + q * 0.01, y + 0.03 * esc); c.quadraticCurveTo(x + q * 0.025 * esc, y - alt * 0.5, tx, ty); c.strokeStyle = g2; c.lineWidth = 0.016 * esc; c.stroke(); c.beginPath(); c.ellipse(tx, ty - 0.03 * esc, 0.02 * esc, 0.05 * esc, q * 0.15, 0, 7); c.fillStyle = q ? '#e8cf74' : '#f8e48e'; c.fill(); c.strokeStyle = 'rgba(110,75,10,.8)'; c.lineWidth = 0.01; c.stroke(); } }
-          else { const rad = (0.065 + rr2() * 0.02) * esc; A.esfera(c, x, y - rad * 0.55, rad, k % 2 ? '#a6d765' : '#c4ec80', k % 2 ? '#4f9a30' : '#62ac38', '#1f4e18'); c.beginPath(); c.arc(x - rad * 0.3, y - rad * 0.95, rad * 0.45, Math.PI, 5.7); c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 0.014; c.stroke(); c.beginPath(); c.moveTo(x - rad * 0.2, y - rad * 0.55); c.quadraticCurveTo(x, y - rad * 1.2, x + rad * 0.3, y - rad * 0.55); c.strokeStyle = 'rgba(30,80,20,.5)'; c.lineWidth = 0.012; c.stroke(); } }
-      }
-      // luz: degradado suave de sol (arriba-izquierda) y sombra del marco sobre la tierra
-      top(0, 0); const lg = c.createLinearGradient(-w / 2, -h / 2 - H, w / 2, h / 2 - H); lg.addColorStop(0, 'rgba(255,240,190,.16)'); lg.addColorStop(1, 'rgba(0,0,0,.18)'); c.fillStyle = lg; c.fill();
-      c.fillStyle = 'rgba(0,0,0,.25)'; c.fillRect(-w / 2, -h / 2 - H, w, 0.05);
-      c.restore();
-      // postes de esquina y valla delantera
-      const post = (x, y, alto) => { c.fillStyle = '#4a2e14'; c.fillRect(x - 0.035, y - alto, 0.07, alto + 0.04); c.fillStyle = '#9a6a34'; c.fillRect(x - 0.035, y - alto, 0.025, alto + 0.04); c.beginPath(); c.arc(x, y - alto, 0.04, Math.PI, 0); c.fillStyle = '#c28a48'; c.fill(); };
-      post(-w / 2 - rimW, h / 2 + 0.02, H + 0.2); post(w / 2 + rimW, h / 2 + 0.02, H + 0.2); post(-w / 2 - rimW, -h / 2 - H, 0.2);
-      if (trigo && !nieve) for (let i = 0; i < 2; i++) { const hx = w / 2 + 0.55 + i * 0.3, hy = h / 2 + 0.05 - i * 0.12; c.beginPath(); c.ellipse(hx + 0.03, hy + 0.1, 0.16, 0.06, 0, 0, 7); c.fillStyle = 'rgba(0,0,0,.28)'; c.fill(); c.beginPath(); c.ellipse(hx, hy, 0.15, 0.13, 0, 0, 7); const gh = c.createLinearGradient(0, hy - 0.13, 0, hy + 0.13); gh.addColorStop(0, '#f2d27a'); gh.addColorStop(1, '#b8892a'); c.fillStyle = gh; c.fill(); c.strokeStyle = '#6a4a10'; c.lineWidth = 0.02; c.stroke(); for (let q = -1; q <= 1; q++) { c.beginPath(); c.moveTo(hx - 0.14, hy + q * 0.05); c.lineTo(hx + 0.14, hy + q * 0.05); c.strokeStyle = 'rgba(106,74,16,.55)'; c.lineWidth = 0.012; c.stroke(); } }
-      c.restore(); });
+    this.campos.forEach((o) => A.bancal(c, o, nieve, rr2));
     // mesetas con acantilado
     this.mesetas.forEach((o) => {
       const gs = c.createRadialGradient(o.x + 0.3, o.y + 0.9, 0, o.x + 0.3, o.y + 0.9, o.rx * 1.5); gs.addColorStop(0, 'rgba(10,20,8,.45)'); gs.addColorStop(1, 'rgba(10,20,8,0)'); c.save(); c.translate(0, 0); c.fillStyle = gs; c.beginPath(); c.ellipse(o.x + 0.3, o.y + 0.9, o.rx * 1.5, o.ry * 1.3, 0, 0, 7); c.fill(); c.restore();
