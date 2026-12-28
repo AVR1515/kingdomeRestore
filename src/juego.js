@@ -5,6 +5,7 @@ import * as A from './arte.js';
 import { crearCanvas, clamp } from './util.js';
 import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
+import { epilogoDeRegion } from './final.js';
 import { Ajustes } from './ajustes.js';
 // Los trabajadores regresan a casa tras cada tarea (mecánica original): el tiempo de cada nivel se amplía para compensar los trayectos de vuelta.
 const TIEMPO_VUELTA = +(globalThis.__TV || 3);
@@ -243,7 +244,7 @@ export class Juego {
       this.puntos = Math.round((this.puntos + Math.max(0, Math.round(this.restante)) * 5) * this.mult); const diario = String(this.def.id).startsWith('D');
       if (!diario) this.guardar(est); Sonido.musica(false); Sonido.victoria();
       const fin = Perfil.fin(this.def, { ganado: true, estrellas: est, puntos: this.puntos, fr, modo: this.modo }), i = NIVELES.indexOf(this.def);
-      this.hud.resultado({ ganado: true, estrellas: est, puntos: this.puntos, tiempo: this.usado, siguiente: !diario && NIVELES[i + 1] ? NIVELES[i + 1].id : null, monedas: fin.monedas, logros: fin.nuevos, final: this.def.id === '5.10' });
+      this.hud.resultado({ ganado: true, estrellas: est, puntos: this.puntos, tiempo: this.usado, siguiente: !diario && NIVELES[i + 1] ? NIVELES[i + 1].id : null, monedas: fin.monedas, logros: fin.nuevos, final: this.def.id === '5.10', epilogo: ((id) => (/^[1-4]\.10$/.test(id) ? epilogoDeRegion(+id[0]) : ''))(String(this.def.id)) });
     } else if (this.modo !== 'relajado' && this.restante <= 0) { this.restante = 0; this.estado = 'perdido'; Sonido.musica(false); Sonido.derrota(); const fin = Perfil.fin(this.def, { ganado: false }); this.hud.resultado({ ganado: false, logros: fin.nuevos }); }
   }
   guardar(est) { try { const k = 'kingdomrestore.progreso', p = JSON.parse(localStorage.getItem(k) || '{}'), a = p[this.def.id] || {}; p[this.def.id] = { estrellas: Math.max(est, a.estrellas || 0), puntos: Math.max(this.puntos, a.puntos || 0), mejorTiempo: Math.min(Math.round(this.usado), a.mejorTiempo || 9999) }; localStorage.setItem(k, JSON.stringify(p)); } catch (e) { /* sin almacenamiento */ } }

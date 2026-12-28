@@ -61,8 +61,9 @@ export class Hud {
   resultado(r) {
     if (r.ganado) {
       const min = Math.floor(r.tiempo / 60), seg = Math.round(r.tiempo % 60);
-      this.caja(r.final ? '¡El reino está restaurado!' : '¡Camino restaurado!', `<div id="ov-estrellas">${[1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</span>`).join('')}</div><p>Puntos: <b>${r.puntos}</b> · Tiempo: <b>${min}:${String(seg).padStart(2, '0')}</b></p><p class="monedas">+${r.monedas} monedas</p>${r.final ? '<p class="relato">La princesa Elara cruza por fin el último puente y el hechizo se disipa. Gracias a ti, el reino vuelve a estar unido. ¡Eres el mejor constructor que ha visto el reino!</p>' : ''}${this.logros(r.logros)}`,
-        [...(r.siguiente ? [['ov-sig', 'Siguiente nivel', 'btn-principal']] : []), ['ov-reiniciar', 'Jugar de nuevo'], ['ov-menu', 'Mapa de niveles']]);
+      this.caja(r.final ? '¡El reino está restaurado!' : '¡Camino restaurado!', `<div id="ov-estrellas">${[1, 2, 3].map((i) => `<span class="${i <= r.estrellas ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</span>`).join('')}</div><p>Puntos: <b>${r.puntos}</b> · Tiempo: <b>${min}:${String(seg).padStart(2, '0')}</b></p><p class="monedas">+${r.monedas} monedas</p>${r.epilogo ? `<p class="relato">${r.epilogo}</p>` : ''}${r.final ? '<p class="relato">La princesa Elara cruza por fin el último puente y el hechizo se disipa. Gracias a ti, el reino vuelve a estar unido. ¡Eres el mejor constructor que ha visto el reino!</p>' : ''}${this.logros(r.logros)}`,
+        [...(r.final ? [['ov-final', 'Ver el final', 'btn-principal']] : []), ...(r.siguiente ? [['ov-sig', 'Siguiente nivel', 'btn-principal']] : []), ['ov-reiniciar', 'Jugar de nuevo'], ['ov-menu', 'Mapa de niveles']]);
+      if (r.final) $('ov-final').onclick = () => this.acc.final();
       if (r.siguiente) $('ov-sig').onclick = () => this.acc.nivel(r.siguiente);
     } else this.caja('Se acabó el tiempo', '<p>La carroza no pudo llegar. ¡Inténtalo otra vez!</p>' + this.logros(r.logros), [['ov-reiniciar', 'Reintentar', 'btn-principal'], ['ov-menu', 'Mapa de niveles']]);
     $('ov-reiniciar').onclick = () => this.juego.reiniciar(); $('ov-menu').onclick = () => this.acc.salir();

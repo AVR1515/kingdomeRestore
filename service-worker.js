@@ -1,9 +1,9 @@
 // Service worker: juego 100 % offline. Cambia VERSION en cada publicación (src/version.js debe coincidir).
-const VERSION = 'v1.18.0';
+const VERSION = 'v1.19.0';
 const CACHE = `kingdom-restore-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',
-  'src/styles.css', 'src/main.js', 'src/escena.js', 'src/version.js', 'src/util.js', 'src/niveles.js', 'src/mapas.js', 'src/arte.js', 'src/render.js', 'src/juego.js', 'src/hud.js', 'src/audio.js', 'src/perfil.js', 'src/ajustes.js', 'src/editor.js', 'src/menus.js',
+  'src/styles.css', 'src/main.js', 'src/escena.js', 'src/version.js', 'src/util.js', 'src/niveles.js', 'src/mapas.js', 'src/arte.js', 'src/render.js', 'src/juego.js', 'src/hud.js', 'src/audio.js', 'src/final.js', 'src/perfil.js', 'src/ajustes.js', 'src/editor.js', 'src/menus.js',
   'assets/icons/icon.svg', 'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/icons/icon-maskable-192.png', 'assets/icons/icon-maskable-512.png',
 ];
 

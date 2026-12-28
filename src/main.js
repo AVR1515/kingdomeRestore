@@ -4,6 +4,7 @@ import { Hud } from './hud.js';
 import { Juego } from './juego.js';
 import { NIVELES, REGIONES, nivelDiario, nivelPersonal } from './niveles.js';
 import { Sonido } from './audio.js';
+import { verFinal } from './final.js';
 import { Perfil } from './perfil.js';
 import * as Menus from './menus.js';
 import './ajustes.js';
@@ -14,7 +15,7 @@ const escena = iniciarEscena($('escena'));
 $('version').textContent = `v${VERSION} · ${FASE}`;
 
 let juego = null, modo = 'normal', reg = 0;
-const hud = new Hud({ salir: () => mostrarMapa(), nivel: (id) => jugar(id) });
+const hud = new Hud({ salir: () => mostrarMapa(), nivel: (id) => jugar(id), final: () => { $('overlay').hidden = true; verFinal(() => mostrarMapa()); } });
 
 function mostrar(vista) { // 'menu' | 'mapa' | 'juego'
   $('menu').hidden = vista !== 'menu'; $('mapa-niveles').hidden = vista !== 'mapa'; $('juego').hidden = vista !== 'juego'; $('hud').hidden = vista !== 'juego';
