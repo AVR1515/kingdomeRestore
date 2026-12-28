@@ -392,8 +392,6 @@ export class Juego {
     // sombras de nubes que cruzan el mapa y rayos de luz
     if (!this.baja) for (let i = 0; i < 4; i++) { const cx = ((this.t * (9 + i * 3) + i * W * 0.41) % (W * 1.7)) - W * 0.35, cy = H * (0.18 + 0.23 * i) + Math.sin(this.t * 0.1 + i) * 18, rad = Math.max(W, H) * (0.16 + i * 0.03);
       g.save(); g.translate(cx, cy); g.scale(1.6, 0.8); const cg = g.createRadialGradient(0, 0, 0, 0, 0, rad); cg.addColorStop(0, 'rgba(8,24,48,.2)'); cg.addColorStop(1, 'rgba(8,24,48,0)'); g.fillStyle = cg; g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.restore(); }
-    g.globalCompositeOperation = 'lighter';
-    if (!this.baja) for (let i = 0; i < 4; i++) { const x0 = W * (0.05 + i * 0.27) + Math.sin(this.t * 0.2 + i) * 20, wd = W * 0.07, a = 0.035 + 0.025 * Math.sin(this.t * 0.6 + i * 2); g.fillStyle = `rgba(255,236,170,${a})`; g.beginPath(); g.moveTo(x0, 0); g.lineTo(x0 + wd, 0); g.lineTo(x0 + wd + H * 0.55, H); g.lineTo(x0 + H * 0.55, H); g.closePath(); g.fill(); }
     g.globalCompositeOperation = 'source-over';
     // gradación de color: menos saturación y un tono cálido, como una pintura envejecida
     g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.03)'; g.fillRect(0, 0, W, H);

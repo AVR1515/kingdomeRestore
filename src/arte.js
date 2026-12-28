@@ -279,7 +279,8 @@ export function castilloViejo(c, d) {
   [[0.85, 0.5], [5.15, 0.5], [3, 0.4]].forEach(([a, b]) => { rr(c, x + u * a - 0.035, y + h * b, 0.07, 0.14, 0.035); c.fillStyle = '#ffd88a'; c.fill(); });
 }
 
-export function mataHierba(c, x, y, s, seed) { const r = rng(seed); for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(x + (i - 2) * 0.02 * s, y); c.quadraticCurveTo(x + (i - 2) * 0.04 * s, y - 0.1 * s, x + (i - 2) * 0.06 * s + (r() - 0.5) * 0.04, y - 0.16 * s - r() * 0.05 * s); c.strokeStyle = r() > 0.5 ? '#3f8a30' : '#79c84a'; c.lineWidth = 0.014; c.stroke(); } }
+export function mataHierba(c, x, y, s, seed) { const r = rng(seed); // mata suave: manchas difusas, sin trazos
+  for (let i = 0; i < 3; i++) { const px = x + (r() - 0.5) * 0.1 * s, py = y - r() * 0.07 * s, rad = (0.045 + r() * 0.035) * s, claro = i === 1, g = c.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, claro ? 'rgba(150,205,90,.5)' : 'rgba(50,105,40,.42)'); g.addColorStop(1, 'rgba(60,110,40,0)'); c.fillStyle = g; c.beginPath(); c.ellipse(px, py, rad, rad * 0.8, 0, 0, 7); c.fill(); } }
 export function flor(c, x, y, s, col) { for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; c.beginPath(); c.arc(x + Math.cos(a) * 0.025 * s, y + Math.sin(a) * 0.025 * s, 0.022 * s, 0, 7); c.fillStyle = col; c.fill(); } c.beginPath(); c.arc(x, y, 0.014 * s, 0, 7); c.fillStyle = '#ffd23f'; c.fill(); }
 
 // =====================  ARTE v2 (más detalle, luz y volumen)  =====================
