@@ -335,10 +335,10 @@ export class Juego {
     g.drawImage(M.suelo, this.cam.x, this.cam.y, M.W * k, M.H * k); g.drawImage(M.caminos, this.cam.x, this.cam.y, M.W * k, M.H * k);
     g.setTransform(d * k, 0, 0, d * k, d * this.cam.x, d * this.cam.y); g.translate(PAD, PAD);
     // corriente y espuma del agua
-    { const cel = M.aguaC, n = cel.length; g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.03;
-      const nr = Math.min(120, Math.floor(n * 0.5)); for (let i = 0; i < nr; i++) { const [cx, cy] = cel[(i * 37) % n], ph = this.t * (0.35 + (i % 3) * 0.1) + i * 1.7, x = cx + 0.5 + Math.sin(i * 12.9) * 0.45 + Math.sin(ph) * 0.22, y = cy + 0.5 + Math.cos(i * 7.1) * 0.4 + Math.cos(ph * 0.8) * 0.22, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.2 + a * 0.5; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
-      g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 0.035;
-      M.orillas.forEach((o) => { const q = 0.07 + 0.05 * Math.sin(this.t * 1.6 + o.ph); g.globalAlpha = 0.3 + 0.3 * Math.sin(this.t * 2 + o.ph * 1.7); g.beginPath(); g.moveTo(o.x - o.tx * 0.2, o.y - o.ty * 0.2); g.quadraticCurveTo(o.x + o.nx * q, o.y + o.ny * q, o.x + o.tx * 0.2, o.y + o.ty * 0.2); g.stroke(); });
+    { const cel = M.aguaC, n = cel.length; g.lineCap = 'round'; g.strokeStyle = 'rgba(235,248,255,.5)'; g.lineWidth = 0.02;
+      const nr = Math.min(120, Math.floor(n * 0.5)); for (let i = 0; i < nr; i++) { const [cx, cy] = cel[(i * 37) % n], ph = this.t * (0.35 + (i % 3) * 0.1) + i * 1.7, x = cx + 0.5 + Math.sin(i * 12.9) * 0.45 + Math.sin(ph) * 0.22, y = cy + 0.5 + Math.cos(i * 7.1) * 0.4 + Math.cos(ph * 0.8) * 0.22, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.03 + a * 0.13; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
+      g.strokeStyle = 'rgba(240,250,255,.6)'; g.lineWidth = 0.022;
+      M.orillas.forEach((o) => { const q = 0.07 + 0.05 * Math.sin(this.t * 1.6 + o.ph); g.globalAlpha = 0.07 + 0.06 * Math.sin(this.t * 2 + o.ph * 1.7); g.beginPath(); g.moveTo(o.x - o.tx * 0.2, o.y - o.ty * 0.2); g.quadraticCurveTo(o.x + o.nx * q, o.y + o.ny * q, o.x + o.tx * 0.2, o.y + o.ty * 0.2); g.stroke(); });
       g.globalAlpha = 1; }
     // patos en los lagos y peces que saltan en el río
     if (!this.baja) { M.vec.lagos.forEach((l, li) => { for (let k = 0; k < Math.min(3, 1 + Math.floor(l.rx * l.ry / 4)); k++) { const a = this.t * (0.08 + k * 0.03) * (k % 2 ? -1 : 1) + li * 2 + k * 2.1, d = 0.45 + 0.1 * Math.sin(this.t * 0.3 + k), ca = Math.cos(l.ang), sa = Math.sin(l.ang), ex = Math.cos(a) * l.rx * d, ey = Math.sin(a) * l.ry * d, x = l.x + ex * ca - ey * sa, y = l.y + ex * sa + ey * ca, dir = Math.cos(a + (k % 2 ? -1.57 : 1.57)) >= 0 ? 1 : -1;

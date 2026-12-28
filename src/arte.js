@@ -71,7 +71,7 @@ export function roca(c, x, y, s, seed, musgo = true) {
   for (let i = 0; i < n; i++) { const a = i / n * 6.283 - 1.2, rr2 = s * (0.8 + r() * 0.28); pts.push([x + Math.cos(a) * rr2, y - s * 0.28 + Math.sin(a) * rr2 * 0.68]); }
   // pared lateral: la roca tiene grosor (copia oscura desplazada hacia abajo)
   { const gr = s * 0.2; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1] + gr) : c.moveTo(p[0], p[1] + gr))); c.closePath(); c.fillStyle = lg(c, x - s, 0, x + s, 0, [[0, '#6e695c'], [1, '#2e2a24']]); c.fill();
-    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1] + gr) : c.moveTo(p[0], p[1] + gr))); c.closePath(); c.strokeStyle = 'rgba(28,22,16,.85)'; c.lineWidth = Math.max(0.018, Math.min(0.034, s * 0.16)); c.lineJoin = 'round'; c.stroke(); }
+    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1] + gr) : c.moveTo(p[0], p[1] + gr))); c.closePath(); c.strokeStyle = 'rgba(28,22,16,.4)'; c.lineWidth = Math.max(0.012, Math.min(0.022, s * 0.1)); c.lineJoin = 'round'; c.stroke(); }
   sombra(c, x + s * 0.16, y + s * 0.18, s * 1.0, s * 0.26, 0.34);
   c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath();
   c.fillStyle = lg(c, x - s, y - s, x + s, y + s * 0.4, [[0, '#cfcabb'], [0.5, '#9d9889'], [1, '#5f5a50']]); c.fill();
@@ -80,7 +80,7 @@ export function roca(c, x, y, s, seed, musgo = true) {
   { const g = c.createLinearGradient(0, y - s * 0.2, 0, y + s * 0.3); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(10,25,5,.38)'); c.fillStyle = g; c.fillRect(x - s * 1.2, y - s * 0.2, s * 2.4, s * 0.6); }
   if (musgo) for (let i = 0; i < 6; i++) { c.beginPath(); c.ellipse(x - s * 0.4 + r() * s * 0.8, y - s * 0.62 + r() * s * 0.2, s * (0.1 + r() * 0.12), s * 0.07, 0, 0, 7); c.fillStyle = 'rgba(90,170,60,.8)'; c.fill(); }
   c.restore();
-  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(28,22,16,.88)'; c.lineWidth = Math.max(0.018, Math.min(0.034, s * 0.16)); c.stroke();
+  c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.lineJoin = 'round'; c.strokeStyle = 'rgba(28,22,16,.4)'; c.lineWidth = Math.max(0.012, Math.min(0.022, s * 0.1)); c.stroke();
   // brillo, grietas y mechones de hierba
   c.beginPath(); c.ellipse(x - s * 0.28, y - s * 0.72, s * 0.3, s * 0.12, -0.5, 0, 7); c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
   c.strokeStyle = 'rgba(40,30,20,.5)'; c.lineWidth = 0.012; c.beginPath(); c.moveTo(x + s * 0.1, y - s * 0.7); c.lineTo(x + s * 0.02, y - s * 0.45); c.lineTo(x + s * 0.14, y - s * 0.3); c.stroke();
@@ -550,7 +550,7 @@ export function dibujarEdificio(c, tipo, d) {
   c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = 0.14; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
   const N = cast ? 11 : 9, dx = cast ? 0.034 : 0.03, dy = cast ? 0.017 : 0.015;
   if (tipo !== 'casa' && tipo !== 'aserradero' && tipo !== 'pozo' && tipo !== 'molino') for (let i = (tipo === 'granja' ? 3 : tipo === 'cantera' || tipo === 'mina' ? 5 : N); i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
-  c.globalAlpha = 0.92; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; c.drawImage(som, bx + Math.cos(an) * 0.03, by + Math.sin(an) * 0.03, bw, bh); } c.globalAlpha = 1;
+  c.globalAlpha = 0.4; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; c.drawImage(som, bx + Math.cos(an) * 0.014, by + Math.sin(an) * 0.014, bw, bh); } c.globalAlpha = 1;
   c.drawImage(A0, bx, by, bw, bh);
   // hierba y matas que abrazan la base para fundirla con el terreno
   const r = rng(Math.floor(d.x * 31 + d.y * 17)), n = Math.round(d.w * 5);
