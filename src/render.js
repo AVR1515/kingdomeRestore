@@ -219,7 +219,7 @@ export class Mundo {
     // detalles de aldea: vallas, huertos, fardos y barriles
     [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7);
       const vx0 = e.x - 0.25, vx1 = e.x + e.w + 0.25, vy = e.y + e.h + 0.3, hueco = e.x + e.w / 2;
-      items.push({ y: vy, f: () => { c.save(); [[vx0, hueco - 0.45], [hueco + 0.45, vx1]].forEach(([a0, a1]) => { if (this.distCamino((a0 + a1) / 2, vy) < 0.85 || this.distCamino(a0, vy) < 0.6 || this.distCamino(a1, vy) < 0.6) return; c.strokeStyle = '#8a5a2b'; c.lineWidth = 0.03; c.lineCap = 'round'; c.beginPath(); c.moveTo(a0, vy - 0.12); c.lineTo(a1, vy - 0.12); c.moveTo(a0, vy - 0.24); c.lineTo(a1, vy - 0.24); c.stroke(); for (let x = a0; x <= a1 + 0.01; x += 0.24) { c.fillStyle = '#6a4220'; c.fillRect(x - 0.025, vy - 0.32, 0.05, 0.34); c.fillStyle = '#a0733b'; c.fillRect(x - 0.025, vy - 0.32, 0.02, 0.34); } }); c.restore(); } });
+      items.push({ y: vy, f: () => { c.save(); [[vx0, hueco - 0.45], [hueco + 0.45, vx1]].forEach(([a0, a1]) => { if (this.distCamino((a0 + a1) / 2, vy) < 0.85 || this.distCamino(a0, vy) < 0.6 || this.distCamino(a1, vy) < 0.6) return; A.valla(c, a0, a1, vy); }); c.restore(); } });
     });
     // detalles propios de cada región, para que los mapas no se parezcan tanto entre sí
     { const rp = rng(7771), PROPS = { primavera: [['flor', 40], ['seta', 8]], otono: [['calabaza', 14], ['hojas', 26], ['seta', 8]], nieve: [['muneco', 5], ['cristal', 16], ['hojas', 0]], crepusculo: [['setaL', 30], ['cristalV', 14]], ceniza: [['lava', 7], ['quemado', 18], ['cristalR', 6]] }[tema] || [];
