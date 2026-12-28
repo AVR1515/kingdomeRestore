@@ -33,12 +33,16 @@ export function ajustes(alCambiar) {
   const sonido = !Sonido.mudo;
   modal('Ajustes', `<div class="lista-m"><div class="fila"><div class="info"><b>Sonido y música</b></div><button class="btn btn-mini-c" id="a-sonido">${sonido ? 'Activado' : 'Silenciado'}</button></div>
     <div class="fila"><div class="info"><b>Texto grande</b><small>Aumenta el tamaño de la interfaz del juego.</small></div><button class="btn btn-mini-c" id="a-texto">${Ajustes.datos.textoGrande ? 'Activado' : 'Desactivado'}</button></div>
+    <div class="fila"><div class="info"><b>Alto contraste</b><small>Paneles más oscuros, bordes claros y marcadores más gruesos para ver mejor.</small></div><button class="btn btn-mini-c" id="a-con">${Ajustes.datos.altoContraste ? 'Activado' : 'Desactivado'}</button></div>
+    <div class="fila"><div class="info"><b>Vibración</b><small>Vibra suavemente al completar tareas y al eliminar plagas (si tu dispositivo lo permite).</small></div><button class="btn btn-mini-c" id="a-vib">${Ajustes.datos.vibracion ? 'Activada' : 'Desactivada'}</button></div>
     <div class="fila"><div class="info"><b>Reducir movimiento</b><small>Menos animaciones y efectos ambientales (mejor rendimiento).</small></div><button class="btn btn-mini-c" id="a-mov">${Ajustes.datos.sinMovimiento ? 'Activado' : 'Desactivado'}</button></div>
     <div class="fila"><div class="info"><b>Calidad gráfica</b><small>Automática ajusta según el rendimiento de tu dispositivo.</small></div><button class="btn btn-mini-c" id="a-cal">${{ auto: 'Automática', alta: 'Alta', baja: 'Baja' }[Ajustes.datos.calidad]}</button></div>
     <div class="fila"><div class="info"><b>Respaldo de partida</b><small>Guarda tu progreso en un archivo o cárgalo en otro dispositivo.</small></div><div class="dos"><button class="btn btn-mini-c" id="a-exp">Exportar</button><button class="btn btn-mini-c" id="a-imp">Importar</button></div></div>
     <div class="fila"><div class="info"><b>Borrar progreso</b><small>Elimina estrellas, monedas y logros.</small></div><button class="btn btn-mini-c" id="a-bor">Borrar</button></div>${estadisticas()}</div><input type="file" id="a-file" accept=".json,application/json" hidden>`);
   $('a-sonido').onclick = () => { Sonido.iniciar(); Sonido.alternar(); ajustes(alCambiar); };
   $('a-texto').onclick = () => { Ajustes.poner('textoGrande', !Ajustes.datos.textoGrande); ajustes(alCambiar); };
+  $('a-con').onclick = () => { Ajustes.poner('altoContraste', !Ajustes.datos.altoContraste); ajustes(alCambiar); };
+  $('a-vib').onclick = () => { Ajustes.poner('vibracion', !Ajustes.datos.vibracion); ajustes(alCambiar); };
   $('a-mov').onclick = () => { Ajustes.poner('sinMovimiento', !Ajustes.datos.sinMovimiento); ajustes(alCambiar); };
   $('a-cal').onclick = () => { const o = ['auto', 'alta', 'baja']; Ajustes.poner('calidad', o[(o.indexOf(Ajustes.datos.calidad) + 1) % 3]); ajustes(alCambiar); };
   $('a-exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([Perfil.exportar()], { type: 'application/json' })); a.download = 'kingdom-restore-partida.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };

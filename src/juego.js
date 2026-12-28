@@ -125,7 +125,8 @@ export class Juego {
     this.plagas.forEach((b) => { b.rt -= dt; if (b.rt <= 0) { const h = nodo(...this.mapa.inicio); b.rt = 1 + Math.random() * 1.5; b.hx = h[0] + (Math.random() - 0.5) * 7; b.hy = h[1] + (Math.random() - 0.5) * 5; }
       if (b.golpe > 0) b.golpe -= dt; const dx = b.hx - b.x, dy = b.hy - b.y, d = Math.hypot(dx, dy) || 1, vel = b.k === 'leon' ? 1.3 : 2.6; b.x += dx / d * Math.min(d, vel * dt) + Math.sin(this.t * 7 + b.ph) * dt * 1.2; b.y += dy / d * Math.min(d, vel * dt) + Math.cos(this.t * 6 + b.ph) * dt * 1.2; });
   }
-  matarPlaga(b) { this.plagas = this.plagas.filter((q) => q !== b); this.puntos += 25; Sonido.golpe(); for (let i = 0; i < 8; i++) this.particulas.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, v: 0.7, c: 'rgba(60,40,80,' }); this.flotantes.push({ x: b.x, y: b.y - 0.4, txt: '+25', v: 1.1 }); if (!this.plagas.length) this.hud.toast('¡Plaga eliminada!'); }
+  vibrar(ms) { try { if (Ajustes.datos.vibracion && navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* nada */ } }
+  matarPlaga(b) { this.vibrar(30); this.plagas = this.plagas.filter((q) => q !== b); this.puntos += 25; Sonido.golpe(); for (let i = 0; i < 8; i++) this.particulas.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.4, v: 0.7, c: 'rgba(60,40,80,' }); this.flotantes.push({ x: b.x, y: b.y - 0.4, txt: '+25', v: 1.1 }); if (!this.plagas.length) this.hud.toast('¡Plaga eliminada!'); }
   dibujarPlagas(g) {
     this.plagas.forEach((b) => { if (b.k === 'leon') return this.dibujarLeon(g, b); if (b.k === 'avispon') return this.dibujarAvispon(g, b); if (b.k === 'polvo') return this.dibujarPolvo(g, b); const al = Math.sin(this.t * 22 + b.ph) * 0.5 + 0.5; g.save(); g.translate(b.x, b.y - 0.9 + Math.sin(this.t * 5 + b.ph) * 0.08); g.scale(1.8, 1.8);
       g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(0, 0.95, 0.16, 0.05, 0, 0, 7); g.fill();
@@ -154,7 +155,10 @@ export class Juego {
   }
   dibujarAros(g) {
     // anillos de estado de una orden: rojo (bloqueada), naranja (faltan recursos), azul (sin trabajador libre), verde (en marcha)
-    this.aros = this.aros.filter((a) => (a.v -= 0.018) > 0); this.aros.forEach((a) => { g.save(); g.globalAlpha = Math.min(1, a.v * 1.6); g.beginPath(); g.ellipse(a.x, a.y + 0.1, a.r + (1 - a.v) * 0.15, (a.r + (1 - a.v) * 0.15) * 0.55, 0, 0, 7); g.strokeStyle = a.col; g.lineWidth = 0.09; g.stroke(); g.fillStyle = a.col + '33'; g.fill(); g.restore(); });
+    this.aros = this.aros.filter((a) => (a.v -= 0.018) > 0); this.aros.forEach((a) => { g.save(); g.globalAlpha = Math.min(1, a.v * 1.6); g.beginPath(); g.ellipse(a.x, a.y + 0.1, a.r + (1 - a.v) * 0.15, (a.r + (1 - a.v) * 0.15) * 0.55, 0, 0, 7); g.strokeStyle = a.col; g.lineWidth = document.body.classList.contains('alto-contraste') ? 0.16 : 0.09; g.stroke(); g.fillStyle = a.col + '33'; g.fill();
+      // símbolo dentro del aro (no depende solo del color): ✓ en marcha, ✕ bloqueado, ! faltan recursos, ⏳ sin trabajador libre
+      const ico = { '#43a047': '✓', '#e53935': '✕', '#fb8c00': '!', '#1e88e5': '…' }[a.col]; if (ico) { g.globalAlpha = Math.min(1, a.v * 2); g.font = 'bold 0.5px "Trebuchet MS", sans-serif'; g.textAlign = 'center'; g.lineWidth = 0.1; g.strokeStyle = '#2a1808'; g.fillStyle = '#fff'; g.strokeText(ico, a.x, a.y - 0.45 - (1 - a.v) * 0.3); g.fillText(ico, a.x, a.y - 0.45 - (1 - a.v) * 0.3); }
+      g.restore(); });
     // relojes de reposición: las pilas que se regeneran muestran el tiempo que falta (en las pilas ya recogidas)
     this.mapa.productores.forEach((p) => { const [sx, sy] = p.sale; if (!p.reparado || this.mapa.pilas.some((q) => q.x === sx && q.y === sy)) return; const [nx, ny] = nodo(sx, sy), f = 1 - Math.max(0, p.reloj) / p.cada;
       g.save(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.fillStyle = 'rgba(30,20,10,.55)'; g.fill(); g.beginPath(); g.moveTo(nx, ny); g.arc(nx, ny, 0.19, -1.5708, -1.5708 + f * 6.2832); g.closePath(); g.fillStyle = '#ffe27a'; g.fill(); g.beginPath(); g.arc(nx, ny, 0.22, 0, 7); g.strokeStyle = '#3a2410'; g.lineWidth = 0.035; g.stroke(); g.restore(); });
@@ -220,6 +224,7 @@ export class Juego {
       this.flotantes.push({ x: nx, y: ny - 0.6, txt: '+' + o.n, ico: o.tipo === 'flor' ? null : o.tipo, v: 1.3 }); this.mapa.pilas = this.mapa.pilas.filter((p) => p !== o);
     } else {
       const d = DEF_OBSTACULOS[o.tipo]; o.estado = 'hecho'; this.indexar(); this.puntos += d.puntos; Perfil.registrar('obstaculos'); if (o.tipo === 'camino_roto') Perfil.registrar('caminos'); if (o.tipo === 'puente_roto') Perfil.registrar('puentes');
+      this.vibrar(15);
       if (o.tipo === 'edificio_roto') { const p = this.mapa.productores[o.prod]; p.reparado = true; p.reloj = 0; this.flotantes.push({ x: nx, y: ny - 1.1, txt: '¡Reparado!', v: 1.6 }); Sonido.reparar(); }
       if (o.tipo === 'mejora_casa') { this.nuevoTrabajador(); this.flotantes.push({ x: nx, y: ny - 1.1, txt: '¡Nuevo trabajador!', v: 1.8 }); Sonido.reparar(); if (o.nivel + 1 < this.mapa.mejorasCasa) { o.nivel++; o.estado = 'activo'; o.tarea = null; o.costeBase = { madera: 4, piedra: 2 }; this.indexar(); } }
       Object.entries(d.da).forEach(([k, v]) => { this.cambiar(k, v); this.flotantes.push({ x: nx, y: ny - 0.8, txt: '+' + v, ico: k, v: 1.4 }); });
