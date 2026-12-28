@@ -58,6 +58,8 @@ export class Mundo {
   arboleda(x, y) { const v = (Math.sin(x * 0.37 + 1.3 + this.semilla) * Math.cos(y * 0.45 + 0.4) + 0.7 * Math.sin(x * 0.83 - y * 0.69 + 2 + this.semilla * 2) + 0.35 * Math.sin(x * 1.7 + y * 1.3)) / 2.05; return clamp((v * 0.5 + 0.5 - 0.3) * 2.6, 0, 1); }
   punto(s, t) { const u = 1 - t; if (s.c) return [u * u * s.a[0] + 2 * u * t * s.c[0] + t * t * s.b[0], u * u * s.a[1] + 2 * u * t * s.c[1] + t * t * s.b[1]]; return [s.a[0] + (s.b[0] - s.a[0]) * t, s.a[1] + (s.b[1] - s.a[1]) * t]; }
   // Desplaza visualmente las casas, molinos y pozos que quedarían encima del camino (los caminos van suavizados y pueden rozar el edificio)
+  // espacio visual real (más grande que la huella lógica en aserradero, cantera y mina)
+  vis(e) { return ['aserradero', 'cantera', 'mina'].includes(e.tipo) ? { ...e, x: e.x - 0.4, y: e.y - 1.0, w: e.w + 1.5, h: e.h + 1.8 } : e; }
   apartar(e) {
     // Aleja visualmente casas, molinos y pozos del camino: busca la posición válida más cercana (la huella incluye tejado y fachada)
     if (!['casa', 'molino', 'pozo'].includes(e.tipo)) return e;
@@ -66,7 +68,7 @@ export class Mundo {
     const libre = (o) => { for (let x = o.x - 0.35; x <= o.x + o.w + 0.55; x += 0.3) for (let y = o.y + 0.1; y <= o.y + o.h + 0.4; y += 0.3) if (this.distCamino(x, y) < MIN) return false;
       if (this.dAgua(o.x + o.w / 2, o.y + o.h / 2) < 1.2) return false;
       if ((this.parcelas || []).some((f) => o.x < f.x + f.w / 2 + 0.6 && o.x + o.w > f.x - f.w / 2 - 0.6 && o.y + o.h > f.y - f.h / 2 - 1.0 && o.y < f.y + f.h / 2 + 0.6) || (this.campos || []).some((f) => o.x < f.x + f.w / 2 + 0.6 && o.x + o.w > f.x - f.w / 2 - 0.6 && o.y + o.h > f.y - f.h / 2 - 1.0 && o.y < f.y + f.h / 2 + 0.6)) return false;
-      return !otros.some((q) => o.x < q.x + q.w + 0.3 && o.x + o.w > q.x - 0.3 && o.y < q.y + q.h + 0.2 && o.y + o.h > q.y - 0.2); };
+      return !otros.map((q) => this.vis(q)).some((q) => o.x < q.x + q.w + 0.3 && o.x + o.w > q.x - 0.3 && o.y < q.y + q.h + 0.2 && o.y + o.h > q.y - 0.2); };
     let res = e;
     if (!libre(e)) for (const [radio, minimo] of [[3, MIN], [6, MIN], [6, 0.85]]) { MIN = minimo; let mejor = null, md = 99; for (let dy = -radio; dy <= radio; dy += 0.25) for (let dx = -radio; dx <= radio; dx += 0.25) { const d = Math.hypot(dx, dy * 1.2); if (d >= md) continue; const o = { ...e, x: e.x + dx, y: e.y + dy }; if (o.x < 0.3 || o.y < 0.8 || o.x + o.w > this.mapa.cols - 0.3 || o.y + o.h > this.mapa.rows - 0.3) continue; if (libre(o)) { md = d; mejor = o; } } if (mejor) { res = mejor; break; } }
     e._ap = res; return res;
@@ -165,7 +167,7 @@ export class Mundo {
     this._jardines = []; [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7), l0 = rv() < 0.5 ? -1 : 1;
       for (const L of [l0, -l0]) { const gx = e.x + (L < 0 ? -1.1 : e.w + 0.2), gy = e.y + e.h * 0.35, o = { x: gx + 0.5, y: gy + 0.5, w: 1.0, h: 0.8, tipo: i % 3 === 0 ? 'trigo' : 'hortaliza' };
         const choca = (q) => o.x + o.w / 2 + 0.35 > q.x && o.x - o.w / 2 - 0.35 < q.x + q.w && o.y + o.h / 2 + 0.3 > q.y - 0.8 && o.y - o.h / 2 - 0.2 < q.y + q.h + 0.3;
-        if (edV.some((q) => q !== e && choca(q)) || choca(e) && false) continue;
+        if (edV.some((q) => q !== e && choca(this.vis(q)))) continue;
         if (this.distCamino(o.x - o.w / 2, o.y) < 1.2 || this.distCamino(o.x + o.w / 2, o.y) < 1.2 || this.distCamino(o.x, o.y + o.h / 2) < 1.2 || this.dAgua(o.x, o.y) < 1.7) continue;
         if (edV.some((q) => q === e && o.x + o.w / 2 > q.x - 0.05 && o.x - o.w / 2 < q.x + q.w + 0.05 && o.y + o.h / 2 > q.y + 0.2 && o.y - o.h / 2 < q.y + q.h)) continue;
         const sol = (f) => Math.abs(o.x - f.x) < (o.w + f.w) / 2 + 0.25 && Math.abs(o.y - f.y) < (o.h + f.h) / 2 + 0.25;
@@ -174,7 +176,7 @@ export class Mundo {
     const altoE = (e) => (e.tipo === 'castillo' || !e.tipo ? 3.6 : 2.1);
     const enEdificio = (x, y) => edV.some((e) => x > e.x - 0.25 && x < e.x + e.w + 0.25 && y > e.y - 0.5 && y < e.y + e.h + 0.35);
     const mx = (e) => (e.tipo === 'castillo' || !e.tipo ? 1.7 : 0.75);
-    const copaChoca = (x, y) => edV.some((e) => x > e.x - mx(e) && x < e.x + e.w + mx(e) && y > e.y - altoE(e) && y < e.y + e.h + 1.5)
+    const copaChoca = (x, y) => edV.some((e0) => { const e = this.vis(e0); return x > e.x - mx(e) && x < e.x + e.w + mx(e) && y > e.y - altoE(e) + (e === e0 ? 0 : 1.0) && y < e.y + e.h + 1.5; })
       || (this.parcelas || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5)
       || (this.campos || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5)
       || (this._jardines || []).some((o) => Math.abs(x - o.x) < o.w / 2 + 0.8 && y > o.y - o.h / 2 - 0.3 && y < o.y + o.h / 2 + 1.5);
@@ -279,7 +281,7 @@ export class Mundo {
     }
     this.parcelas = m.productores.filter((p) => p.tipo === 'granja').map((g) => this.parcelaGranja(g)).filter(Boolean);
     // aldeas: casas extra agrupadas alrededor de las casas del camino, con huertos y vallas
-    this.aldea = []; { const ra = rng(555), enHuerto = (x, y, w, h) => [...this.parcelas, ...this.campos].some((f) => x < f.x + f.w / 2 + 0.7 && x + w > f.x - f.w / 2 - 0.7 && y < f.y + f.h / 2 + 0.7 && y + h > f.y - f.h / 2 - 1.2), ocup = (x, y, w, h) => enHuerto(x, y, w, h) || [...ed, ...this.aldea].some((e) => x < e.x + e.w + 0.9 && x + w > e.x - 0.9 && y < e.y + e.h + 0.9 && y + h > e.y - 0.6);
+    this.aldea = []; { const ra = rng(555), enHuerto = (x, y, w, h) => [...this.parcelas, ...this.campos].some((f) => x < f.x + f.w / 2 + 0.7 && x + w > f.x - f.w / 2 - 0.7 && y < f.y + f.h / 2 + 0.7 && y + h > f.y - f.h / 2 - 1.2), ocup = (x, y, w, h) => enHuerto(x, y, w, h) || [...ed, ...this.aldea].map((q) => this.vis(q)).some((e) => x < e.x + e.w + 0.9 && x + w > e.x - 0.9 && y < e.y + e.h + 0.9 && y + h > e.y - 0.6);
       m.decorados.filter((d) => d.tipo === 'casa').forEach((d, di) => { const n = 1 + Math.floor(ra() * 2); let hechas = 0;
         for (let t = 0; t < 40 && hechas < n; t++) { const w = 2, h = 2, x = Math.round(d.x + (ra() - 0.5) * 7), y = Math.round(d.y + (ra() - 0.5) * 5), cx = x + 1, cy = y + 1.3;
           if (x < 1 || y < 1.5 || x > m.cols - 3 || y > m.rows - 3 || ocup(x, y, w, h) || this.distCamino(cx, cy) < 1.55 || this.dAgua(cx, cy) < 2.2 || Math.hypot(cx - m.inicio[0], cy - m.inicio[1]) < 3 || this.enMeseta(cx, cy, 1.2) || this.enCampo(cx, cy) || Math.hypot(x - d.x, y - d.y) < 2.6) continue;
