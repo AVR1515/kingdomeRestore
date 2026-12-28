@@ -18,7 +18,7 @@ const hud = new Hud({ salir: () => mostrarMapa(), nivel: (id) => jugar(id) });
 
 function mostrar(vista) { // 'menu' | 'mapa' | 'juego'
   $('menu').hidden = vista !== 'menu'; $('mapa-niveles').hidden = vista !== 'mapa'; $('juego').hidden = vista !== 'juego'; $('hud').hidden = vista !== 'juego';
-  $('overlay').hidden = true; $('escena').hidden = vista === 'juego'; if (vista === 'juego') escena.parar(); else escena.reanudar();
+  $('overlay').hidden = true; $('escena').hidden = vista === 'juego'; if (vista !== 'juego') Sonido.tema('menu'); if (vista === 'juego') escena.parar(); else escena.reanudar();
 }
 const abierto = (i, p) => i === 0 || !!(p[NIVELES[i - 1].id] && p[NIVELES[i - 1].id].estrellas);
 const HISTORIA = {

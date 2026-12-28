@@ -22,7 +22,7 @@ export class Hud {
     const BB = [['vel', 'Botas: los trabajadores caminan más rápido', 'rayo'], ['pico', 'Pico: trabajan más rápido', 'pico'], ['renovar', 'Renovar: los edificios producen ya', 'renovar'], ['extra', 'Ayudante: un trabajador extra un rato', 'extra']];
     $('bonus').innerHTML = BB.map(([k, t, ic]) => `<button class="bonus-btn" id="bonus-${k}" title="${t}">${SVG[ic]}<u></u></button>`).join(''); BB.forEach(([k]) => { $('bonus-' + k).onclick = () => this.juego.usarBonus(k); });
     $('btn-menu-juego').onclick = () => this.menu();
-    $('btn-sonido').onclick = () => { Sonido.iniciar(); this.iconoSonido(Sonido.alternar()); if (!Sonido.mudo && this.juego?.estado === 'jugando') Sonido.musica(true); };
+    $('btn-sonido').onclick = () => { Sonido.iniciar(); this.iconoSonido(Sonido.alternar()); if (!Sonido.mudo && this.juego?.estado === 'jugando') Sonido.musica(true, 'r' + Math.min(5, Math.max(1, +String(this.juego.def.id).split('.')[0] || 1))); };
     this.iconoSonido(Sonido.mudo);
   }
   iconoSonido(m) { $('btn-sonido').innerHTML = m ? SVG.mudo : SVG.sonido; }

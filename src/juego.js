@@ -62,7 +62,7 @@ export class Juego {
     }
     this.hud.intro(this.def, this.listaObjetivos(), () => this.empezar(), this.modo, this.consejosNuevos);
   }
-  empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true); }
+  empezar() { if (this.estado !== 'intro') return; this.estado = 'jugando'; if (this.guia) this.hud.toast('Toca el aro brillante para enviar a un trabajador'); Sonido.iniciar(); Sonido.empezar(); Sonido.musica(true, 'r' + Math.min(5, Math.max(1, +String(this.def.id).split('.')[0] || 1))); }
   calcPuentes() {
     const m = this.mapa, vis = new Set(), out = [], es = (x, y) => x >= 0 && y >= 0 && x < m.cols && y < m.rows && m.terreno[y][x] === 'u';
     for (let y = 0; y < m.rows; y++) for (let x = 0; x < m.cols; x++) { if (!es(x, y) || vis.has(x + ',' + y)) continue; const tiles = [], q = [[x, y]]; vis.add(x + ',' + y);
