@@ -36,7 +36,7 @@ function construirMapa() {
   $('reg-nombre').textContent = R.nombre; $('reg-sub').textContent = R.sub; $('etq-modo-mapa').textContent = { normal: '', relajado: 'Modo relajado: sin límite de tiempo', contrarreloj: 'Modo contrarreloj: ¡menos tiempo, más recompensa!' }[modo];
   $('reg-prev').disabled = reg === 0; $('reg-next').disabled = reg === REGIONES.length - 1 || !abierto(NIVELES.indexOf(NIVELES.find((n) => n.id === REGIONES[reg + 1].ids[0])), p);
   const ids = R.ids, pos = ids.map((_, i) => [8 + i * (84 / (ids.length - 1)), 52 + Math.sin(i * 1.15 + reg) * 28]);
-  $('ruta-svg').innerHTML = `<path d="M ${pos.map((q) => q[0] + ',' + q[1] * 0.6).join(' L ')}" fill="none" stroke="#fff4d6" stroke-width="1.6" stroke-dasharray="3 2.2" stroke-linecap="round" opacity=".9"/>`;
+  { const d = 'M ' + pos.map((q) => q[0] + ',' + q[1] * 0.6).join(' L '); $('ruta-svg').innerHTML = `<path d="${d}" fill="none" stroke="#2a1a08" stroke-width="13" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" opacity=".55"/><path d="${d}" fill="none" stroke="#ffe9a8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="#b8893a" stroke-width="2" stroke-dasharray="1 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
   let actual = ids.findIndex((id) => !(p[id] && p[id].estrellas)); if (actual < 0) actual = ids.length - 1;
   ids.forEach((id, i) => {
     const gi = NIVELES.findIndex((n) => n.id === id), n = NIVELES[gi], b = document.createElement('button'), est = (p[id] && p[id].estrellas) || 0, ok = abierto(gi, p);

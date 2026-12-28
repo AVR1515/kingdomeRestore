@@ -1,5 +1,5 @@
 // Service worker: juego 100 % offline. Cambia VERSION en cada publicación (src/version.js debe coincidir).
-const VERSION = 'v1.17.1';
+const VERSION = 'v1.17.2';
 const CACHE = `kingdom-restore-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'manifest.webmanifest',
