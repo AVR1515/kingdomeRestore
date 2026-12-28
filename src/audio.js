@@ -21,58 +21,84 @@ function ruido(dur, vol = 0.1, f = 1200, t0 = 0) {
   const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; fl.type = 'bandpass'; fl.frequency.value = f; g.gain.value = vol;
   s.connect(fl); fl.connect(g); g.connect(maestro); s.start(ctx.currentTime + t0);
 }
-// ---------- Música: pequeño secuenciador con temas compuestos (uno para el menú y uno por región) ----------
-const PM = [0, 2, 4, 7, 9], Pm = [0, 3, 5, 7, 10]; // escalas pentatónicas mayor y menor
+// ---------- Música: secuenciador con temas de aire medieval (modos, laúd, flauta, cuernos y tambores) ----------
+const MAJ = [0, 2, 4, 5, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], EOL = [0, 2, 3, 5, 7, 8, 10], ARM = [0, 2, 3, 5, 7, 8, 11];
 const mf = (m) => 440 * Math.pow(2, (m - 69) / 12);
-const fr = (txt) => txt.replace(/\|/g, ' ').trim().split(/\s+/); // frase: 4 compases de 8 corcheas ('.' silencio, '-' sostener)
+const compases = (txt) => txt.split('|').map((b) => b.trim().split(/\s+/)); // un compás por bloque; '.' silencio, '-' sostener
+// Cada tema: 'oc' = duración de la corchea (s), 'pasos' = corcheas por compás (6 = 6/8, 8 = 4/4), 'esc' = modo, 'prog' = 8 acordes (semitonos sobre la tónica y calidad)
 const TEMAS = {
-  menu: { bpm: 88, raiz: 60, esc: PM, voz: 'arpa', perc: 1, prog: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 'M']],
-    A: fr('4 . 6 . 4 . 2 . | 3 . 4 . 3 . 1 . | 2 . 3 . 4 . 6 . | 4 - - - . . 2 .'), B: fr('6 . 8 . 6 . 4 . | 5 . 6 . 5 . 3 . | 4 . 6 . 8 . 6 . | 4 - - - - - . .') },
-  r1: { bpm: 100, raiz: 67, esc: PM, voz: 'arpa', perc: 1, prog: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M']],
-    A: fr('3 . 5 4 3 . 1 . | 2 . 3 . 2 . 0 . | 1 . 2 3 4 . 3 . | 2 - - - . . . .'), B: fr('5 . 6 . 5 4 3 . | 4 . 3 . 1 . 2 . | 3 . 4 5 6 . 5 . | 3 - - - - - . .') },
-  r2: { bpm: 78, raiz: 57, esc: Pm, voz: 'flauta', perc: 0, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']],
-    A: fr('5 - - . 7 . 6 . | 5 - - . 3 . 4 . | 5 . 6 . 7 . 8 . | 6 - - - - - . .'), B: fr('8 - - . 9 . 8 . | 7 - - . 6 . 5 . | 6 . 7 . 6 . 4 . | 5 - - - - - . .') },
-  r3: { bpm: 70, raiz: 62, esc: PM, voz: 'campana', perc: 0, prog: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M']],
-    A: fr('7 . . . 9 . . . | 8 . . . 7 . 5 . | 6 . . . 8 . . . | 7 - - - . . . .'), B: fr('9 . 8 . 7 . . . | 5 . 6 . 7 . . . | 8 . 9 . 8 . 6 . | 7 - - - - - . .') },
-  r4: { bpm: 92, raiz: 64, esc: Pm, voz: 'campana', perc: 1, pulso: 1, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']],
-    A: fr('5 . 5 6 7 . 6 . | 5 . 5 6 8 . 7 . | 7 . 7 8 9 . 8 . | 6 - - 5 6 . . .'), B: fr('9 . 8 . 7 . 6 . | 8 . 7 . 6 . 5 . | 5 6 7 . 8 9 8 . | 7 - - - - - . .') },
-  r5: { bpm: 104, raiz: 62, esc: Pm, voz: 'sierra', perc: 2, pulso: 1, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']],
-    A: fr('7 . 7 . 6 . 5 . | 7 . 8 . 7 . 6 . | 5 . 6 . 7 . 8 . | 9 - - - 7 . . .'), B: fr('9 . 8 7 8 . 9 . | 10 . 9 . 8 . 7 . | 6 . 7 8 9 . 8 . | 7 - - - - - . .') },
+  menu: { oc: 0.27, pasos: 6, raiz: 62, esc: DOR, lead: 'laud', orn: 1, drone: 1, perc: 'bodhran', prog: [[0, 'm'], [10, 'M'], [5, 'M'], [0, 'm'], [0, 'm'], [3, 'M'], [10, 'M'], [0, 'm']],
+    A: compases('7 - 9 11 - 9 | 10 - 8 6 - 8 | 7 - 5 3 - 5 | 4 - 7 - - . | 7 - 9 11 - 12 | 13 - 11 9 - 11 | 10 - 8 6 - 8 | 7 - - - - .'),
+    B: compases('11 - 13 14 - 13 | 13 - 11 10 - 8 | 10 - 12 10 - 7 | 9 - 7 4 - . | 11 - 13 14 - 15 | 13 - 14 13 - 11 | 10 - 8 10 - 6 | 7 - - - - .') },
+  r1: { oc: 0.24, pasos: 8, raiz: 55, esc: MAJ, lead: 'laud', orn: 1, drone: 0, perc: 'pandero', prog: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [7, 'M'], [5, 'M'], [0, 'M']],
+    A: compases('9 . 11 9 7 . 9 . | 8 . 10 11 13 . 11 . | 9 . 7 5 . 7 9 . | 7 . 8 . 7 5 3 . | 9 . 11 . 14 . 11 9 | 13 . 11 . 13 15 14 . | 14 . 12 . 10 . 12 . | 11 . 9 . 7 - - -'),
+    B: compases('14 . 11 . 14 . 16 . | 15 . 13 . 11 . 13 . | 14 . 12 . 9 . 11 . | 10 . 12 . 14 . 12 . | 11 . 14 . 16 . 14 11 | 13 . 15 . 17 . 15 13 | 14 . 12 . 10 . 12 14 | 11 - - - 7 - - .') },
+  r2: { oc: 0.30, pasos: 6, raiz: 57, esc: EOL, lead: 'flauta', orn: 1, drone: 1, perc: 'bodhran', prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M'], [0, 'm'], [8, 'M'], [7, 'M'], [0, 'm']],
+    A: compases('11 - 9 7 - 9 | 12 - 11 9 - 7 | 13 - 11 9 - 11 | 10 - 8 6 - 8 | 11 - 12 14 - 12 | 12 - 11 9 - 11 | 8 - 11 8 - 11 | 7 - - - - .'),
+    B: compases('14 - 12 11 - 12 | 12 - 14 16 - 14 | 16 - 14 13 - 14 | 13 - 15 13 - 10 | 14 - 16 17 - 16 | 16 - 14 12 - 14 | 15 - 14 11 - 8 | 7 - - - - .') },
+  r3: { oc: 0.36, pasos: 8, raiz: 62, esc: MAJ, lead: 'campana', orn: 0, drone: 0, perc: 'timbal', prog: [[0, 'M'], [7, 'M'], [9, 'm'], [5, 'M'], [0, 'M'], [5, 'M'], [7, 'M'], [0, 'M']],
+    A: compases('7 . . . 9 . 7 . | 6 . . . 8 . 11 . | 5 . . . 7 . 9 . | 3 . . . 5 . 7 . | 9 . 7 . 4 . . . | 7 . 5 . 3 . . . | 8 . 6 . 4 . . . | 7 - - - - - . .'),
+    B: compases('11 . 9 . 7 . 9 . | 13 . 11 . 8 . 11 . | 12 . 9 . 7 . 5 . | 10 . 7 . 5 . 7 . | 14 . 11 . 9 . 11 . | 10 . 12 . 14 . 12 . | 13 . 11 . 8 . 6 . | 7 - - - - - . .') },
+  r4: { oc: 0.33, pasos: 8, raiz: 52, esc: DOR, lead: 'arpa', orn: 1, drone: 1, perc: 'timbal', prog: [[0, 'm'], [10, 'M'], [0, 'm'], [5, 'M'], [0, 'm'], [3, 'M'], [10, 'M'], [0, 'm']],
+    A: compases('7 . 9 . 11 . 9 . | 10 . 8 . 6 . 8 . | 11 . 13 . 11 . 9 . | 12 . 10 . 12 . 14 . | 14 . 11 . 9 . 11 . | 13 . 11 . 9 . 11 . | 13 . 15 . 13 . 10 . | 11 - - - 7 - - .'),
+    B: compases('14 . 16 . 14 . 11 . | 13 . 15 . 17 . 15 . | 16 . 14 . 11 . 14 . | 17 . 15 . 14 . 12 . | 14 . 16 . 18 . 16 . | 16 . 13 . 11 . 13 . | 15 . 13 . 10 . 13 . | 14 - - - 11 - 7 .') },
+  r5: { oc: 0.24, pasos: 8, raiz: 50, esc: ARM, lead: 'cuerno', orn: 0, drone: 1, perc: 'guerra', prog: [[0, 'm'], [8, 'M'], [5, 'm'], [7, 'M'], [0, 'm'], [8, 'M'], [7, 'M'], [0, 'm']],
+    A: compases('7 . 7 . 9 . 11 . | 12 . 14 . 12 . 9 . | 10 . 12 . 14 . 12 . | 13 . 11 . 13 . 15 . | 14 . 11 . 7 . 11 . | 12 . 9 . 12 . 14 . | 13 . 15 . 13 . 11 . | 7 - - - 7 - . .'),
+    B: compases('14 . 14 . 16 . 18 . | 19 . 18 . 16 . 14 . | 17 . 16 . 14 . 12 . | 13 . 15 . 18 . 15 . | 14 . 16 . 18 . 16 . | 19 . 16 . 14 . 12 . | 15 . 13 . 11 . 13 . | 14 - - - 7 - - .') },
 };
-let eco = null, tema = null, pendiente = null, sig = 0, paso8 = 0, reloj = null;
-function nota(f, t, dur, tipo, vol, att = 0.01, vib = 0) {
-  const o = ctx.createOscillator(), g = ctx.createGain(); o.type = tipo; o.frequency.value = f;
-  if (vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5; lg.gain.value = f * 0.008; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.3); }
-  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(musica); o.start(t); o.stop(t + dur + 0.1);
-}
-function bombo(t, vol) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.18); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22); o.connect(g); g.connect(musica); o.start(t); o.stop(t + 0.25); }
-function chasquido(t, vol, f) { const n = Math.floor(ctx.sampleRate * 0.05), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; fl.type = 'highpass'; fl.frequency.value = f; g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(musica); s.start(t); }
-function corchea(T, k, t) { // una corchea del compás: acompañamiento + melodía
-  const comp = Math.floor(k / 8) % 4, enF = k % 8, frase = Math.floor(k / 32) % 4, melod = frase === 1 || frase === 3 ? T.B : T.A, [off, cal] = T.prog[comp], r = T.raiz + off, dur = 60 / T.bpm / 2;
-  const tri = cal === 'M' ? [0, 4, 7] : [0, 3, 7];
-  if (enF === 0) { tri.forEach((x) => nota(mf(r + x), t, dur * 7.6, 'sine', 0.035, T.voz === 'campana' ? 0.5 : 0.25)); nota(mf(r - 24), t, dur * 3.5, 'triangle', 0.1, 0.02); }
-  if (enF === 4) nota(mf(r - 24 + (frase === 2 ? 7 : 0)), t, dur * 3, 'triangle', 0.08, 0.02);
-  if (T.pulso && enF % 2 === 0) nota(mf(r - 12), t, dur * 0.9, 'triangle', 0.045, 0.005);
-  if (T.perc >= 1) { if (enF % 4 === 2) chasquido(t, T.perc === 2 ? 0.05 : 0.03, 6000); if (T.perc === 2 && (enF === 0 || enF === 4)) bombo(t, 0.22); }
-  const tok = melod[(k % 32)];
-  if (tok && tok !== '.' && tok !== '-') { const i = +tok, m = T.raiz + T.esc[i % 5] + 12 * Math.floor(i / 5) + (T.voz === 'campana' ? 12 : 0); let largo = 1; while (melod[(k % 32) + largo] === '-' && (k % 32) + largo < 32) largo++;
-    const d = dur * largo * 0.95 + 0.25;
-    if (T.voz === 'arpa') { nota(mf(m), t, Math.min(d, 1.1), 'triangle', 0.11, 0.004); nota(mf(m + 12), t, 0.35, 'sine', 0.03, 0.004); }
-    else if (T.voz === 'flauta') nota(mf(m), t, d + 0.3, 'sine', 0.12, 0.08, 1);
-    else if (T.voz === 'campana') { nota(mf(m), t, d + 1.2, 'sine', 0.1, 0.005); nota(mf(m + 19), t, 0.7, 'sine', 0.025, 0.005); nota(mf(m + 12), t, 1.0, 'sine', 0.03, 0.005); }
-    else nota(mf(m), t, Math.min(d, 0.9), 'sawtooth', 0.045, 0.01); }
+const FORMA = ['A', 'A', 'B', 'A']; // cada sección dura 8 compases; la música añade capas a medida que avanza
+let reverb = null, tema = null, pendiente = null, sig = 0, paso = 0, reloj = null, sal = null;
+const grados = (T, i) => T.raiz + T.esc[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7);
+function crearReverb() { const dur = 2.4, n = Math.floor(ctx.sampleRate * dur), b = ctx.createBuffer(2, n, ctx.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6); } const cv = ctx.createConvolver(); cv.buffer = b; return cv; }
+function env(g, t, vol, att, dur, rel = 0.05) { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setTargetAtTime(0.0001, t + Math.max(att, dur - rel * 3), rel); }
+function osc(tipo, f, t, dur, nodo, det = 0) { const o = ctx.createOscillator(); o.type = tipo; o.frequency.value = f; o.detune.value = det; o.connect(nodo); o.start(t); o.stop(t + dur + 0.5); return o; }
+function vozLaud(f, t, dur, vol) { const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(3600, t); fl.frequency.exponentialRampToValueAtTime(500, t + 0.45); osc('sawtooth', f, t, dur, fl, -4); osc('triangle', f, t, dur, fl, 4); osc('sine', f * 2, t, dur, fl); fl.connect(g); g.connect(sal); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.setTargetAtTime(0.0001, t + 0.01, Math.min(0.55, dur * 0.45)); }
+function vozFlauta(f, t, dur, vol) { const g = ctx.createGain(); const o = osc('sine', f, t, dur, g); osc('sine', f * 2, t, dur, g, 3); const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = 5.2; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * 0.011, t + Math.min(0.4, dur)); l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.5); env(g, t, vol, 0.07, dur, 0.09); g.connect(sal);
+  const n = Math.floor(ctx.sampleRate * Math.min(dur, 0.6)), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 4); const s = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = b; bp.type = 'bandpass'; bp.frequency.value = f * 2; bp.Q.value = 3; gn.gain.value = vol * 0.35; s.connect(bp); bp.connect(gn); gn.connect(sal); s.start(t); }
+function vozCuerno(f, t, dur, vol) { const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.Q.value = 2; fl.frequency.setValueAtTime(500, t); fl.frequency.linearRampToValueAtTime(1500, t + 0.2); fl.frequency.setTargetAtTime(700, t + 0.3, 0.3); osc('sawtooth', f, t, dur, fl, -6); osc('sawtooth', f, t, dur, fl, 6); fl.connect(g); env(g, t, vol, 0.09, dur, 0.12); g.connect(sal); }
+function vozCampana(f, t, dur, vol) { const g = ctx.createGain(); osc('sine', f, t, dur + 1.5, g); osc('sine', f * 2.01, t, 1, g); osc('sine', f * 3.97, t, 0.5, g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.02, 0.9); g.connect(sal); }
+function vozArpa(f, t, dur, vol) { const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 3200; osc('triangle', f, t, dur, fl); osc('sine', f * 2, t, dur, fl); fl.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.setTargetAtTime(0.0001, t + 0.01, 0.35); g.connect(sal); }
+function pad(f, t, dur, vol) { const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 900; osc('sawtooth', f, t, dur, fl, -9); osc('sawtooth', f, t, dur, fl, 9); osc('triangle', f / 2, t, dur, fl); fl.connect(g); env(g, t, vol, dur * 0.35, dur, dur * 0.18); g.connect(sal); }
+function bajo(f, t, dur, vol) { const g = ctx.createGain(), fl = ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 700; osc('triangle', f, t, dur, fl); osc('sine', f / 2, t, dur, fl); fl.connect(g); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.setTargetAtTime(0.0001, t + 0.02, Math.min(0.4, dur * 0.4)); g.connect(sal); }
+function tambor(t, vol, grave = 1) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140 * grave, t); o.frequency.exponentialRampToValueAtTime(48 * grave, t + 0.2); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3); o.connect(g); g.connect(sal); o.start(t); o.stop(t + 0.35);
+  const n = Math.floor(ctx.sampleRate * 0.04), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n); const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = b; fl.type = 'lowpass'; fl.frequency.value = 1800; gn.gain.value = vol * 0.8; s.connect(fl); fl.connect(gn); gn.connect(sal); s.start(t); }
+function sonaja(t, vol) { const n = Math.floor(ctx.sampleRate * 0.06), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / n * 5); const s = ctx.createBufferSource(), fl = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; fl.type = 'highpass'; fl.frequency.value = 5500; g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(sal); s.start(t); }
+function voz(T, tipo, f, t, dur, vol) { ({ laud: vozLaud, flauta: vozFlauta, cuerno: vozCuerno, campana: vozCampana, arpa: vozArpa })[tipo](f, t, dur, vol); }
+const jit = () => (Math.random() - 0.5) * 0.012; // pequeña imperfección humana en el tiempo
+function corchea(T, k, t) {
+  const P = T.pasos, comp = Math.floor(k / P), enC = k % P, sec = Math.floor(comp / 8) % 4, pasadas = Math.floor(comp / 32), cm = comp % 8, forma = FORMA[sec], capas = pasadas === 0 && sec === 0 ? 0 : sec === 2 ? 2 : 1, d = T.oc;
+  const [off, cal] = T.prog[cm], r = T.raiz + off, tri = cal === 'M' ? [0, 4, 7] : [0, 3, 7], melod = T[forma][cm], tok = melod[enC];
+  // acordes envolventes (cuerdas) desde la 2.ª sección; el bajo y el bordón sostienen siempre
+  if (enC === 0) { if (capas >= 1) tri.forEach((x) => pad(mf(r + x), t, d * P * 1.02, sec === 2 ? 0.026 : 0.018)); bajo(mf(r - 24), t, d * P * 0.45, 0.13);
+    if (T.drone && (comp % 8 === 0)) { const g = ctx.createGain(); osc('sine', mf(T.raiz - 24), t, d * P * 8, g); osc('sine', mf(T.raiz - 17), t, d * P * 8, g); env(g, t, 0.035, 1.2, d * P * 8, 0.6); g.connect(sal); } }
+  if (enC === (P === 6 ? 3 : 4)) bajo(mf(r - 24 + (cm % 2 ? 7 : 0)), t, d * P * 0.4, 0.09);
+  // acompañamiento arpegiado (laúd/arpa) en los huecos de la melodía
+  if ((tok === '.') && capas >= 1 && (T.lead === 'laud' || T.lead === 'arpa' || T.lead === 'campana') && enC % 2 === 1) vozArpa(mf(r + 12 + tri[(enC >> 1) % 3]), t + jit(), 0.6, 0.032);
+  // percusión
+  if (capas >= 1 || T.perc === 'guerra') { const pc = T.perc;
+    if (pc === 'bodhran') { if (enC === 0 || enC === 3) tambor(t, 0.16, 1); if (enC === 2 || enC === 5) tambor(t, 0.07, 1.4); }
+    else if (pc === 'pandero') { if (enC === 0 || enC === 4) tambor(t, 0.12, 1.1); if (enC % 2 === 1) sonaja(t, 0.035); }
+    else if (pc === 'timbal') { if (enC === 0) tambor(t, 0.1, 0.8); if (capas >= 2 && enC === 4) tambor(t, 0.07, 0.8); }
+    else if (pc === 'guerra') { if (enC === 0 || enC === 3 || enC === 4) tambor(t, enC === 0 ? 0.24 : 0.14, 0.7); if (enC === 6) tambor(t, 0.1, 0.9); if (capas >= 1 && enC % 2 === 1) sonaja(t, 0.03); } }
+  // melodía
+  if (tok && tok !== '.' && tok !== '-') { const i = +tok; let largo = 1; while (melod[enC + largo] === '-') largo++; const dur = d * largo, f = mf(grados(T, i)), vol = { laud: 0.13, flauta: 0.13, cuerno: 0.075, campana: 0.1, arpa: 0.11 }[T.lead];
+    // adorno: pequeña nota de paso antes de las notas largas
+    if (T.orn && largo >= 2 && Math.random() < 0.6) voz(T, T.lead, mf(grados(T, i + 1)), t - d * 0.28 + jit(), d * 0.3, vol * 0.55);
+    voz(T, T.lead, f, t + jit(), dur * 0.97 + (T.lead === 'laud' ? 0.4 : 0.2), vol);
+    // en la sección B la melodía va armonizada una tercera por debajo
+    if (forma === 'B') voz(T, T.lead === 'cuerno' ? 'cuerno' : (T.lead === 'laud' ? 'flauta' : T.lead), mf(grados(T, i - 2)), t + jit(), dur * 0.95, vol * 0.5);
+    if (T.lead === 'cuerno' && largo >= 3) voz(T, 'cuerno', mf(grados(T, i) - 12), t, dur, vol * 0.55); }
 }
 function planificar() {
-  if (!ctx || !tema || mudo) return; const T = TEMAS[tema], d8 = 60 / T.bpm / 2;
-  while (sig < ctx.currentTime + 0.4) { if (sig < ctx.currentTime) sig = ctx.currentTime + 0.05; corchea(T, paso8, sig); paso8++; sig += d8; }
+  if (!ctx || !tema || mudo) return; const T = TEMAS[tema];
+  while (sig < ctx.currentTime + 0.5) { if (sig < ctx.currentTime) sig = ctx.currentTime + 0.05; corchea(T, paso, sig); paso++; sig += T.oc; }
 }
-function detener(rapido) { if (reloj) { clearInterval(reloj); reloj = null; } tema = null; if (ctx && musica) { musica.gain.cancelScheduledValues(ctx.currentTime); musica.gain.setTargetAtTime(0, ctx.currentTime, rapido ? 0.05 : 0.4); } }
+function detener(rapido) { if (reloj) { clearInterval(reloj); reloj = null; } tema = null; if (ctx && musica) { musica.gain.cancelScheduledValues(ctx.currentTime); musica.gain.setTargetAtTime(0, ctx.currentTime, rapido ? 0.05 : 0.5); } }
 function arrancar(nombre) {
   if (!ctx || mudo) { pendiente = nombre; return; } pendiente = null; if (tema === nombre && reloj) return;
   if (reloj) { clearInterval(reloj); reloj = null; }
-  if (!eco) { const dl = ctx.createDelay(1); dl.delayTime.value = 0.34; const fb = ctx.createGain(); fb.gain.value = 0.32; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; const wet = ctx.createGain(); wet.gain.value = 0.55; musica.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(maestro); eco = true; }
-  tema = nombre; paso8 = 0; sig = ctx.currentTime + 0.15; musica.gain.cancelScheduledValues(ctx.currentTime); musica.gain.setValueAtTime(0.0001, ctx.currentTime); musica.gain.linearRampToValueAtTime(0.9, ctx.currentTime + 1.5);
+  if (!sal) { sal = ctx.createGain(); sal.gain.value = 1; sal.connect(musica); reverb = crearReverb(); const hum = ctx.createGain(); hum.gain.value = 0.42; sal.connect(reverb); reverb.connect(hum); hum.connect(musica); }
+  tema = nombre; paso = 0; sig = ctx.currentTime + 0.2; musica.gain.cancelScheduledValues(ctx.currentTime); musica.gain.setValueAtTime(0.0001, ctx.currentTime); musica.gain.linearRampToValueAtTime(1, ctx.currentTime + 2);
   planificar(); reloj = setInterval(planificar, 120);
 }
 export const Sonido = {
