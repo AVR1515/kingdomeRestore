@@ -189,7 +189,7 @@ export class Mundo {
     // praderas abiertas: matorrales y rocas agrupadas
     for (let n = 0; n < 90; n++) { const x = -PAD + r() * this.W, y = -PAD + r() * this.H; if (this.arboleda(x, y) > 0.25 || this.dAgua(x, y) < 1.3 || enEdificio(x, y) || this.enMeseta(x, y, 1.1) || this.enCampo(x, y) || this.distCamino(x, y) < 0.8) continue;
       const g = 1 + Math.floor(r() * 3); for (let q = 0; q < g; q++) { const bx = x + (r() - 0.5) * 0.9, by = y + (r() - 0.5) * 0.6, kk = r(), sz = 0.5 + r() * 0.5; items.push({ y: by, f: () => (kk < 0.6 ? A.arbusto(c, bx, by, sz, n * 7 + q) : A.roca(c, bx, by + 0.1, 0.08 + r() * 0.12, n + q))}); } }
-    ed.forEach((e0) => { const e = this.apartar(e0); items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }); });
+    ed.forEach((e0) => { let e = this.apartar(e0); if (e.tipo === 'granja') e = { ...e, plot: this.parcelaGranja(e) }; items.push({ y: e.y + e.h, f: () => A.dibujarEdificio(c, e.tipo || 'castillo', e) }); });
     this.apoyarCastillo(items, c);
     // detalles de aldea: vallas, huertos, fardos y barriles
     [...m.decorados.filter((d) => d.tipo === 'casa'), ...(this.aldea || [])].map((e0) => this.apartar(e0)).forEach((e, i) => { const rv = rng(900 + i * 7);
@@ -254,7 +254,7 @@ export class Mundo {
     }
     for (let n = 0; n < 600 && this.campos.length < 3; n++) {
       const w0 = 2.4 + r() * 0.8, h0 = 1.5 + r() * 0.5, w = 2.8, h = 1.7, x = r() * m.cols, y = 2 + r() * (m.rows - 3), d = this.distCamino(x, y);
-      if (this.dAgua(x, y) < w / 2 + 1.8 || d < 1.7 || d > 3.6 || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
+      if (this.dAgua(x, y) < w / 2 + 1.8 || d < 3.0 || d > 6 || [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([a, b]) => this.distCamino(x + a * w / 2, y + b * h / 2) < 1.6) || cerca(x, y, w / 2 + 1) || this.enMeseta(x, y, 1.6) || this.campos.some((o) => Math.hypot(o.x - x, o.y - y) < 3.5)) continue;
       this.campos.push({ x, y, w, h, ang: (r() - 0.5) * 0.06, tipo: r() < 0.55 ? 'trigo' : 'huerto' });
     }
     // aldeas: casas extra agrupadas alrededor de las casas del camino, con huertos y vallas
@@ -264,6 +264,13 @@ export class Mundo {
           if (x < 1 || y < 1.5 || x > m.cols - 3 || y > m.rows - 3 || ocup(x, y, w, h) || this.distCamino(cx, cy) < 1.55 || this.dAgua(cx, cy) < 2.2 || Math.hypot(cx - m.inicio[0], cy - m.inicio[1]) < 3 || this.enMeseta(cx, cy, 1.2) || this.enCampo(cx, cy) || Math.hypot(x - d.x, y - d.y) < 2.6) continue;
           this.aldea.push({ tipo: 'casa', x, y, w, h, extra: true, grupo: di }); hechas++; } }); }
     for (let i = 0; i < 9; i++) this.claros.push({ x: -PAD + r() * this.W, y: -PAD + r() * this.H, rad: 2 + r() * 2.2 });
+  }
+  // parcela de la granja: se encoge por el lado que se acerca a un camino, para que la tierra labrada nunca toque el camino
+  parcelaGranja(e) {
+    let x0 = e.x + e.w * 0.05, x1 = e.x + e.w * 0.95, y0 = e.y + e.h * 0.34, y1 = e.y + e.h * 0.96;
+    const lado = (a) => { let m = 99; for (let t = 0; t <= 1; t += 0.125) { const pts = a === 0 ? [x0, y0 + (y1 - y0) * t] : a === 1 ? [x1, y0 + (y1 - y0) * t] : a === 2 ? [x0 + (x1 - x0) * t, y1] : [x0 + (x1 - x0) * t, y0]; m = Math.min(m, this.distCamino(pts[0], pts[1])); } return m; };
+    for (let i = 0; i < 8; i++) { if (lado(0) < 1.0 && x1 - x0 > e.w * 0.5) x0 += 0.12; if (lado(1) < 1.0 && x1 - x0 > e.w * 0.5) x1 -= 0.12; if (lado(2) < 1.0 && y1 - y0 > e.h * 0.28) y1 -= 0.1; }
+    return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
   }
   enMeseta(x, y, k = 1) { return this.mesetas.some((o) => ((x - o.x) / (o.rx * k)) ** 2 + ((y - o.y - 0.3) / (o.ry * k + 0.55)) ** 2 < 1); }
   enCampo(x, y) { return this.campos.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.95 && y > o.y - o.h / 2 - 1.0 && y < o.y + o.h / 2 + 0.6); }
