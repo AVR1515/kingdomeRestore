@@ -16,24 +16,36 @@ export const PALETAS = {
   magia: ['#c79ae0', '#7e4fae', '#43286f'], azul: ['#88b4d8', '#4a739f', '#243e66'], brasa: ['#e08a52', '#a84a22', '#5e2410'], seco: ['#b3a07c', '#7a6446', '#463622'],
 };
 
+// utilidades de color para el follaje
+const h2r = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mezc = (A0, B0, t) => A0.map((v, i) => Math.round(v + (B0[i] - v) * t));
+const rgbS = (v, a = 1) => `rgba(${v[0]},${v[1]},${v[2]},${a})`;
+// follaje: masa de muchas hojas pequeñas, iluminadas desde arriba-izquierda y oscuras debajo y a la derecha
+function follaje(c, cx, cy, R, rx, ry, n, pal, r, tam = 1) {
+  const L = h2r(pal[0]), M = h2r(pal[1]), D = h2r(pal[2]), N = mezc(D, [4, 18, 10], 0.55), puffs = [];
+  for (let i = 0; i < n; i++) { const a = r() * 6.2832, d = Math.sqrt(r()), px = Math.cos(a) * d * rx, py = Math.sin(a) * d * ry, lum = 0.5 - (px / rx * 0.45 + py / ry * 0.8) * 0.5 + (r() - 0.5) * 0.18 - d * 0.04; puffs.push({ px, py, lum, rad: (0.06 + r() * 0.07) * R * 2.2 * tam * (1.1 - d * 0.35) }); }
+  puffs.sort((p, q) => q.py - p.py);
+  for (const p of puffs) { const col = p.lum < 0.3 ? mezc(N, D, p.lum / 0.3) : p.lum < 0.55 ? mezc(D, M, (p.lum - 0.3) / 0.25) : mezc(M, L, Math.min(1, (p.lum - 0.55) / 0.35)), x = cx + p.px, y = cy + p.py;
+    const g = c.createRadialGradient(x - p.rad * 0.3, y - p.rad * 0.35, p.rad * 0.1, x, y, p.rad); g.addColorStop(0, rgbS(mezc(col, [255, 255, 220], 0.16))); g.addColorStop(0.6, rgbS(col)); g.addColorStop(1, rgbS(mezc(col, N, 0.5)));
+    c.beginPath(); c.arc(x, y, p.rad, 0, 7); c.fillStyle = g; c.fill(); }
+  // motas de luz entre las hojas
+  for (let i = 0; i < n * 0.35; i++) { const a = -2.8 + r() * 2.2, d = r() * 0.85, x = cx + Math.cos(a) * d * rx, y = cy + Math.sin(a) * d * ry * 0.9; c.beginPath(); c.ellipse(x, y, 0.035 * R * 2.2, 0.02 * R * 2.2, a, 0, 7); c.fillStyle = rgbS(mezc(L, [255, 255, 200], 0.4), 0.3); c.fill(); }
+}
 export function arbol(c, x, y, s, pal, seed) {
   const r = rng(seed);
-  sombra(c, x + 0.16 * s, y + 0.05 * s, 0.6 * s, 0.19 * s, 0.34);
-  c.beginPath(); c.moveTo(x - 0.1 * s, y); c.quadraticCurveTo(x - 0.05 * s, y - 0.2 * s, x - 0.05 * s, y - 0.46 * s); c.lineTo(x + 0.05 * s, y - 0.46 * s); c.quadraticCurveTo(x + 0.05 * s, y - 0.2 * s, x + 0.1 * s, y);
-  c.fillStyle = lg(c, x - 0.1 * s, 0, x + 0.1 * s, 0, [[0, '#a06a32'], [1, '#3c230d']]); c.fill();
-  const cy = y - 0.78 * s, blob = (dx, dy, rad, c0, c1, c2) => esfera(c, x + dx * s, cy + dy * s, rad * s, c0, c1, c2);
-  for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.12 + Math.sin(a) * d * 0.6, 0.27 + r() * 0.1, pal[1], pal[2], '#0b2412'); }
-  for (let i = 0; i < 12; i++) { const a = r() * 6.28, d = r() * 0.36; blob(Math.cos(a) * d, 0.0 + Math.sin(a) * d * 0.7, 0.22 + r() * 0.09, pal[0], pal[1], pal[2]); }
-  for (let i = 0; i < 8; i++) { const a = -2.6 + r() * 1.7, d = 0.1 + r() * 0.26; blob(Math.cos(a) * d, -0.06 + Math.sin(a) * d * 0.7, 0.14 + r() * 0.07, '#ffffff22', pal[0], pal[1]); }
-  if (seed % 5 === 0 && (pal === PALETAS.verde || pal === PALETAS.oscuro)) for (let i = 0; i < 9; i++) { const a2 = r() * 6.28, d2 = 0.1 + r() * 0.3, fx = x + Math.cos(a2) * d2 * s, fy = cy + Math.sin(a2) * d2 * 0.7 * s; c.beginPath(); c.arc(fx, fy, 0.03 * s, 0, 7); c.fillStyle = '#e23a2a'; c.fill(); c.beginPath(); c.arc(fx - 0.008 * s, fy - 0.009 * s, 0.011 * s, 0, 7); c.fillStyle = 'rgba(255,255,255,.7)'; c.fill(); }
-  // raíces y corteza
-  c.strokeStyle = '#3c230d'; c.lineWidth = 0.03 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - 0.06 * s, y - 0.02 * s); c.quadraticCurveTo(x - 0.14 * s, y + 0.01 * s, x - 0.19 * s, y + 0.03 * s); c.moveTo(x + 0.06 * s, y - 0.02 * s); c.quadraticCurveTo(x + 0.13 * s, y + 0.01 * s, x + 0.18 * s, y + 0.025 * s); c.stroke(); c.lineCap = 'butt';
-  c.strokeStyle = 'rgba(30,15,5,.45)'; c.lineWidth = 0.01 * s; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - 0.02 * s + i * 0.025 * s, y - 0.05 * s); c.lineTo(x - 0.025 * s + i * 0.025 * s, y - 0.32 * s); c.stroke(); }
-  c.save(); c.globalCompositeOperation = 'source-atop';
-  { const g = c.createRadialGradient(x - 0.1 * s, cy - 0.2 * s, 0.05 * s, x + 0.05 * s, cy + 0.05 * s, 0.5 * s); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.7, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(4,20,10,.42)'); c.fillStyle = g; c.beginPath(); c.ellipse(x, cy + 0.04 * s, 0.46 * s, 0.4 * s, 0, 0, 7); c.fill(); }
-  for (let i = 0; i < 26; i++) { const a = -2.7 + r() * 2.0, d = r() * 0.42; c.beginPath(); c.ellipse(x + Math.cos(a) * d * s, cy + Math.sin(a) * d * 0.75 * s, 0.045 * s, 0.025 * s, a, 0, 7); c.fillStyle = pal[0][1] === 'f' ? 'rgba(255,255,255,.55)' : 'rgba(235,255,170,.42)'; c.fill(); }
-  c.restore();
-  for (let i = 0; i < 18; i++) { const a = r() * 6.28, d = r() * 0.42 * s; c.beginPath(); c.arc(x + Math.cos(a) * d, cy + Math.sin(a) * d * 0.75, 0.012 * s, 0, 7); c.fillStyle = r() > 0.5 ? 'rgba(15,50,15,.5)' : 'rgba(215,245,150,.5)'; c.fill(); }
+  // sombra proyectada suave
+  { c.save(); c.translate(x + 0.2 * s, y + 0.04 * s); c.scale(1, 0.3); const g = c.createRadialGradient(0, 0, 0, 0, 0, 0.5 * s); g.addColorStop(0, 'rgba(8,24,8,.36)'); g.addColorStop(0.7, 'rgba(8,24,8,.2)'); g.addColorStop(1, 'rgba(8,24,8,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, 0.5 * s, 0, 7); c.fill(); c.restore(); }
+  // tronco con base ensanchada, corteza y dos ramas que entran en la copa
+  const cy = y - 0.74 * s;
+  c.beginPath(); c.moveTo(x - 0.1 * s, y + 0.01 * s); c.quadraticCurveTo(x - 0.05 * s, y - 0.2 * s, x - 0.04 * s, y - 0.55 * s); c.lineTo(x + 0.04 * s, y - 0.55 * s); c.quadraticCurveTo(x + 0.05 * s, y - 0.2 * s, x + 0.1 * s, y + 0.01 * s); c.closePath();
+  c.fillStyle = lg(c, x - 0.1 * s, 0, x + 0.1 * s, 0, [[0, '#a8743a'], [0.5, '#7a4e24'], [1, '#33200c']]); c.fill();
+  c.strokeStyle = 'rgba(30,16,6,.35)'; c.lineWidth = 0.012 * s; for (let i = 0; i < 3; i++) { c.beginPath(); c.moveTo(x - 0.03 * s + i * 0.03 * s, y - 0.04 * s); c.lineTo(x - 0.025 * s + i * 0.025 * s, y - 0.5 * s); c.stroke(); }
+  c.strokeStyle = '#6a4220'; c.lineWidth = 0.035 * s; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y - 0.5 * s); c.lineTo(x - 0.17 * s, y - 0.72 * s); c.moveTo(x, y - 0.5 * s); c.lineTo(x + 0.16 * s, y - 0.7 * s); c.stroke(); c.lineCap = 'butt';
+  // copa: capa trasera más oscura y capa delantera más clara
+  const R = 0.52 * s, oscuro = [pal[2], pal[2], mezc(h2r(pal[2]), [4, 20, 10], 0.3).reduce((q, v) => q + v.toString(16).padStart(2, '0'), '#')];
+  follaje(c, x, cy + 0.1 * s, R, R * 0.98, R * 0.78, 60, [pal[1], pal[2], oscuro[2]], r);
+  follaje(c, x, cy, R, R * 0.95, R * 0.8, 80, pal, r);
+  if (seed % 5 === 0 && (pal === PALETAS.verde || pal === PALETAS.oscuro)) for (let i = 0; i < 9; i++) { const a2 = r() * 6.28, d2 = 0.1 + r() * 0.3, fx = x + Math.cos(a2) * d2 * s, fy = cy + Math.sin(a2) * d2 * 0.7 * s; c.beginPath(); c.arc(fx, fy, 0.03 * s, 0, 7); c.fillStyle = '#e23a2a'; c.fill(); c.beginPath(); c.arc(fx - 0.008 * s, fy - 0.01 * s, 0.01 * s, 0, 7); c.fillStyle = 'rgba(255,255,255,.55)'; c.fill(); }
 }
 export function pino(c, x, y, s, seed) {
   const r = rng(seed || 1);
@@ -62,9 +74,9 @@ export function pino(c, x, y, s, seed) {
   }
 }
 export function arbusto(c, x, y, s, seed) {
-  const r = rng(seed); sombra(c, x + 0.05 * s, y + 0.03 * s, 0.34 * s, 0.1 * s, 0.3);
-  for (let i = 0; i < 5; i++) esfera(c, x + (r() - 0.5) * 0.4 * s, y - 0.1 * s - r() * 0.1 * s, (0.13 + r() * 0.06) * s, '#8ad65a', '#3f9034', '#1d5a27');
-  if (r() > 0.55) for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + (r() - 0.5) * 0.4 * s, y - 0.12 * s - r() * 0.1 * s, 0.02 * s, 0, 7); c.fillStyle = ['#ff6b8b', '#fff', '#ffd23f'][i % 3]; c.fill(); }
+  const r = rng(seed); sombra(c, x + 0.07 * s, y + 0.03 * s, 0.34 * s, 0.1 * s, 0.26);
+  follaje(c, x, y - 0.13 * s, 0.22 * s, 0.24 * s, 0.14 * s, 22, ['#a4de6a', '#4a9a36', '#1c5a26'], r, 0.9);
+  if (r() > 0.55) for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(x + (r() - 0.5) * 0.36 * s, y - 0.12 * s - r() * 0.1 * s, 0.022 * s, 0, 7); c.fillStyle = ['#ff6b8b', '#fff', '#ffd23f'][i % 3]; c.fill(); }
 }
 export function roca(c, x, y, s, seed, musgo = true) {
   const r = rng(seed), n = 9, pts = [];
@@ -553,11 +565,11 @@ export function dibujarEdificio(c, tipo, d) {
   const A0 = mk(), g0 = A0.getContext('2d'); g0.setTransform(s, 0, 0, s, -bx * s, -by * s); f(g0, d);
   // integración con el entorno: base más oscura y verdosa (oclusión del suelo) y luz cálida desde arriba-izquierda
   { g0.save(); g0.setTransform(1, 0, 0, 1, 0, 0); g0.globalCompositeOperation = 'source-atop'; const H0 = A0.height, g = g0.createLinearGradient(0, H0 * 0.72, 0, H0); g.addColorStop(0, 'rgba(20,45,15,0)'); g.addColorStop(1, 'rgba(20,45,15,.34)'); g0.fillStyle = g; g0.fillRect(0, 0, A0.width, H0); const g2 = g0.createLinearGradient(0, 0, A0.width, H0); g2.addColorStop(0, 'rgba(255,235,190,.1)'); g2.addColorStop(1, 'rgba(10,20,40,.08)'); g0.fillStyle = g2; g0.fillRect(0, 0, A0.width, H0); g0.restore(); }
-  const lado = mk(), gl = lado.getContext('2d'); gl.drawImage(A0, 0, 0); gl.globalCompositeOperation = 'source-atop'; gl.fillStyle = 'rgba(18,24,48,.52)'; gl.fillRect(0, 0, lado.width, lado.height);
+  const lado = mk(), gl = lado.getContext('2d'); gl.drawImage(A0, 0, 0); gl.globalCompositeOperation = 'source-atop'; gl.fillStyle = 'rgba(52,44,56,.34)'; gl.fillRect(0, 0, lado.width, lado.height);
   const som = mk(), gs = som.getContext('2d'); gs.drawImage(A0, 0, 0); gs.globalCompositeOperation = 'source-in'; gs.fillStyle = '#0a1405'; gs.fillRect(0, 0, som.width, som.height);
   const bxm = d.x + d.w * 0.5, bym = d.y + d.h * 0.97;
-  c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = 0.14; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
-  const N = cast ? 11 : 9, dx = cast ? 0.034 : 0.03, dy = cast ? 0.017 : 0.015;
+  c.save(); c.translate(bxm, bym); c.transform(1, 0, -0.62, -0.26, 0, 0); c.translate(-bxm, -bym); c.globalAlpha = cast ? 0.13 : 0.2; c.drawImage(som, bx, by, bw, bh); c.globalAlpha = cast ? 0.03 : 0.1; c.drawImage(som, bx - 0.05, by - 0.05, bw * 1.04, bh * 1.04); c.restore();
+  const N = cast ? 7 : 9, dx = cast ? 0.03 : 0.03, dy = cast ? 0.015 : 0.015;
   if (tipo === 'castillo') for (let i = (tipo === 'granja' ? 3 : tipo === 'cantera' || tipo === 'mina' ? 5 : N); i >= 1; i--) c.drawImage(lado, bx + dx * i, by - dy * i, bw, bh);
   c.globalAlpha = 0.2; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; c.drawImage(som, bx + Math.cos(an) * 0.01, by + Math.sin(an) * 0.01, bw, bh); } c.globalAlpha = 1;
   // sombra de contacto suave bajo la base (se funde con el suelo)
