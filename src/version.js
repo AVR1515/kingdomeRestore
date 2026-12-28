@@ -1,2 +1,2 @@
-export const VERSION = '1.21.2';
+export const VERSION = '1.21.3';
 export const FASE = 'Juego completo';

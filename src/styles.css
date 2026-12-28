@@ -138,15 +138,16 @@ body.sin-movimiento * { animation-duration:.001s!important; transition:none!impo
 #diag { position:fixed; left:8px; top:40px; z-index:99; background:rgba(0,0,0,.8); color:#7CFC00; font:13px/1.35 monospace; padding:8px 10px; border-radius:6px; white-space:pre; pointer-events:none; }
 #sonda { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100vh; } #sonda2 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100lvh; } #sonda3 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100dvh; } #sonda4 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100svh; } #sonda5 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:100%; } #sonda6 { position:fixed; visibility:hidden; pointer-events:none; width:0; height:env(safe-area-inset-bottom,0px); }
 
-/* ===== Mapa de niveles: más legible sobre el fondo ===== */
-#ruta-niveles { margin:2vmin 0; border-radius:3vmin; background:linear-gradient(rgba(28,44,20,.62),rgba(28,44,20,.5)); border:.4vmin solid rgba(255,226,140,.55); box-shadow:0 1vmin 3vmin rgba(0,0,0,.4), inset 0 0 4vmin rgba(0,0,0,.35); -webkit-backdrop-filter:blur(2px); backdrop-filter:blur(2px); }
-.nodo { width:min(12vmin,96px); height:min(12vmin,96px); border:.6vmin solid #fff6d0; box-shadow:0 0 0 .5vmin #3a2410, 0 1vmin 1.6vmin rgba(0,0,0,.6), inset 0 -.6vmin .9vmin rgba(0,0,0,.28); -webkit-text-stroke:.35vmin #1e4a0e; paint-order:stroke fill; font-size:min(6vmin,42px); }
-.nodo:disabled { border-color:#9a9a9a; background:radial-gradient(circle at 35% 30%,#7a7a7a,#3c3c3c); opacity:1; -webkit-text-stroke:0; }
-.nodo.actual { border-color:#ffe27a; }
-.nodo .est { top:100%; margin-top:.5vmin; padding:.1em .45em; border-radius:1em; background:rgba(30,18,8,.85); border:.25vmin solid rgba(255,226,140,.7); font-size:.4em; -webkit-text-stroke:0; color:#6a5a48; }
-.nodo .est .on { color:#ffd23f; text-shadow:0 0 .4em rgba(255,210,60,.6); }
-.consejo.nuevo { background:rgba(255,226,140,.18); border:.25vmin solid rgba(255,226,140,.6); border-radius:1.2vmin; padding:.8vmin 1.4vmin; text-align:left; line-height:1.4; }
-
+/* ===== Mapa de niveles: tarjeta clara y ordenada, sin solapes ===== */
+#mapa-niveles { padding:max(2.5vmin,env(safe-area-inset-top,0px)) 3vw max(2.5vmin,env(safe-area-inset-bottom,0px)); gap:2vmin; }
+#ruta-niveles { flex:1; width:min(94vw,1100px); max-height:62vh; margin:0; border-radius:2.4vmin; background:linear-gradient(rgba(255,243,206,.9),rgba(238,214,150,.88)); border:.5vmin solid #8a5a22; box-shadow:0 1.2vmin 3vmin rgba(0,0,0,.45), inset 0 0 0 .5vmin rgba(255,250,225,.7), inset 0 0 5vmin rgba(150,100,30,.25); }
+#mapa-niveles header { margin-top:0; }
+.nodo { width:min(12.5vmin,92px); height:min(12.5vmin,92px); border:.55vmin solid #fff8dc; box-shadow:0 0 0 .4vmin #4a2c0e, 0 .9vmin 1.4vmin rgba(0,0,0,.45), inset 0 -.6vmin .9vmin rgba(0,0,0,.25); -webkit-text-stroke:.3vmin #1e4a0e; paint-order:stroke fill; font-size:min(6.2vmin,44px); }
+.nodo:disabled { border-color:#d9c9a0; background:radial-gradient(circle at 35% 30%,#a89878,#6a5a40); color:#fff; opacity:1; -webkit-text-stroke:0; }
+.nodo:disabled { font-size:min(5vmin,34px); }
+.nodo.actual { border-color:#ffe27a; box-shadow:0 0 0 .4vmin #4a2c0e, 0 0 2.4vmin #ffd23f, 0 .9vmin 1.4vmin rgba(0,0,0,.45); }
+.nodo .est { top:calc(100% + 1vmin); margin-top:0; padding:.12em .5em; border-radius:1em; background:#3a2410; border:.25vmin solid #c9a040; font-size:.36em; letter-spacing:.08em; -webkit-text-stroke:0; color:#7a6a58; }
+.nodo .est .on { color:#ffd23f; text-shadow:none; }
 /* ===== Alto contraste ===== */
 body.alto-contraste .panel, body.alto-contraste #barra-tiempo { background:#120a04; border-color:#fff; }
 body.alto-contraste .panel, body.alto-contraste .rec b, body.alto-contraste #lista-obj li { color:#fff; text-shadow:0 0 .15em #000; font-weight:900; }
