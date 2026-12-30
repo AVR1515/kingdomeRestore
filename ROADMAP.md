@@ -135,3 +135,6 @@ Regla: **solo archivos estáticos, sin paso de compilación obligatorio y sin se
 - Agua vectorial (ríos de ancho variable, lagos y mares), 49 niveles precalculados en `src/mapas.js` (`node tools/generar.mjs`).
 - Colores vivos, caminos de tierra irregulares, tres estilos de casa, aserradero, cantera y mina rediseñados.
 - Trabajadores con variantes; patos, peces, nenúfares y rocas con espuma en el agua.
+
+## Cambios v1.16 – v1.27
+Ver `HANDOFF.md` (historial, mapa del código y pendientes). Resumen: mecánicas de la guía, música medieval, final, accesibilidad, mapa y menús rediseñados, terreno sin líneas, huertos 3D, colisiones resueltas, edificios de producción nuevos, árboles/puentes/vallas/pinos de nieve rehechos.

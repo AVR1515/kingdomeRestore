@@ -2,7 +2,7 @@
 
 Juego de gestión de recursos y tiempo en español, estilo cartoon, para navegador (PWA). Un jugador, 100 % offline, alojado en GitHub Pages.
 
-- Hoja de ruta: [ROADMAP.md](ROADMAP.md) · Diseño: [docs/DISENO.md](docs/DISENO.md)
+- **Retomar el proyecto: [HANDOFF.md](HANDOFF.md)** · Hoja de ruta: [ROADMAP.md](ROADMAP.md) · Diseño: [docs/DISENO.md](docs/DISENO.md)
 - Es un juego original (arte, niveles y música propios), inspirado en el género.
 
 ## Qué incluye
@@ -27,4 +27,4 @@ Juego de gestión de recursos y tiempo en español, estilo cartoon, para navegad
 - iOS: Compartir → «Añadir a pantalla de inicio». Android/Chrome: botón «Instalar» del menú o del navegador.
 
 ## Herramientas
-`node tools/probar.js <carpeta> <ancho> <alto> <prefijo> <niveles...>` (un bot juega los niveles y comprueba que se pueden ganar) · `node tools/vistas.js`, `node tools/menus.js`, `node tools/hoja.js` (capturas) · `node tools/iconos.js` (iconos PNG) · `node tools/verificar.mjs` (comprobaciones de publicación). Requieren Playwright.
+`node tools/probar.js <carpeta> <ancho> <alto> <prefijo> <niveles...>` (un bot juega los niveles y comprueba que se pueden ganar) · `node tools/vistas.js`, `node tools/menus.js`, `node tools/hoja.js` (capturas) · `node tools/iconos.js` (iconos PNG) · `node tools/captura_nivel.js '#jugar=3.2' [zoom] salida.png` (captura de un nivel) · `node tools/verificar.mjs` (comprobaciones de publicación). Requieren Playwright.
