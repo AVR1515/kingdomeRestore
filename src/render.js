@@ -17,9 +17,9 @@ export class Mundo {
   constructor(mapa, T, dpr) {
     this.mapa = mapa; this.T = T; this.dpr = dpr; this.tema = TEMAS[mapa.def.tema] || TEMAS.primavera; this.W = mapa.cols + PAD * 2; this.H = mapa.rows + PAD * 2;
     [this.suelo, this.cs] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
-    [this.caminos, this.cc] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
+    this.cc = this.cs; // los caminos se pintan sobre el mismo lienzo que el suelo (un lienzo grande menos en memoria)
     [this.copas, this.ck] = crearCanvas(this.W * T * dpr, this.H * T * dpr);
-    [this.cs, this.cc, this.ck].forEach((c) => { c.setTransform(dpr * T, 0, 0, dpr * T, PAD * dpr * T, PAD * dpr * T); });
+    [this.cs, this.ck].forEach((c) => { c.setTransform(dpr * T, 0, 0, dpr * T, PAD * dpr * T, PAD * dpr * T); });
     this.semilla = (m0 => { let h = 0; for (const ch of String(m0.def.id)) h = (h * 31 + ch.charCodeAt(0)) % 997; return h; })(mapa); this.geometria(); this.planificarTerreno(); this.dibujarSuelo(); this.dibujarRelieve(); this.dibujarCaminos(); this.dibujarBosque();
   }
   esCamino(x, y) { const m = this.mapa; if (x < 0 || y < 0 || x >= m.cols || y >= m.rows) return false; const t = m.terreno[y][x]; return t === 'c' || t === 'u'; }
@@ -133,7 +133,7 @@ export class Mundo {
     return out;
   }
   dibujarCaminos() {
-    const c = this.cc, segs = this.segs; c.clearRect(-PAD, -PAD, this.W, this.H);
+    const c = this.cc, segs = this.segs;
     // línea central densa con ondulación suave (sin tramos rectos perfectos) y ancho irregular
     const F = (x, y) => [Math.sin(x * 2.1 + y * 1.3) * 0.09 + Math.sin(y * 3.3 - x * 1.1 + 1) * 0.06, Math.cos(x * 1.4 - y * 2.2) * 0.09 + Math.sin(x * 3.1 + y * 1.7) * 0.06];
     const cadenas = this.cadenas(), pts = []; cadenas.forEach((ch) => ch.forEach((q) => { const f = F(q[0], q[1]); pts.push([q[0] + f[0] * 0.6, q[1] + f[1] * 0.6]); }));
@@ -256,7 +256,7 @@ export class Mundo {
     else A.arbol(g, 0, 0, s, a.pal === 'nieve' ? ['#f6fafd', '#c5d8e8', '#8fa9c0'] : A.PALETAS[a.pal], seed);
     // contorno oscuro alrededor de la silueta (estilo ilustrado): la silueta se desplaza en 8 direcciones bajo el sprite
     const [cv2, g2] = crearCanvas(cv.width, cv.height), [sil, gs] = crearCanvas(cv.width, cv.height); gs.drawImage(cv, 0, 0); gs.globalCompositeOperation = 'source-in'; gs.fillStyle = a.tipo === 'pinoNieve' || a.pal === 'nieve' ? '#2a3a4c' : '#16210f'; gs.fillRect(0, 0, cv.width, cv.height);
-    const o = Math.max(1, 0.016 * k); g2.globalAlpha = 0.3; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; g2.drawImage(sil, Math.cos(an) * o, Math.sin(an) * o); } g2.globalAlpha = 1; g2.drawImage(cv, 0, 0);
+    const o = Math.max(1, 0.016 * k); const np = this.ligero ? 4 : 8; g2.globalAlpha = 0.3 * 8 / np; for (let i = 0; i < np; i++) { const an = i / np * 6.2832; g2.drawImage(sil, Math.cos(an) * o, Math.sin(an) * o); } g2.globalAlpha = 1; g2.drawImage(cv, 0, 0);
     cv.width = cv.height = sil.width = sil.height = 0; // libera los lienzos temporales
     const sp = { cv: cv2, hw: hw + pad, up: up + pad, w: w + 2 * pad, h: h + 2 * pad }; this.cache.set(key, sp); return sp;
   }

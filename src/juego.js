@@ -2,7 +2,7 @@
 import { construir, NIVELES, DEF_OBSTACULOS, NOMBRES_REC, nodo } from './niveles.js';
 import { Mundo, PAD } from './render.js';
 import * as A from './arte.js';
-import { crearCanvas, clamp } from './util.js';
+import { crearCanvas, clamp, esFlojo } from './util.js';
 import { Sonido } from './audio.js';
 import { Perfil } from './perfil.js';
 import { epilogoDeRegion } from './final.js';
@@ -27,7 +27,7 @@ export class Juego {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
     document.documentElement.style.background = document.body.style.background = '#2b5a2a'; this.ajustar(); this.activo = true; this.ultimo = performance.now();
-    this.ema = 0.016; this.lentos = 0; this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } try { this.tick(dt); this.dibujar(); } catch (e) { this.errores = (this.errores || 0) + 1; if (this.errores <= 3) console.error('Error en el bucle', e); } requestAnimationFrame(this._bucle); };
+    this.ema = 0.016; this.lentos = 0; this.bajaAuto = esFlojo(); this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } try { this.tick(dt); this.dibujar(); } catch (e) { this.errores = (this.errores || 0) + 1; if (this.errores <= 3) console.error('Error en el bucle', e); } requestAnimationFrame(this._bucle); };
     requestAnimationFrame(this._bucle);
   }
   destruir() {
@@ -319,7 +319,7 @@ export class Juego {
     const tope = Math.min(W, H) < 600 ? 1600 : 3600, esc = clamp(tope / (wc * this.T * dpr), 1, 2); this.dprR = dpr * esc;
     const primera = !this.mundo; this.mundo = null; this.sprites = new Map();
     for (let intento = 0; !this.mundo; intento++) { // si aun así no hay memoria, se reintenta con menos resolución
-      try { this.mundo = new Mundo(this.mapa, this.T, this.dprR); } catch (e) { if (intento >= 4 || this.dprR <= 1) throw e; this.dprR = Math.max(1, this.dprR * 0.7); this.sprites = new Map(); } }
+      try { this.mundo = new Mundo(this.mapa, this.T, this.dprR); this.mundo.ligero = this.bajaAuto; } catch (e) { if (intento >= 4 || this.dprR <= 1) throw e; this.dprR = Math.max(1, this.dprR * 0.7); this.sprites = new Map(); } }
     if (primera || !this.cam.listo) { this.cam.z = clamp(30 / this.T, 1, 2.2); const [ix, iy] = nodo(...this.mapa.inicio), k = this.T * this.cam.z; this.cam.x = W / 2 - (ix + PAD + 3) * k; this.cam.y = H / 2 - (iy + PAD - 2) * k; this.cam.listo = true; }
     this.limitar();
   }
@@ -338,11 +338,11 @@ export class Juego {
     const g = this.ctx, m = this.mapa, T = this.T, d = this.dpr, z = this.cam.z, k = T * z, M = this.mundo; if (!M) return;
     const W = this.canvas.clientWidth, H = this.canvas.clientHeight;
     g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = M.tema.base; g.fillRect(0, 0, W, H);
-    g.drawImage(M.suelo, this.cam.x, this.cam.y, M.W * k, M.H * k); g.drawImage(M.caminos, this.cam.x, this.cam.y, M.W * k, M.H * k);
+    g.drawImage(M.suelo, this.cam.x, this.cam.y, M.W * k, M.H * k);
     g.setTransform(d * k, 0, 0, d * k, d * this.cam.x, d * this.cam.y); g.translate(PAD, PAD);
     // corriente y espuma del agua
     { const cel = M.aguaC, n = cel.length; g.lineCap = 'round'; g.strokeStyle = 'rgba(235,248,255,.5)'; g.lineWidth = 0.02;
-      const nr = Math.min(120, Math.floor(n * 0.5)); for (let i = 0; i < nr; i++) { const [cx, cy] = cel[(i * 37) % n], ph = this.t * (0.35 + (i % 3) * 0.1) + i * 1.7, x = cx + 0.5 + Math.sin(i * 12.9) * 0.45 + Math.sin(ph) * 0.22, y = cy + 0.5 + Math.cos(i * 7.1) * 0.4 + Math.cos(ph * 0.8) * 0.22, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.03 + a * 0.13; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
+      const nr = Math.min(this.baja ? 30 : 120, Math.floor(n * 0.5)); for (let i = 0; i < nr; i++) { const [cx, cy] = cel[(i * 37) % n], ph = this.t * (0.35 + (i % 3) * 0.1) + i * 1.7, x = cx + 0.5 + Math.sin(i * 12.9) * 0.45 + Math.sin(ph) * 0.22, y = cy + 0.5 + Math.cos(i * 7.1) * 0.4 + Math.cos(ph * 0.8) * 0.22, a = Math.sin(this.t * 2 + i) * 0.5 + 0.5; g.globalAlpha = 0.03 + a * 0.13; g.beginPath(); g.moveTo(x - 0.1, y - 0.05); g.quadraticCurveTo(x, y - 0.1, x + 0.1, y - 0.04); g.stroke(); } g.globalAlpha = 1;
       g.strokeStyle = 'rgba(240,250,255,.6)'; g.lineWidth = 0.022;
       M.orillas.forEach((o) => { const q = 0.07 + 0.05 * Math.sin(this.t * 1.6 + o.ph); g.globalAlpha = 0.07 + 0.06 * Math.sin(this.t * 2 + o.ph * 1.7); g.beginPath(); g.moveTo(o.x - o.tx * 0.2, o.y - o.ty * 0.2); g.quadraticCurveTo(o.x + o.nx * q, o.y + o.ny * q, o.x + o.tx * 0.2, o.y + o.ty * 0.2); g.stroke(); });
       g.globalAlpha = 1; }
@@ -364,7 +364,7 @@ export class Juego {
       for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.fillStyle = '#6a4120'; g.fillRect(-0.02, 0, 0.04, mo.r); g.fillStyle = 'rgba(250,244,224,.95)'; g.fillRect(0.02, mo.r * 0.28, mo.r * 0.2, mo.r * 0.68); g.strokeStyle = '#6a4120'; g.lineWidth = 0.014; g.strokeRect(0.02, mo.r * 0.28, mo.r * 0.2, mo.r * 0.68); g.restore(); }
       g.beginPath(); g.arc(0, 0, 0.06, 0, 7); g.fillStyle = '#3a2410'; g.fill(); g.restore(); });
     // humo y banderas
-    M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < 5; i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, Math.max(0.01, 0.05 + p * 0.14), 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
+    M.humos.forEach(([hx, hy], j) => { for (let i = 0; i < (this.baja ? 2 : 5); i++) { const p = (this.t * 0.2 + i / 5 + j * 0.13) % 1, x = hx + Math.sin(p * 6 + i + j) * 0.08 + p * 0.25, y = hy - p * 0.9; g.beginPath(); g.arc(x, y, Math.max(0.01, 0.05 + p * 0.14), 0, 7); g.fillStyle = `rgba(245,245,245,${(1 - p) * 0.5})`; g.fill(); } });
     M.banderas.forEach((b) => { g.beginPath(); const top = [], bot = []; for (let q = 0; q <= 8; q++) { const f = q / 8, px = b.x + b.len * f, py = b.y + Math.sin(this.t * 5 - f * 4) * b.len * 0.09 * f; top.push([px, py]); bot.push([px, py + b.len * 0.34 * (1 - f * 0.8)]); }
       top.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]); g.closePath(); g.fillStyle = b.col; g.fill(); g.strokeStyle = 'rgba(40,20,5,.7)'; g.lineWidth = 0.014; g.stroke(); });
     // entidades por profundidad
