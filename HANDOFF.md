@@ -1,6 +1,6 @@
 # Traspaso para retomar el proyecto (humano o IA)
 
-Estado: **v1.29.0**, publicado en `main` → https://avr1515.github.io/kingdomerestore/
+Estado: **v1.30.0**, publicado en `main` → https://avr1515.github.io/kingdomerestore/
 Juego original «Kingdom Restore» (gestión de tiempo y recursos, género «My Kingdom for the Princess»; **todo el arte, niveles y música son propios: no copiar assets de otros juegos**). Solo español, un jugador, offline, PWA. El usuario lo prueba en un iPad (PWA instalada) y envía capturas; responde siempre **en español**.
 
 ## Reglas de trabajo

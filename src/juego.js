@@ -29,7 +29,7 @@ export class Juego {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
     document.documentElement.style.background = document.body.style.background = '#2b5a2a'; this.ajustar(); this.activo = true; this.ultimo = performance.now();
-    this.ema = 0.016; this.lentos = 0; this.bajaAuto = esFlojo(); this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } try { this.tick(dt); this.dibujar(); } catch (e) { this.errores = (this.errores || 0) + 1; if (this.errores <= 3) console.error('Error en el bucle', e); } requestAnimationFrame(this._bucle); };
+    this.ema = 0.016; this.lentos = 0; this.bajaAuto = esFlojo(); this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } try { this.tick(dt); if (!this.baja || this.ema > 0.025 || ((this._nf = (this._nf || 0) + 1) & 1)) this.dibujar(); } catch (e) { this.errores = (this.errores || 0) + 1; if (this.errores <= 3) console.error('Error en el bucle', e); } requestAnimationFrame(this._bucle); };
     requestAnimationFrame(this._bucle);
   }
   destruir() {
@@ -401,6 +401,12 @@ export class Juego {
     if (!this.baja) for (let i = 0; i < 4; i++) { const cx = ((this.t * (9 + i * 3) + i * W * 0.41) % (W * 1.7)) - W * 0.35, cy = H * (0.18 + 0.23 * i) + Math.sin(this.t * 0.1 + i) * 18, rad = Math.max(W, H) * (0.16 + i * 0.03);
       g.save(); g.translate(cx, cy); g.scale(1.6, 0.8); const cg = g.createRadialGradient(0, 0, 0, 0, 0, rad); cg.addColorStop(0, 'rgba(8,24,48,.2)'); cg.addColorStop(1, 'rgba(8,24,48,0)'); g.fillStyle = cg; g.beginPath(); g.arc(0, 0, rad, 0, 7); g.fill(); g.restore(); }
     g.globalCompositeOperation = 'source-over';
+    if (this.baja) { // calidad baja: sin modos de mezcla a pantalla completa; un velo (tono cálido + viñeta) dibujado una sola vez
+      const kv = W + 'x' + H + d + this.def.tema;
+      if (this._veloK !== kv) { this._veloK = kv; const [cv, x] = crearCanvas(W * d * 0.5, H * d * 0.5); x.scale(d * 0.5, d * 0.5); x.fillStyle = 'rgba(255,238,200,.07)'; x.fillRect(0, 0, W, H);
+        const vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, Math.max(W, H) * 0.78); vg.addColorStop(0, 'rgba(10,15,20,0)'); vg.addColorStop(1, 'rgba(10,15,25,.5)'); x.fillStyle = vg; x.fillRect(0, 0, W, H); this._velo = cv; }
+      g.drawImage(this._velo, 0, 0, W, H); return;
+    }
     // gradación de color: menos saturación y un tono cálido, como una pintura envejecida
     g.globalCompositeOperation = 'saturation'; g.fillStyle = 'hsla(0,0%,50%,.03)'; g.fillRect(0, 0, W, H);
     g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(255,246,230,.1)'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
