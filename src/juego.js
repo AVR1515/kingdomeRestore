@@ -24,6 +24,8 @@ export class Juego {
     this.cam = { z: 1, x: 0, y: 0 }; this.punt = new Map(); this.gesto = null;
     this.reiniciar();
     this._resize = () => this.ajustar(); addEventListener('resize', this._resize);
+    this._pantalla = async () => { try { if (this.activo !== false && !document.hidden && navigator.wakeLock && !this._wl) { this._wl = await navigator.wakeLock.request('screen'); this._wl.addEventListener('release', () => { this._wl = null; }); } } catch (e) { /* no disponible */ } }; // la pantalla no se apaga mientras se juega
+    document.addEventListener('visibilitychange', this._pantalla); this._pantalla();
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
     document.documentElement.style.background = document.body.style.background = '#2b5a2a'; this.ajustar(); this.activo = true; this.ultimo = performance.now();
@@ -31,7 +33,7 @@ export class Juego {
     requestAnimationFrame(this._bucle);
   }
   destruir() {
-    document.documentElement.style.background = document.body.style.background = ''; this.activo = false; removeEventListener('resize', this._resize); Sonido.musica(false);
+    document.documentElement.style.background = document.body.style.background = ''; this.activo = false; removeEventListener('resize', this._resize); document.removeEventListener('visibilitychange', this._pantalla); if (this._wl) { this._wl.release().catch(() => {}); this._wl = null; } Sonido.musica(false);
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => this.canvas.removeEventListener(n, this['_' + n])); this.canvas.removeEventListener('wheel', this._rueda);
   }
 

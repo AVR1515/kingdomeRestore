@@ -1,7 +1,7 @@
 :root { --azul:#4aa3df; --amarillo:#ffd23f; --marron:#7a4a21; --crema:#fff4d6; }
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 /* El fondo raíz es el verde de la hierba: en la app instalada de iPad queda a la vista bajo el área de la página y así no se nota la franja */
-html,body { margin:0; height:100%; height:100vh; height:100lvh; min-height:-webkit-fill-available; overflow:hidden; background:#2e8ad8 linear-gradient(#2e8ad8 0,#2e8ad8 55%,#3fa22d 55%);
+html,body { overscroll-behavior:none; margin:0; height:100%; height:100vh; height:100lvh; min-height:-webkit-fill-available; overflow:hidden; background:#2e8ad8 linear-gradient(#2e8ad8 0,#2e8ad8 55%,#3fa22d 55%);
   font-family:"Trebuchet MS","Comic Sans MS",system-ui,sans-serif; touch-action:none; user-select:none; }
 /* El lienzo se extiende por debajo del área segura inferior (barra de inicio de iPad/iPhone) para que no quede una franja del color de fondo en la app instalada */
 #escena { position:fixed; top:0; left:0; width:100%; height:calc(100% + max(env(safe-area-inset-bottom,0px), var(--extra,0px))); height:max(100lvh, calc(100% + env(safe-area-inset-bottom,0px))); display:block; }

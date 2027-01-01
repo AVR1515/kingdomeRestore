@@ -4,11 +4,12 @@ import { Hud } from './hud.js';
 import { Juego } from './juego.js';
 import { NIVELES, REGIONES, nivelDiario, nivelPersonal } from './niveles.js';
 import { Sonido } from './audio.js';
-import { verFinal } from './final.js';
 import { Perfil } from './perfil.js';
 import * as Menus from './menus.js';
 import './ajustes.js';
-import { abrirEditor } from './editor.js';
+// El editor y el final se cargan solo cuando se usan (primera carga más ligera)
+const verFinal = (...a) => import('./final.js').then((m) => m.verFinal(...a));
+const abrirEditor = (...a) => import('./editor.js').then((m) => m.abrirEditor(...a));
 
 const $ = (id) => document.getElementById(id);
 const escena = iniciarEscena($('escena'));
@@ -53,7 +54,7 @@ let cargando = false;
 function jugar(id, def, rapido) {
   if (cargando) return; // evita dobles toques mientras se prepara el nivel
   Sonido.iniciar(); if (juego) { juego.destruir(); juego = null; }
-  const crear = () => { try { mostrar('juego'); juego = new Juego($('juego'), hud, id, null, { modo: def ? 'normal' : modo, def }); window.__juego = juego; } finally { cargando = false; $('cargando').hidden = true; } };
+  const crear = () => { try { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* no disponible */ } mostrar('juego'); juego = new Juego($('juego'), hud, id, null, { modo: def ? 'normal' : modo, def }); window.__juego = juego; } finally { cargando = false; $('cargando').hidden = true; } };
   if (rapido) { crear(); return; }
   // respuesta inmediata al toque: primero se muestra «Cargando…» y después se construye el mundo (que es lo que tarda en teléfonos lentos)
   cargando = true; $('cargando').hidden = false; requestAnimationFrame(() => setTimeout(crear, 30));
@@ -78,7 +79,7 @@ if (location.hash.startsWith('#jugar')) { const q = location.hash.slice(1).split
   addEventListener('resize', medir); addEventListener('orientationchange', () => setTimeout(medir, 300)); medir(); setTimeout(medir, 600); }
 // Diagnóstico: 5 toques seguidos en la esquina superior izquierda muestran las medidas de la pantalla (para depurar franjas en la PWA)
 { let n = 0, t0 = 0, caja = null, iv = 0; const medidas = () => { const v = (id) => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().height) : '-'; }; const vv = window.visualViewport;
-    return ['inner ' + innerWidth + 'x' + innerHeight, 'outer ' + outerWidth + 'x' + outerHeight, 'screen ' + screen.width + 'x' + screen.height, 'avail ' + screen.availWidth + 'x' + screen.availHeight, 'visualViewport ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ' off ' + Math.round(vv.offsetTop) : '-'), 'clientH ' + document.documentElement.clientHeight, 'vh ' + v('sonda') + ' lvh ' + v('sonda2') + ' dvh ' + v('sonda3') + ' svh ' + v('sonda4') + ' 100% ' + v('sonda5'), 'safe-bottom ' + v('sonda6'), 'dpr ' + devicePixelRatio, 'standalone ' + (navigator.standalone || matchMedia('(display-mode: standalone)').matches), '--extra ' + document.documentElement.style.getPropertyValue('--extra'), 'canvas ' + [...document.querySelectorAll('canvas')].map((c) => c.clientWidth + 'x' + c.clientHeight).join(' ')].join('\n'); };
+    return ['inner ' + innerWidth + 'x' + innerHeight, 'outer ' + outerWidth + 'x' + outerHeight, 'screen ' + screen.width + 'x' + screen.height, 'avail ' + screen.availWidth + 'x' + screen.availHeight, 'visualViewport ' + (vv ? Math.round(vv.width) + 'x' + Math.round(vv.height) + ' off ' + Math.round(vv.offsetTop) : '-'), 'clientH ' + document.documentElement.clientHeight, 'vh ' + v('sonda') + ' lvh ' + v('sonda2') + ' dvh ' + v('sonda3') + ' svh ' + v('sonda4') + ' 100% ' + v('sonda5'), 'safe-bottom ' + v('sonda6'), 'dpr ' + devicePixelRatio, 'standalone ' + (navigator.standalone || matchMedia('(display-mode: standalone)').matches), '--extra ' + document.documentElement.style.getPropertyValue('--extra'), 'fps ' + (window.__juego && window.__juego.ema ? Math.round(1 / window.__juego.ema) : '-') + ' calidad-baja ' + !!(window.__juego && window.__juego.baja) + ' errores-bucle ' + ((window.__juego && window.__juego.errores) || 0) + ' dprR ' + (window.__juego && window.__juego.dprR ? window.__juego.dprR.toFixed(2) : '-') + ' RAM ' + (navigator.deviceMemory || '?') + 'GB cores ' + (navigator.hardwareConcurrency || '?'), 'canvas ' + [...document.querySelectorAll('canvas')].map((c) => c.clientWidth + 'x' + c.clientHeight).join(' ')].join('\n'); };
   addEventListener('pointerdown', (e) => { if (e.clientX > 90 || e.clientY > 90) return; const ahora = Date.now(); n = ahora - t0 < 3000 ? n + 1 : 1; t0 = ahora; if (n >= 5) { n = 0;
     if (caja) { caja.remove(); caja = null; clearInterval(iv); return; }
     ['sonda', 'sonda2', 'sonda3', 'sonda4', 'sonda5', 'sonda6'].forEach((id) => { if (!document.getElementById(id)) { const d = document.createElement('div'); d.id = id; document.body.appendChild(d); } });
