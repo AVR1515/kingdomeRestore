@@ -102,6 +102,7 @@ function arrancar(nombre) {
   planificar(); reloj = setInterval(planificar, 120);
 }
 export const Sonido = {
+  pausar(si) { if (!ctx) return; try { if (si) ctx.suspend(); else if (!mudo) ctx.resume(); } catch (e) { /* nada */ } }, // al salir de la app se detiene el audio (ahorra batería)
   iniciar,
   get mudo() { return mudo; },
   alternar() { mudo = !mudo; try { localStorage.setItem('kingdomrestore.mudo', mudo ? '1' : '0'); } catch (e) { /* nada */ } if (maestro) maestro.gain.value = mudo ? 0 : 0.8; if (mudo) { const t = tema; detener(true); pendiente = t || pendiente; } else if (pendiente) arrancar(pendiente); return mudo; },

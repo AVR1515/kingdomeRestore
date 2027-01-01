@@ -48,6 +48,7 @@ function construirMapa() {
     b.onclick = () => jugar(n.id); cont.appendChild(b);
   });
 }
+document.addEventListener('visibilitychange', () => Sonido.pausar(document.hidden));
 let cargando = false;
 function jugar(id, def, rapido) {
   if (cargando) return; // evita dobles toques mientras se prepara el nivel
