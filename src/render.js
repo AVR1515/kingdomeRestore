@@ -246,6 +246,10 @@ export class Mundo {
   spriteArbol(a) {
     const key = `${a.tipo}|${a.pal}|${a.v}|${a.s}`; this.cache = this.cache || new Map(); let sp = this.cache.get(key); if (sp) return sp;
     const s = a.s, hw = 0.8 * s, up = 1.75 * s, dn = 0.3 * s, w = hw * 2, h = up + dn, k = this.T * this.dpr;
+    try { return this._spriteArbol(a, key, s, hw, up, w, h, k); } catch (e) { // sin memoria para el lienzo: ese árbol no se dibuja, pero el fotograma sigue
+      this._vacio = this._vacio || Object.assign(document.createElement('canvas'), { width: 1, height: 1 }); return { cv: this._vacio, hw: 0, up: 0, w: 0.001, h: 0.001 }; }
+  }
+  _spriteArbol(a, key, s, hw, up, w, h, k) {
     const pad = 0.045, [cv, g] = crearCanvas(Math.ceil((w + 2 * pad) * k), Math.ceil((h + 2 * pad) * k)); g.setTransform(k, 0, 0, k, (hw + pad) * k, (up + pad) * k);
     const seed = a.v * 11 + 3;
     if (a.tipo === 'pinoNieve') A.pinoNieve(g, 0, 0, s); else if (a.tipo === 'pino') A.pino(g, 0, 0, s, seed); else if (a.tipo === 'arbusto') A.arbusto(g, 0, 0, s, seed);
@@ -253,7 +257,8 @@ export class Mundo {
     // contorno oscuro alrededor de la silueta (estilo ilustrado): la silueta se desplaza en 8 direcciones bajo el sprite
     const [cv2, g2] = crearCanvas(cv.width, cv.height), [sil, gs] = crearCanvas(cv.width, cv.height); gs.drawImage(cv, 0, 0); gs.globalCompositeOperation = 'source-in'; gs.fillStyle = a.tipo === 'pinoNieve' || a.pal === 'nieve' ? '#2a3a4c' : '#16210f'; gs.fillRect(0, 0, cv.width, cv.height);
     const o = Math.max(1, 0.016 * k); g2.globalAlpha = 0.3; for (let i = 0; i < 8; i++) { const an = i / 8 * 6.2832; g2.drawImage(sil, Math.cos(an) * o, Math.sin(an) * o); } g2.globalAlpha = 1; g2.drawImage(cv, 0, 0);
-    sp = { cv: cv2, hw: hw + pad, up: up + pad, w: w + 2 * pad, h: h + 2 * pad }; this.cache.set(key, sp); return sp;
+    cv.width = cv.height = sil.width = sil.height = 0; // libera los lienzos temporales
+    const sp = { cv: cv2, hw: hw + pad, up: up + pad, w: w + 2 * pad, h: h + 2 * pad }; this.cache.set(key, sp); return sp;
   }
   dibujarArboles(g, t, vis) {
     const amp = { arbusto: 0.012, pino: 0.022, pinoNieve: 0.02, arbol: 0.034 };

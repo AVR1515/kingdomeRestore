@@ -48,9 +48,14 @@ function construirMapa() {
     b.onclick = () => jugar(n.id); cont.appendChild(b);
   });
 }
-function jugar(id, def) {
-  Sonido.iniciar(); if (juego) { juego.destruir(); juego = null; } mostrar('juego');
-  juego = new Juego($('juego'), hud, id, null, { modo: def ? 'normal' : modo, def }); window.__juego = juego;
+let cargando = false;
+function jugar(id, def, rapido) {
+  if (cargando) return; // evita dobles toques mientras se prepara el nivel
+  Sonido.iniciar(); if (juego) { juego.destruir(); juego = null; }
+  const crear = () => { try { mostrar('juego'); juego = new Juego($('juego'), hud, id, null, { modo: def ? 'normal' : modo, def }); window.__juego = juego; } finally { cargando = false; $('cargando').hidden = true; } };
+  if (rapido) { crear(); return; }
+  // respuesta inmediata al toque: primero se muestra «Cargando…» y después se construye el mundo (que es lo que tarda en teléfonos lentos)
+  cargando = true; $('cargando').hidden = false; requestAnimationFrame(() => setTimeout(crear, 30));
 }
 $('btn-jugar').addEventListener('click', () => { Sonido.iniciar(); modo = 'normal'; reg = 0; const p = Perfil.progreso(); const ult = REGIONES.map((R, i) => i).filter((i) => abierto(NIVELES.findIndex((n) => n.id === REGIONES[i].ids[0]), p)).pop(); reg = ult || 0; historia('intro', () => mostrarMapa()); });
 $('btn-volver').addEventListener('click', () => mostrar('menu'));
@@ -64,7 +69,7 @@ $('btn-modos').onclick = () => { Sonido.iniciar(); Menus.modos((m, ex) => {
   if (m === 'minijuego') { Menus.lluviaDeOro((mon) => Menus.modal('¡Lluvia de oro!', `<p class="monedas">+${mon} monedas</p>`)); return; }
   modo = m; reg = 0; mostrarMapa();
 }); };
-if (location.hash.startsWith('#jugar')) { const q = location.hash.slice(1).split('&'); const id = (q[0].split('=')[1]) || '1.1'; if (q[1]) modo = q[1].split('=')[1]; jugar(id); }
+if (location.hash.startsWith('#jugar')) { const q = location.hash.slice(1).split('&'); const id = (q[0].split('=')[1]) || '1.1'; if (q[1]) modo = q[1].split('=')[1]; jugar(id, null, true); }
 
 // En la app instalada (sobre todo iOS) la ventana puede medir menos que la pantalla y dejar una franja abajo: se mide la diferencia y el lienzo la cubre.
 { const medir = () => { const ins = navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches, ap = innerWidth > innerHeight, lado = Math.min(screen.width, screen.height), largo = Math.max(screen.width, screen.height), alto = ap ? lado : largo, d = ins ? Math.max(0, Math.min(80, alto - innerHeight)) : 0, ant = document.documentElement.style.getPropertyValue('--extra');

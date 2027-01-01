@@ -367,7 +367,7 @@ export function iniciarEscena(canvas) {
   }
 
   function ajustar() {
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, Math.min(innerWidth, innerHeight) < 600 ? 1.5 : 2);
     w = canvas.clientWidth; h = canvas.clientHeight; lw = Math.max(1.5, h * 0.0042);
     canvas.width = w * dpr; canvas.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     construir();
@@ -411,7 +411,8 @@ export function iniciarEscena(canvas) {
 
   const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let activo = true;
-  function bucle(ms) { if (!activo) return; dibujar(reducir ? 2 : ms / 1000); requestAnimationFrame(bucle); }
+  let ultimoF = 0;
+  function bucle(ms) { if (!activo) return; requestAnimationFrame(bucle); if (ms - ultimoF < 30) return; ultimoF = ms; dibujar(reducir ? 2 : ms / 1000); } // ~30 fps: suficiente para el fondo y más ligero
   requestAnimationFrame(bucle);
-  return { parar() { activo = false; }, reanudar() { if (!activo) { activo = true; ajustar(); requestAnimationFrame(bucle); } } };
+  return { parar() { activo = false; canvas.width = canvas.height = 1; /* libera memoria mientras se juega */ }, reanudar() { if (!activo) { activo = true; ajustar(); requestAnimationFrame(bucle); } } };
 }

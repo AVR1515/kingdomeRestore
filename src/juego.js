@@ -27,7 +27,7 @@ export class Juego {
     ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach((n) => canvas.addEventListener(n, (this['_' + n] = (e) => this[n](e))));
     this._rueda = (e) => { e.preventDefault(); this.zoomEn(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }; canvas.addEventListener('wheel', this._rueda, { passive: false });
     document.documentElement.style.background = document.body.style.background = '#2b5a2a'; this.ajustar(); this.activo = true; this.ultimo = performance.now();
-    this.ema = 0.016; this.lentos = 0; this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } this.tick(dt); this.dibujar(); requestAnimationFrame(this._bucle); };
+    this.ema = 0.016; this.lentos = 0; this._bucle = (ms) => { if (!this.activo) return; const dt = Math.min(0.05, (ms - this.ultimo) / 1000); this.ultimo = ms; this.ema += (dt - this.ema) * 0.05; if (Ajustes.datos.calidad === 'auto' && !this.bajaAuto) { this.lentos = this.ema > 0.031 ? this.lentos + 1 : 0; if (this.lentos > 150) this.bajaAuto = true; } try { this.tick(dt); this.dibujar(); } catch (e) { this.errores = (this.errores || 0) + 1; if (this.errores <= 3) console.error('Error en el bucle', e); } requestAnimationFrame(this._bucle); };
     requestAnimationFrame(this._bucle);
   }
   destruir() {
@@ -310,19 +310,25 @@ export class Juego {
 
   // ---------- dibujo ----------
   ajustar() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), W = this.canvas.clientWidth, H = this.canvas.clientHeight;
+    const W = this.canvas.clientWidth, H = this.canvas.clientHeight, dpr = Math.min(window.devicePixelRatio || 1, Math.min(W, H) < 600 ? 1.5 : 2);
     if (!W || !H) return;
     this.dpr = dpr; this.canvas.width = W * dpr; this.canvas.height = H * dpr;
     const wc = this.mapa.cols + PAD * 2, hc = this.mapa.rows + PAD * 2;
     this.T = Math.min(W / wc, H / hc);
-    const esc = clamp(3600 / (wc * this.T * dpr), 1, 2); this.dprR = dpr * esc;
-    const primera = !this.mundo; this.mundo = new Mundo(this.mapa, this.T, this.dprR); this.sprites = new Map();
+    // Presupuesto de memoria: en teléfonos (pantalla pequeña) las capas del mundo son más pequeñas, porque Chrome en Android gama media/baja no llega a reservar tantos lienzos
+    const tope = Math.min(W, H) < 600 ? 1600 : 3600, esc = clamp(tope / (wc * this.T * dpr), 1, 2); this.dprR = dpr * esc;
+    const primera = !this.mundo; this.mundo = null; this.sprites = new Map();
+    for (let intento = 0; !this.mundo; intento++) { // si aun así no hay memoria, se reintenta con menos resolución
+      try { this.mundo = new Mundo(this.mapa, this.T, this.dprR); } catch (e) { if (intento >= 4 || this.dprR <= 1) throw e; this.dprR = Math.max(1, this.dprR * 0.7); this.sprites = new Map(); } }
     if (primera || !this.cam.listo) { this.cam.z = clamp(30 / this.T, 1, 2.2); const [ix, iy] = nodo(...this.mapa.inicio), k = this.T * this.cam.z; this.cam.x = W / 2 - (ix + PAD + 3) * k; this.cam.y = H / 2 - (iy + PAD - 2) * k; this.cam.listo = true; }
     this.limitar();
   }
   spr(key, w, h, ox, oy, fn) {
     let s = this.sprites.get(key);
-    if (!s) { const [c, x] = crearCanvas(w * this.T * this.dprR, h * this.T * this.dprR); x.setTransform(this.dprR * this.T, 0, 0, this.dprR * this.T, ox * this.T * this.dprR, oy * this.T * this.dprR); fn(x); s = { c, w, h, ox, oy }; this.sprites.set(key, s); }
+    if (!s) {
+      try { const [c, x] = crearCanvas(w * this.T * this.dprR, h * this.T * this.dprR); x.setTransform(this.dprR * this.T, 0, 0, this.dprR * this.T, ox * this.T * this.dprR, oy * this.T * this.dprR); fn(x); s = { c, w, h, ox, oy }; this.sprites.set(key, s); }
+      catch (e) { if (!this._sprVacio) { this._sprVacio = document.createElement('canvas'); this._sprVacio.width = this._sprVacio.height = 1; } return { c: this._sprVacio, w, h, ox, oy }; } // sin memoria: no se dibuja ese sprite, pero el juego sigue
+    }
     return s;
   }
   poner(key, x, y, w, h, ox, oy, fn) { const s = this.spr(key, w, h, ox, oy, fn); this.ctx.drawImage(s.c, x - s.ox, y - s.oy, s.w, s.h); }
